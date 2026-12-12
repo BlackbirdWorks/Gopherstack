@@ -372,6 +372,27 @@ func TestIntegration_DAX_DataPlaneV2(t *testing.T) {
 		}
 	})
 
+	t.Run("batch get item projection", func(t *testing.T) {
+		for _, consistent := range []bool{false, true} {
+			out, bErr := dax.BatchGetItem(ctx, &dynamodb.BatchGetItemInput{
+				RequestItems: map[string]types.KeysAndAttributes{
+					table: {
+						Keys:                     []map[string]types.AttributeValue{v2DaxKey("m")},
+						ConsistentRead:           aws.Bool(consistent),
+						ProjectionExpression:     aws.String("#a, #v"),
+						ExpressionAttributeNames: map[string]string{"#a": "pk", "#v": "v"},
+					},
+				},
+			})
+			require.NoError(t, bErr, "consistent=%v", consistent)
+			require.Len(t, out.Responses[table], 1)
+			assert.Equal(t, map[string]types.AttributeValue{
+				"pk": &types.AttributeValueMemberS{Value: "p"},
+				"v":  &types.AttributeValueMemberS{Value: "ddb"},
+			}, out.Responses[table][0])
+		}
+	})
+
 	t.Run("get put update delete", func(t *testing.T) {
 		got, gErr := dax.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String(table), Key: v2DaxKey("m")})
 		require.NoError(t, gErr)

@@ -165,13 +165,14 @@ statusCode]` info array. On success the operation-specific body follows.
   (`dataplane/attrval.go`): strings, numbers (int / big.Int / CBOR tag-4
   decimal), binary, bool, null, string/number/binary sets (CBOR tags
   3321/3322/3323), lists, and maps.
-- **Projected attributes** (a `ProjectionExpression` on Query/Scan/GetItem, or
+- **Projected attributes** (a `ProjectionExpression` on Query/Scan/GetItem/BatchGetItem, or
   `ReturnValues=UPDATED_*` on UpdateItem) use a distinct response sub-protocol
   (`dataplane/projection.go`). The server decodes the projection's pre-parsed
   blob into the same ordered document paths the client builds via
   `buildProjectionOrdinals`, resolves each path against the backend's returned
   item, and emits the ordinal-keyed shape the client expects: a bare
-  `{ordinal: value}` map per item for Query/Scan/GetItem (`decodeProjection`), or
+  `{ordinal: value}` map per item for Query/Scan/GetItem (`decodeProjection`) and per projected
+  BatchGetItem table (an array of such maps, no key frames), or
   a byte-wrapped `[attrListId, {ordinal: value}]` payload for UpdateItem
   UPDATED_* (`decodeAttributeProjection`). Paths that do not resolve in the item
   are omitted, matching the real service.
