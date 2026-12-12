@@ -11,8 +11,8 @@
   "scripts": { "test": "node --test test/" },
   "peerDependencies": { "testcontainers": "^12.2.0" },
   "devDependencies": {
-    "@aws-sdk/client-s3": "3.1154.0",
-    "@aws-sdk/client-sqs": "3.1154.0",
-    "testcontainers": "12.2.1"
+    "@aws-sdk/client-s3": "3.1179.0",
+    "@aws-sdk/client-sqs": "3.1179.0",
+    "testcontainers": "12.2.2"
   }
 }
