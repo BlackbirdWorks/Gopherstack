@@ -9,6 +9,7 @@ import (
 	"crypto/sha512"
 	"encoding/hex"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"hash"
 	"hash/crc32"
@@ -22,6 +23,7 @@ import (
 
 	"github.com/blackbirdworks/gopherstack/pkgs/httputils"
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
+	"github.com/blackbirdworks/gopherstack/pkgs/logger"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -243,7 +245,7 @@ func (b *InMemoryBackend) UploadPart(
 }
 
 func (b *InMemoryBackend) CompleteMultipartUpload(
-	_ context.Context,
+	ctx context.Context,
 	input *s3.CompleteMultipartUploadInput,
 ) (*s3.CompleteMultipartUploadOutput, error) {
 	uploadID := *input.UploadId
@@ -291,6 +293,8 @@ func (b *InMemoryBackend) CompleteMultipartUpload(
 	// can be retried or aborted by the caller.
 	assembled, err := b.assembleMultipartData(upload, input)
 	if err != nil {
+		logInvalidPart(ctx, upload, err)
+
 		return nil, err
 	}
 
@@ -400,13 +404,21 @@ func (b *InMemoryBackend) validateAndExtractPart(
 	isLastPart bool,
 ) ([]byte, StoredObjectPart, []byte, error) {
 	pNum := *part.PartNumber
+	sent := aws.ToString(part.ETag)
+
 	storedPart, ok := upload.Parts[pNum]
 	if !ok {
-		return nil, StoredObjectPart{}, nil, ErrInvalidPart
+		return nil, StoredObjectPart{}, nil, newInvalidPart(upload, invalidPartMissing, pNum, sent, "")
 	}
 
-	if strings.Trim(aws.ToString(part.ETag), `"`) != strings.Trim(storedPart.ETag, `"`) {
-		return nil, StoredObjectPart{}, nil, ErrInvalidPart
+	if strings.Trim(sent, `"`) != strings.Trim(storedPart.ETag, `"`) {
+		return nil, StoredObjectPart{}, nil, newInvalidPart(
+			upload,
+			invalidPartETagMismatch,
+			pNum,
+			sent,
+			storedPart.ETag,
+		)
 	}
 
 	if !isLastPart && storedPart.Size < multipartMinPartSize && !b.skipMultipartSizeCheck {
@@ -417,7 +429,13 @@ func (b *InMemoryBackend) validateAndExtractPart(
 
 	rawBytes, err := hex.DecodeString(rawETag)
 	if err != nil {
-		return nil, StoredObjectPart{}, nil, ErrInvalidPart
+		return nil, StoredObjectPart{}, nil, newInvalidPart(
+			upload,
+			invalidPartBadStoredETag,
+			pNum,
+			sent,
+			storedPart.ETag,
+		)
 	}
 
 	meta := StoredObjectPart{
@@ -1152,4 +1170,49 @@ func newS3Hasher(algo string) hash.Hash {
 	default:
 		return nil
 	}
+}
+
+const (
+	invalidPartMissing       = "missing"
+	invalidPartETagMismatch  = "etag_mismatch"
+	invalidPartBadStoredETag = "undecodable_stored_etag"
+	invalidPartOutOfRange    = "out_of_range"
+)
+
+// invalidPartError is an ErrInvalidPart that records why, for diagnostics only.
+type invalidPartError struct {
+	reason     string
+	sentETag   string
+	storedETag string
+	present    []int32
+	partNumber int32
+}
+
+func (e *invalidPartError) Error() string { return ErrInvalidPart.Error() + ": " + e.reason }
+
+func (e *invalidPartError) Unwrap() error { return ErrInvalidPart }
+
+// newInvalidPart captures the stored part numbers; the caller holds upload.mu.
+func newInvalidPart(upload *StoredMultipartUpload, reason string, partNumber int32, sent, stored string) error {
+	present := slices.Sorted(maps.Keys(upload.Parts))
+
+	return &invalidPartError{
+		reason: reason, partNumber: partNumber, sentETag: sent, storedETag: stored, present: present,
+	}
+}
+
+func logInvalidPart(ctx context.Context, upload *StoredMultipartUpload, err error) {
+	var d *invalidPartError
+	if !errors.As(err, &d) {
+		return
+	}
+
+	logInvalidPartFields(ctx, upload.Bucket, upload.Key, upload.UploadID, d)
+}
+
+func logInvalidPartFields(ctx context.Context, bucket, key, uploadID string, d *invalidPartError) {
+	logger.Load(ctx).WarnContext(ctx, "S3 CompleteMultipartUpload: InvalidPart",
+		"bucket", bucket, "key", key, "upload_id", uploadID,
+		"part_number", d.partNumber, "reason", d.reason,
+		"sent_etag", d.sentETag, "stored_etag", d.storedETag, "stored_parts", d.present)
 }
