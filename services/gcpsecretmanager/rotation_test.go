@@ -174,8 +174,8 @@ func cloudSQL(s *secretmanagerpb.Secret) {
 func enableReq(parent string) *secretmanagerpb.EnableManagedRotationRequest {
 	return &secretmanagerpb.EnableManagedRotationRequest{
 		Parent: parent,
-		Credentials: &secretmanagerpb.EnableManagedRotationRequest_CloudSqlSingleUserCredentials{
-			CloudSqlSingleUserCredentials: &secretmanagerpb.EnableManagedRotationRequest_CloudSQLSingleUserCredentials{
+		Credential: &secretmanagerpb.EnableManagedRotationRequest_CloudSqlSingleUserCredentials{
+			CloudSqlSingleUserCredentials: &secretmanagerpb.CloudSqlSingleUserCredentials{
 				InstanceId: "db1", Username: "app",
 			},
 		},

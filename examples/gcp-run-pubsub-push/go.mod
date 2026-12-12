@@ -1,6 +1,6 @@
 module example.com/gcp-run-pubsub-push
 
-go 1.27.3
+go 1.27.5
 
 require (
 	cloud.google.com/go/pubsub/v2 v2.7.0

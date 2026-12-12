@@ -585,13 +585,9 @@ jobs:
           done
           wait
 
-      - name: Generate patched smithy-go (test-time shim)
-        run: echo "SMITHY_SHIM_MODFILE=$(go run ./cmd/smithyshim)" >> "$GITHUB_ENV"
-
       - name: Run Unit Tests (chunk ${{ matrix.chunk }})
         env:
-          GOFLAGS: -pgo=off -modfile=${{ env.SMITHY_SHIM_MODFILE }}
-          GOPHERSTACK_SMITHY_SHIM: "1"
+          GOFLAGS: -pgo=off
         run: |
           go tool gotestsum --format pkgname -- \
             -race -shuffle on -short -timeout 20m \
@@ -753,13 +749,9 @@ jobs:
           echo "pattern=^(${PATTERN})$" >> "$GITHUB_OUTPUT"
           echo "Running $COUNT tests in chunk $CHUNK of $TOTAL_CHUNKS"
 
-      - name: Generate patched smithy-go (test-time shim)
-        run: echo "SMITHY_SHIM_MODFILE=$(go run ./cmd/smithyshim)" >> "$GITHUB_ENV"
-
       - name: Run Integration Tests (chunk ${{ matrix.chunk }})
         env:
-          GOFLAGS: -pgo=off -modfile=${{ env.SMITHY_SHIM_MODFILE }}
-          GOPHERSTACK_SMITHY_SHIM: "1"
+          GOFLAGS: -pgo=off
         run: |
           echo "bin/gopherstack-linux exists: $(test -f bin/gopherstack-linux && echo yes || echo no)"
           go tool gotestsum --format standard-verbose -- \
@@ -861,13 +853,9 @@ jobs:
           name: gopherstack-binary
           path: bin/
 
-      - name: Generate patched smithy-go (test-time shim)
-        run: echo "SMITHY_SHIM_MODFILE=$(go run ./cmd/smithyshim)" >> "$GITHUB_ENV"
-
       - name: Lint, render and install the Helm chart on k3s
         env:
-          GOFLAGS: -pgo=off -modfile=${{ env.SMITHY_SHIM_MODFILE }}
-          GOPHERSTACK_SMITHY_SHIM: "1"
+          GOFLAGS: -pgo=off
           GOPHERSTACK_TEST_DOCKER: "1"
         run: |
           chmod +x bin/gopherstack-linux
@@ -988,13 +976,9 @@ jobs:
           echo "pattern=^(${PATTERN})$" >> "$GITHUB_OUTPUT"
           echo "Running $COUNT tests in chunk $CHUNK of $TOTAL_CHUNKS"
 
-      - name: Generate patched smithy-go (test-time shim)
-        run: echo "SMITHY_SHIM_MODFILE=$(go run ./cmd/smithyshim)" >> "$GITHUB_ENV"
-
       - name: Run OpenTofu Tests (chunk ${{ matrix.chunk }})
         env:
-          GOFLAGS: -pgo=off -modfile=${{ env.SMITHY_SHIM_MODFILE }}
-          GOPHERSTACK_SMITHY_SHIM: "1"
+          GOFLAGS: -pgo=off
         run: |
           echo "tofu version: $(tofu version)"
           echo "bin/gopherstack-linux exists: $(test -f bin/gopherstack-linux && echo yes || echo no)"
@@ -1093,13 +1077,9 @@ jobs:
           go build -o "$RUNNER_TEMP/gopherstack" .
           test/e2e/crosssdk/run_aws_suites.sh "$RUNNER_TEMP/gopherstack"
 
-      - name: Generate patched smithy-go (test-time shim)
-        run: echo "SMITHY_SHIM_MODFILE=$(go run ./cmd/smithyshim)" >> "$GITHUB_ENV"
-
       - name: Run E2E Tests
         env:
-          GOFLAGS: -pgo=off -modfile=${{ env.SMITHY_SHIM_MODFILE }}
-          GOPHERSTACK_SMITHY_SHIM: "1"
+          GOFLAGS: -pgo=off
         run: |
           COVERPKGS=$(go list ./... | grep -v -E '(test/|/demo$|/modules/|/teststack$)' | tr '\n' ',' | sed 's/,$//')
           go tool gotestsum --format pkgname -- \

@@ -535,7 +535,7 @@ task pgo            # regenerate default.pgo (profile-guided optimization)
 
 Needs Go 1.27+. Docker or Podman only for container-backed features.
 
-Run tests through `task`: the test targets run against a patched smithy-go (aws/smithy-go#719, closed-body `WriteTo` returns `io.EOF`), which otherwise makes SDK-driven tests flake under load. For a bare `go test` in the root module, append `-modfile=$(go run ./cmd/smithyshim)` to `GOFLAGS`. The shim (`cmd/smithyshim`, a guard test fails once upstream fixes it) is deleted when the upstream fix lands.
+gopherstack builds against a patched smithy-go (`replace` in `go.mod`, aws/smithy-go#719). See the [quickstart note](docs/quickstart.md) if your own Go client hits `use of closed network connection`.
 
 ## Versioning
 

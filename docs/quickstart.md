@@ -186,6 +186,12 @@ func (b bufferedBody) RoundTrip(r *http.Request) (*http.Response, error) {
 //   dynamodb.Options{HTTPClient: &http.Client{Transport: bufferedBody{http.DefaultTransport}}}
 ```
 
+gopherstack itself builds against a patched smithy-go. If your own Go client binaries hit these errors against a fast local endpoint, add the same one-line `replace` to your `go.mod` until the upstream fix ([aws/smithy-go#767](https://github.com/aws/smithy-go/pull/767)) is released:
+
+```text
+replace github.com/aws/smithy-go => github.com/agbishop/smithy-go v1.30.1-0.20261212164245-043e43d4bd7f
+```
+
 A weaker mitigation is a higher `RetryMaxAttempts`. The SDK retries the failed call, but each retry can hit the same race.
 
 ## Next
