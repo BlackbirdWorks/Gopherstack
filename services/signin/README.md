@@ -8,7 +8,7 @@
 | Metric | Value |
 | --- | --- |
 | PARITY entries audited | 11 (11 ok) |
-| Known gaps | 1 |
+| Known gaps | 2 |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 0 |
 | Resource leaks | clean |
@@ -16,6 +16,7 @@
 ### Known gaps
 
 - IAM / resource-policy evaluation: permission statements are stored and rendered by GetResourcePolicy but never evaluated (out of scope).
+- SDK-bump ops not routed (sdk_completeness_test.go notImplemented): BatchRevokeSessions, CreateBearerToken, CreateOAuth2TokenWithTokenExchange, GetSession, ListSessions. Not implemented; no handler exists.
 
 ### Structural gaps
 

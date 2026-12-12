@@ -18,7 +18,36 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := quicksight.NewInMemoryBackend("000000000000", "us-east-1")
 	h := quicksight.NewHandler(backend)
 
-	notImplemented := []string{}
+	notImplemented := []string{
+		"BatchDeletePolicyAssignmentByPolicy",
+		"BatchPutPolicyAssignmentByPolicy",
+		"CreateAccessControlApplication",
+		"CreateAccessControlApplicationSecret",
+		"CreateInboundConnector",
+		"CreateKnowledgeBaseRefreshSchedule",
+		"DeleteAccessControlApplication",
+		"DeleteAccessControlApplicationSecret",
+		"DeleteInboundConnector",
+		"DeleteKnowledgeBaseRefreshSchedule",
+		"DeletePolicyAssignment",
+		"DescribeAccessControlApplication",
+		"DescribeInboundConnector",
+		"DescribeKnowledgeBaseRefreshSchedule",
+		"DescribeResourcePermissions",
+		"GetPolicyAssignment",
+		"ListAccessControlApplications",
+		"ListInboundConnectorApplicationAssociations",
+		"ListInboundConnectors",
+		"ListKnowledgeBaseRefreshSchedules",
+		"ListPrincipalsForPolicy",
+		"PutPolicyAssignment",
+		"UpdateAccessControlApplication",
+		"UpdateAccessControlApplicationSecret",
+		"UpdateInboundConnector",
+		"UpdateInboundConnectorApplicationAssociations",
+		"UpdateKnowledgeBaseRefreshSchedule",
+		"UpdateResourcePermissions",
+	}
 
 	sdkcheck.CheckCompleteness(t, &quicksightsdk.Client{}, h.GetSupportedOperations(), notImplemented)
 }

@@ -19,6 +19,8 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := backup.NewInMemoryBackend("000000000000", "us-east-1")
 	h := backup.NewHandler(backend)
 
-	notImplemented := []string{}
+	notImplemented := []string{
+		"CreateLocalBackupVault",
+	}
 	sdkcheck.CheckCompleteness(t, &backupsdk.Client{}, h.GetSupportedOperations(), notImplemented)
 }

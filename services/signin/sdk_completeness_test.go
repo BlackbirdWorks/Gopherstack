@@ -13,5 +13,13 @@ func TestSDKCompleteness(t *testing.T) {
 	t.Parallel()
 
 	h := signin.NewHandler(signin.NewInMemoryBackend(testAccount, testRegion))
-	sdkcheck.CheckCompleteness(t, &signinsdk.Client{}, h.GetSupportedOperations(), []string{})
+	notImplemented := []string{
+		"BatchRevokeSessions",
+		"CreateBearerToken",
+		"CreateOAuth2TokenWithTokenExchange",
+		"GetSession",
+		"ListSessions",
+	}
+
+	sdkcheck.CheckCompleteness(t, &signinsdk.Client{}, h.GetSupportedOperations(), notImplemented)
 }

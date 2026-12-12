@@ -3,7 +3,7 @@ service: backup
 sdk_module: aws-sdk-go-v2/service/backup@v1.69.1
 last_audit_commit: b7c35baea  # 2026-09-19 terraform-coverage sweep (ssm-and-backup); prior: 4a7682d1e
 last_audit_date: 2026-10-12  # prior: 2026-09-19
-overall: A            # all 4 prior gaps closed with real fixes + tests; all 4 prior deferred items field-diffed and closed; a service-wide error-code/HTTP-status bug found and fixed (see notes) + gopherstack-21my (per-item field sweep: copy-job-summary AccountId, recovery-point StorageClass leak, backup-vault list lock/creator fields, protected-resource last-vault/recovery-point ARNs)
+overall: B            # all 4 prior gaps closed with real fixes + tests; all 4 prior deferred items field-diffed and closed; a service-wide error-code/HTTP-status bug found and fixed (see notes) + gopherstack-21my (per-item field sweep: copy-job-summary AccountId, recovery-point StorageClass leak, backup-vault list lock/creator fields, protected-resource last-vault/recovery-point ARNs)
                       # 2026-09-19 (parity-sweep, notImplemented closure): implemented the 6 backup
                       # access point ops (BackupAccessPoint family added in backup@v1.64.0), previously
                       # unroutable. See ops.CreateBackupAccessPoint et al and families.AccessPoint below.
@@ -186,6 +186,7 @@ gaps: []
 residual_gaps: []
 items_still_open:
   - "Restore metadata key names for Aurora, DocumentDB, Neptune, Redshift, FSx and Storage Gateway recovery points (DBClusterIdentifier, ClusterIdentifier, SubnetIds, SecurityGroupIds, KmsKeyId, GatewayArn) are unverified: the pinned SDK documents no keys for these types, and GetRecoveryPointRestoreMetadata returns an empty map for every resource type rather than the captured resource's settings."
+  - "SDK-bump ops not routed (sdk_completeness_test.go notImplemented): CreateLocalBackupVault. Not implemented; no handler exists."
 structural_gaps:
   - "MPA session approval, GuardDuty malware scanning (PITR results, ScanActions/ScanSettings), the search-index subsystem and cross-account logically-air-gapped vaults are external systems with no emulator counterpart."
   - "CreatedBy on scan jobs and recovery points: plans never run on a schedule here, so every recovery point comes from an on-demand job with no plan or rule lineage (ByBackupPlanId likewise matches nothing)."

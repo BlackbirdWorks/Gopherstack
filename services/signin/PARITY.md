@@ -19,6 +19,7 @@ ops:
 gaps: []
 items_still_open:
   - "IAM / resource-policy evaluation: permission statements are stored and rendered by GetResourcePolicy but never evaluated (out of scope)."
+  - "SDK-bump ops not routed (sdk_completeness_test.go notImplemented): BatchRevokeSessions, CreateBearerToken, CreateOAuth2TokenWithTokenExchange, GetSession, ListSessions. Not implemented; no handler exists."
 structural_gaps:
   - "No browser authorize flow or console session: /_gopherstack/signin/authorize is an emulator-only endpoint that mints a code for the calling identity in place of the interactive sign-in page."
 deferred: []

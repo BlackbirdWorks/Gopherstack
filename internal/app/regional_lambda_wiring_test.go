@@ -75,7 +75,7 @@ func regionalLambda(t *testing.T) (*lambdabackend.Handler, *startRecorder) {
 
 	rec := &startRecorder{}
 
-	pa := portalloctest.New(t, 4)
+	pa := portalloctest.New(t, 32)
 
 	bk := lambdabackend.NewInMemoryBackendWithContext(
 		t.Context(), rec, pa, lambdabackend.DefaultSettings(), crossAcct, crossHome)

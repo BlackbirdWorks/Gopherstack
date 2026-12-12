@@ -15,6 +15,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// ttlExpiredAgo puts an item's TTL far enough in the past that host and
+// container wall clocks may disagree by many seconds and it is still expired.
+const ttlExpiredAgo = time.Hour
+
 func TestIntegration_DDB_TTL_Eviction(t *testing.T) {
 	t.Parallel()
 	dumpContainerLogsOnFailure(t)
@@ -67,7 +71,7 @@ func TestIntegration_DDB_TTL_Eviction(t *testing.T) {
 		TableName: aws.String(tableName),
 		Item: map[string]types.AttributeValue{
 			"pk":      &types.AttributeValueMemberS{Value: "expired-item"},
-			"expires": &types.AttributeValueMemberN{Value: strconv.FormatInt(now-10, 10)},
+			"expires": &types.AttributeValueMemberN{Value: strconv.FormatInt(now-int64(ttlExpiredAgo.Seconds()), 10)},
 		},
 	})
 	require.NoError(t, err)
@@ -154,7 +158,7 @@ func TestIntegration_DDB_TTL_StreamRecords(t *testing.T) {
 		TableName: aws.String(tableName),
 		Item: map[string]types.AttributeValue{
 			"pk":      &types.AttributeValueMemberS{Value: "soon-expired"},
-			"expires": &types.AttributeValueMemberN{Value: strconv.FormatInt(now-1, 10)},
+			"expires": &types.AttributeValueMemberN{Value: strconv.FormatInt(now-int64(ttlExpiredAgo.Seconds()), 10)},
 		},
 	})
 	require.NoError(t, err)

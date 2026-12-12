@@ -2,7 +2,7 @@ package rds_test
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/services/rds"
 )
 
@@ -114,7 +115,11 @@ func restorePointHolds(dir, keyPrefix, text string) bool {
 				Dump string `json:"dump"`
 			}
 
-			if json.Unmarshal(raw, &rec) == nil && strings.HasPrefix(rec.Key, keyPrefix) && rec.Dump == text {
+			if json.Unmarshal(raw, &rec, jsonx.V1()) != nil {
+				continue
+			}
+
+			if strings.HasPrefix(rec.Key, keyPrefix) && rec.Dump == text {
 				return true
 			}
 		}
