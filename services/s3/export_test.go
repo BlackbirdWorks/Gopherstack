@@ -213,3 +213,15 @@ func StorageClassTransitionsForObject(
 
 	return slices.Clone(ver.StorageClassTransitions)
 }
+
+// SetStoredPartETag overwrites a stored part's ETag so tests can reach the undecodable-ETag branch.
+func (b *InMemoryBackend) SetStoredPartETag(bucket, uploadID string, part int32, etag string) {
+	b.mu.RLock("SetStoredPartETag")
+	upload := b.getUpload(bucket, uploadID)
+	b.mu.RUnlock()
+
+	upload.mu.Lock("SetStoredPartETag")
+	defer upload.mu.Unlock()
+
+	upload.Parts[part].ETag = etag
+}

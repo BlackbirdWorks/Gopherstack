@@ -154,6 +154,8 @@ if [[ "${1:-}" == "--run" ]]; then
   exit 0
 fi
 
+aws --version 2>&1 || true
+
 failed=0
 total=0
 for fn in s3_cp_sync_ls_rm s3_multipart_cp s3api_ops dynamodb_put_get_query sqs_send_receive sns_to_sqs sts_get_caller_identity cloudformation_deploy_describe_delete; do

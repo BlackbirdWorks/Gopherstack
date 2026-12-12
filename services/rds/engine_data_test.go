@@ -37,6 +37,10 @@ func (f *fakeEngineRuntime) Exec(_ context.Context, id string, cmd []string) (co
 		return container.ExecResult{}, f.execErr
 	}
 
+	if text, own := f.unitDumps[id]; own && isDumpCmd(cmd) {
+		return container.ExecResult{Stdout: text}, nil
+	}
+
 	switch {
 	case f.dumpText != "" && (slices.Contains(cmd, "pg_dump") || slices.Contains(cmd, "mysqldump") ||
 		slices.Contains(cmd, "mariadb-dump")):
@@ -71,6 +75,22 @@ func (f *fakeEngineRuntime) setDump(text string) {
 	defer f.mu.Unlock()
 
 	f.dumpText = text
+}
+
+// setDumpFor pins the dump one container returns, so a dump of another unit can never carry its data.
+func (f *fakeEngineRuntime) setDumpFor(id, text string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if f.unitDumps == nil {
+		f.unitDumps = make(map[string]string)
+	}
+
+	f.unitDumps[id] = text
+}
+
+func isDumpCmd(cmd []string) bool {
+	return slices.Contains(cmd, "pg_dump") || slices.Contains(cmd, "mysqldump") || slices.Contains(cmd, "mariadb-dump")
 }
 
 func (f *fakeEngineRuntime) loadedBy(id string) string {

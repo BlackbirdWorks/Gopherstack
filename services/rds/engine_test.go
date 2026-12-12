@@ -22,6 +22,7 @@ type fakeEngineRuntime struct {
 	createErr error
 	execErr   error
 	dumpText  string
+	unitDumps map[string]string
 	staged    map[string]string
 	loaded    map[string]string
 	specs     []container.Spec
