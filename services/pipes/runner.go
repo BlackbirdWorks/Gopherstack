@@ -146,6 +146,19 @@ type PipeKinesisReader interface {
 	GetRecords(iteratorToken string, limit int) ([]KinesisRecord, string, error)
 }
 
+// PipeKinesisShardLineageReader is an optional PipeKinesisReader extension: parent shards are fully
+// processed before their children. A merged child lists both parents.
+type PipeKinesisShardLineageReader interface {
+	// KinesisShardParents maps each shard ID of the stream to its parent shard IDs (absent for roots).
+	KinesisShardParents(streamARN string) (map[string][]string, error)
+}
+
+// PipeDynamoDBShardLineageReader is the DynamoDB Streams counterpart of PipeKinesisShardLineageReader.
+type PipeDynamoDBShardLineageReader interface {
+	// StreamShardParents maps each shard ID of the stream to its parent shard ID (absent for roots).
+	StreamShardParents(streamARN string) (map[string]string, error)
+}
+
 // DynamoDBStreamRecord is a single record read from a DynamoDB stream for a pipe source.
 type DynamoDBStreamRecord struct {
 	NewImage                    map[string]any
@@ -196,6 +209,8 @@ type Runner struct {
 	// It is a genuinely isolated single-map cache, so pkgs/safemap is used
 	// instead of a bespoke mutex (see pkgs-catalog.md locking rule).
 	shardIterators *safemap.Map[string, string]
+	// finishedShards holds shard keys whose GetRecords returned no next iterator (closed and drained).
+	finishedShards *safemap.Map[string, struct{}]
 	doneMu         sync.RWMutex
 	wg             sync.WaitGroup
 	started        bool
@@ -207,6 +222,7 @@ func NewRunner(backend *InMemoryBackend) *Runner {
 		sem:            make(chan struct{}, maxPipeWorkers),
 		done:           make(chan struct{}),
 		shardIterators: safemap.New[string, string]("pipes.runner.shardIterators"),
+		finishedShards: safemap.New[string, struct{}]("pipes.runner.finishedShards"),
 	}
 }
 

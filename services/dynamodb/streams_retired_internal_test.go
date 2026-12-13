@@ -1,6 +1,7 @@
 package dynamodb
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -184,4 +185,81 @@ func TestRetiredStream_SurvivesSnapshotRestore(t *testing.T) {
 	recs, err := restored.GetRecords(t.Context(), &dynamodbstreams.GetRecordsInput{ShardIterator: it.ShardIterator})
 	require.NoError(t, err)
 	assert.Len(t, recs.Records, 1)
+}
+
+func TestRetiredStream_IteratorChainEndsOnLastRecord(t *testing.T) {
+	t.Parallel()
+
+	const total = 3
+
+	tests := []struct {
+		name      string
+		limit     int32
+		wantCalls int
+	}{
+		{name: "limit equals remaining", limit: total, wantCalls: 1},
+		{name: "limit one", limit: 1, wantCalls: total},
+		{name: "limit two", limit: 2, wantCalls: 2},
+		{name: "limit above remaining", limit: total + 2, wantCalls: 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db := NewInMemoryDB()
+			ctx := t.Context()
+			name := "rsc-" + strings.ReplaceAll(tt.name, " ", "-")
+			arn := newStreamTable(t, db, name)
+
+			for _, pk := range []string{"b", "c"} {
+				_, err := db.PutItem(ctx, &sdkdynamodb.PutItemInput{
+					TableName: aws.String(name),
+					Item:      map[string]sdktypes.AttributeValue{"pk": &sdktypes.AttributeValueMemberS{Value: pk}},
+				})
+				require.NoError(t, err)
+			}
+
+			disableStreamVia(t, db, "disablestream", name)
+
+			desc, err := db.DescribeStream(ctx, &dynamodbstreams.DescribeStreamInput{StreamArn: aws.String(arn)})
+			require.NoError(t, err)
+			require.Len(t, desc.StreamDescription.Shards, 1)
+
+			it, err := db.GetShardIterator(ctx, &dynamodbstreams.GetShardIteratorInput{
+				StreamArn:         aws.String(arn),
+				ShardId:           desc.StreamDescription.Shards[0].ShardId,
+				ShardIteratorType: streamstypes.ShardIteratorTypeTrimHorizon,
+			})
+			require.NoError(t, err)
+
+			seen := map[string]int{}
+			calls := 0
+			token := it.ShardIterator
+
+			for token != nil && calls <= total+1 {
+				out, gerr := db.GetRecords(ctx, &dynamodbstreams.GetRecordsInput{
+					ShardIterator: token,
+					Limit:         aws.Int32(tt.limit),
+				})
+				require.NoError(t, gerr)
+
+				calls++
+
+				for _, r := range out.Records {
+					seen[aws.ToString(r.Dynamodb.SequenceNumber)]++
+				}
+
+				token = out.NextShardIterator
+			}
+
+			assert.Nil(t, token)
+			assert.Equal(t, tt.wantCalls, calls)
+			assert.Len(t, seen, total)
+
+			for seq, n := range seen {
+				assert.Equal(t, 1, n, seq)
+			}
+		})
+	}
 }

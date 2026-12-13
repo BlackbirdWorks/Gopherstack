@@ -220,7 +220,7 @@ func (db *InMemoryDB) getRecordsRetired(
 	region := getRegionFromContext(ctx, db)
 	records, nextSeq := collectStreamRecords(rs.Records, nil, entry.StartSeq, entry.EndSeq, limit, region)
 
-	if int64(len(records)) < limit {
+	if entry.EndSeq > 0 && nextSeq > entry.EndSeq || int64(len(records)) < limit {
 		return &dynamodbstreams.GetRecordsOutput{Records: records}, nil
 	}
 

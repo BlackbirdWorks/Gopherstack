@@ -2,14 +2,16 @@ package lambda
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	ddbsdk "github.com/aws/aws-sdk-go-v2/service/dynamodb"
@@ -21,6 +23,7 @@ import (
 
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	ddbbackend "github.com/blackbirdworks/gopherstack/services/dynamodb"
+	kinesisbackend "github.com/blackbirdworks/gopherstack/services/kinesis"
 )
 
 var errScriptedStream = errors.New("scripted stream")
@@ -28,10 +31,11 @@ var errScriptedStream = errors.New("scripted stream")
 const closedShardDDBARN = "arn:aws:dynamodb:us-east-1:000000000000:table/t/stream/2026-01-01T00:00:00.000"
 
 type scriptedShard struct {
-	id     string
-	parent string
-	seqs   []string
-	closed bool
+	id       string
+	parent   string
+	adjacent string
+	seqs     []string
+	closed   bool
 }
 
 // scriptedStream serves a fixed shard layout; a closed shard returns an empty next iterator once drained.
@@ -132,6 +136,20 @@ type scriptedKinesisStream struct{ *scriptedStream }
 
 func (r scriptedKinesisStream) GetShardIDs(string) ([]string, error) { return r.ids(), nil }
 
+func (r scriptedKinesisStream) KinesisShardParents(string) (map[string][]string, error) {
+	out := map[string][]string{}
+
+	for _, sh := range r.shards {
+		for _, id := range []string{sh.parent, sh.adjacent} {
+			if id != "" {
+				out[sh.id] = append(out[sh.id], id)
+			}
+		}
+	}
+
+	return out, nil
+}
+
 func (r scriptedKinesisStream) GetShardIterator(_, shardID, _, _ string) (string, error) {
 	return r.iterator(shardID), nil
 }
@@ -195,8 +213,6 @@ func TestPollerClosedShardFinishedOnce(t *testing.T) {
 		wire func(p *EventSourcePoller, st *scriptedStream)
 		name string
 		arn  string
-		// unordered: Kinesis exposes no shard lineage, so cross-shard order is not asserted.
-		unordered bool
 	}{
 		{
 			name: "dynamodb",
@@ -209,8 +225,6 @@ func TestPollerClosedShardFinishedOnce(t *testing.T) {
 			name: "kinesis",
 			arn:  testKinesisARN,
 			wire: func(p *EventSourcePoller, st *scriptedStream) { p.kinesisReader = scriptedKinesisStream{st} },
-
-			unordered: true,
 		},
 	}
 
@@ -238,12 +252,7 @@ func TestPollerClosedShardFinishedOnce(t *testing.T) {
 				p.poll(t.Context())
 			}
 
-			seqs := got.seqs
-			if tt.unordered {
-				seqs = slices.Sorted(slices.Values(seqs))
-			}
-
-			assert.Equal(t, []string{"1", "2", "3", "4", "5"}, seqs)
+			assert.Equal(t, []string{"1", "2", "3", "4", "5"}, got.seqs)
 			assert.Equal(t, 1, st.iterCalls["s1"], "a finished shard must not be re-iterated")
 			assert.Equal(t, 2, st.recCalls["s1"], "a finished shard must not be re-read")
 			assert.Equal(t, 1, st.iterCalls["s2"])
@@ -426,4 +435,288 @@ func TestPollerDDBRingWrapDeliversEachRecordOnce(t *testing.T) {
 
 	assert.Len(t, seen, 1030, "every record must be delivered exactly once")
 	assert.Equal(t, 1, reader.iterCalls["shardId-00000000000000000001-00000001"], "the closed parent is iterated once")
+}
+
+func TestPollerKinesisChildWaitsForBothParents(t *testing.T) {
+	t.Parallel()
+
+	b := newKafkaTestBackend(t)
+	require.NoError(t, b.CreateFunction(&FunctionConfiguration{FunctionName: "f"}))
+	_, err := b.CreateEventSourceMapping(&CreateEventSourceMappingInput{
+		FunctionName: "f", EventSourceARN: testKinesisARN, StartingPosition: "TRIM_HORIZON",
+		Enabled: true, BatchSize: 2,
+	})
+	require.NoError(t, err)
+
+	st := newScriptedStream([]scriptedShard{
+		{id: "m", parent: "a", adjacent: "b", seqs: []string{"7"}},
+		{id: "a", seqs: []string{"1", "2", "3"}, closed: true},
+		{id: "b", seqs: []string{"4", "5", "6"}, closed: true},
+	})
+	p := NewEventSourcePoller(b, nil)
+	p.kinesisReader = scriptedKinesisStream{st}
+
+	var got seqCollector
+
+	p.streamInvoker = got.invoker(t)
+
+	for range 2 {
+		p.poll(t.Context())
+		assert.Zero(t, st.iterCalls["m"], "the merged child must wait for both parents")
+	}
+
+	p.poll(t.Context())
+
+	assert.Equal(t, []string{"1", "2", "4", "5", "3", "6", "7"}, got.seqs)
+}
+
+type kinesisLineage struct {
+	*kinesisbackend.InMemoryBackend
+	name string
+}
+
+func (r kinesisLineage) GetShardIDs(string) ([]string, error) {
+	out, err := r.DescribeStream(context.Background(), &kinesisbackend.DescribeStreamInput{StreamName: r.name})
+	if err != nil {
+		return nil, err
+	}
+
+	ids := make([]string, len(out.Shards))
+	for i, s := range out.Shards {
+		ids[i] = s.ShardID
+	}
+
+	return ids, nil
+}
+
+func (r kinesisLineage) KinesisShardParents(string) (map[string][]string, error) {
+	out, err := r.DescribeStream(context.Background(), &kinesisbackend.DescribeStreamInput{StreamName: r.name})
+	if err != nil {
+		return nil, err
+	}
+
+	parents := map[string][]string{}
+
+	for _, s := range out.Shards {
+		for _, id := range []string{s.ParentShardID, s.AdjacentParentShardID} {
+			if id != "" {
+				parents[s.ShardID] = append(parents[s.ShardID], id)
+			}
+		}
+	}
+
+	return parents, nil
+}
+
+func (r kinesisLineage) GetShardIterator(_, shardID, iType, _ string) (string, error) {
+	out, err := r.InMemoryBackend.GetShardIterator(context.Background(), &kinesisbackend.GetShardIteratorInput{
+		StreamName: r.name, ShardID: shardID, ShardIteratorType: iType,
+	})
+	if err != nil {
+		return "", err
+	}
+
+	return out.ShardIterator, nil
+}
+
+func (r kinesisLineage) GetRecords(token string, limit int) ([]KinesisRecord, string, error) {
+	out, err := r.InMemoryBackend.GetRecords(context.Background(), &kinesisbackend.GetRecordsInput{
+		ShardIterator: token, Limit: limit,
+	})
+	if err != nil {
+		return nil, "", err
+	}
+
+	recs := make([]KinesisRecord, len(out.Records))
+	for i, rec := range out.Records {
+		recs[i] = KinesisRecord{PartitionKey: rec.PartitionKey, SequenceNumber: rec.SequenceNumber, Data: rec.Data}
+	}
+
+	return recs, out.NextShardIterator, nil
+}
+
+const kinesisUpperHashKey = "170141183460469231731687303715884105733"
+
+func putKinesis(t *testing.T, bk *kinesisbackend.InMemoryBackend, stream, phase string, n int) {
+	t.Helper()
+
+	entries := make([]kinesisbackend.PutRecordsEntry, 0, 2*n)
+
+	for i := range n {
+		entries = append(entries,
+			kinesisbackend.PutRecordsEntry{
+				PartitionKey: "pkA", ExplicitHashKey: "1", Data: []byte(fmt.Sprintf("A-%s-%d", phase, i)),
+			},
+			kinesisbackend.PutRecordsEntry{
+				PartitionKey:    "pkB",
+				ExplicitHashKey: kinesisUpperHashKey,
+				Data:            []byte(fmt.Sprintf("B-%s-%d", phase, i)),
+			},
+		)
+	}
+
+	_, err := bk.PutRecords(t.Context(), &kinesisbackend.PutRecordsInput{StreamName: stream, Records: entries})
+	require.NoError(t, err)
+}
+
+func TestPollerKinesisReshardKeepsOrderExactlyOnce(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		reshard func(t *testing.T, bk *kinesisbackend.InMemoryBackend, stream string)
+		name    string
+		shards  int
+	}{
+		{
+			name: "split", shards: 1,
+			reshard: func(t *testing.T, bk *kinesisbackend.InMemoryBackend, stream string) {
+				t.Helper()
+
+				require.NoError(t, bk.SplitShard(t.Context(), &kinesisbackend.SplitShardInput{
+					StreamName:         stream,
+					ShardToSplit:       "shardId-000000000000",
+					NewStartingHashKey: "170141183460469231731687303715884105728",
+				}))
+			},
+		},
+		{
+			name: "merge", shards: 2,
+			reshard: func(t *testing.T, bk *kinesisbackend.InMemoryBackend, stream string) {
+				t.Helper()
+
+				require.NoError(t, bk.MergeShards(t.Context(), &kinesisbackend.MergeShardsInput{
+					StreamName:           stream,
+					ShardToMerge:         "shardId-000000000000",
+					AdjacentShardToMerge: "shardId-000000000001",
+				}))
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			const stream = "s"
+
+			var clock atomic.Int64
+
+			clock.Store(time.Now().UnixNano())
+
+			bk := kinesisbackend.NewInMemoryBackendWithConfig("000000000000", "us-east-1").
+				WithClock(func() time.Time { return time.Unix(0, clock.Load()) })
+			settle := func() { clock.Add(int64(time.Minute)) }
+
+			require.NoError(t, bk.CreateStream(t.Context(), &kinesisbackend.CreateStreamInput{
+				StreamName: stream, ShardCount: tt.shards,
+			}))
+
+			settle()
+			putKinesis(t, bk, stream, "pre", 5)
+			tt.reshard(t, bk, stream)
+			settle()
+			putKinesis(t, bk, stream, "post", 5)
+
+			b := newKafkaTestBackend(t)
+			require.NoError(t, b.CreateFunction(&FunctionConfiguration{FunctionName: "f"}))
+			_, err := b.CreateEventSourceMapping(&CreateEventSourceMappingInput{
+				FunctionName: "f", EventSourceARN: testKinesisARN, StartingPosition: "TRIM_HORIZON",
+				Enabled: true, BatchSize: 2,
+			})
+			require.NoError(t, err)
+
+			p := NewEventSourcePoller(b, nil)
+			p.kinesisReader = kinesisLineage{InMemoryBackend: bk, name: stream}
+
+			var got dataCollector
+
+			p.streamInvoker = got.invoker(t)
+
+			for range 40 {
+				p.poll(t.Context())
+			}
+
+			assertReshardDelivery(t, got.data)
+		})
+	}
+}
+
+type dataCollector struct {
+	data []string
+	mu   sync.Mutex
+}
+
+func (c *dataCollector) invoker(t *testing.T) func(context.Context, string, []byte) invokeOutcome {
+	t.Helper()
+
+	return func(_ context.Context, _ string, payload []byte) invokeOutcome {
+		var ev struct {
+			Records []struct {
+				Kinesis struct {
+					Data string `json:"data"`
+				} `json:"kinesis"`
+			} `json:"Records"`
+		}
+
+		require.NoError(t, json.Unmarshal(payload, &ev, jsonx.V1()))
+
+		c.mu.Lock()
+		defer c.mu.Unlock()
+
+		for _, r := range ev.Records {
+			raw, err := base64.StdEncoding.DecodeString(r.Kinesis.Data)
+			require.NoError(t, err)
+
+			c.data = append(c.data, string(raw))
+		}
+
+		return invokeOutcome{}
+	}
+}
+
+func assertReshardDelivery(t *testing.T, data []string) {
+	t.Helper()
+
+	want := make([]string, 0, 20)
+
+	for _, key := range []string{"A", "B"} {
+		for _, phase := range []string{"pre", "post"} {
+			for i := range 5 {
+				want = append(want, fmt.Sprintf("%s-%s-%d", key, phase, i))
+			}
+		}
+	}
+
+	require.ElementsMatch(t, want, data, "every record exactly once")
+
+	index := map[string]int{}
+	for i, d := range data {
+		index[d] = i
+	}
+
+	for _, key := range []string{"A", "B"} {
+		for _, phase := range []string{"pre", "post"} {
+			for i := 1; i < 5; i++ {
+				assert.Less(
+					t,
+					index[fmt.Sprintf("%s-%s-%d", key, phase, i-1)],
+					index[fmt.Sprintf("%s-%s-%d", key, phase, i)],
+				)
+			}
+		}
+
+		assert.Less(t, index[key+"-pre-4"], index[key+"-post-0"], "per-key order across the reshard")
+	}
+
+	lastPre, firstPost := 0, len(data)
+
+	for d, i := range index {
+		if strings.Contains(d, "-pre-") {
+			lastPre = max(lastPre, i)
+		} else {
+			firstPost = min(firstPost, i)
+		}
+	}
+
+	assert.Less(t, lastPre, firstPost, "children are read only after every parent is drained")
 }

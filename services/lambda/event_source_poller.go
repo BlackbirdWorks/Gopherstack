@@ -15,6 +15,7 @@ import (
 
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
+	"github.com/blackbirdworks/gopherstack/pkgs/shardlineage"
 )
 
 const (
@@ -57,6 +58,13 @@ type DynamoDBStreamsReader interface {
 type DynamoDBShardLineageReader interface {
 	// StreamShardParents maps each shard ID of the stream to its parent shard ID (absent for roots).
 	StreamShardParents(streamARN string) (map[string]string, error)
+}
+
+// KinesisShardLineageReader is an optional KinesisReader extension: parent shards are fully processed
+// before their children. A merged child lists both parents.
+type KinesisShardLineageReader interface {
+	// KinesisShardParents maps each shard ID of the stream to its parent shard IDs (absent for roots).
+	KinesisShardParents(streamARN string) (map[string][]string, error)
 }
 
 // KinesisReader is the interface for reading Kinesis records.
@@ -559,12 +567,29 @@ func (p *EventSourcePoller) processMapping(ctx context.Context, m *EventSourceMa
 		return
 	}
 
+	var parents map[string][]string
+
+	if lr, ok := p.kinesisReader.(KinesisShardLineageReader); ok {
+		if parents, err = lr.KinesisShardParents(streamARN); err != nil {
+			logger.Load(ctx).WarnContext(ctx, "event source poller: failed to read Kinesis shard lineage",
+				"stream", streamARN, "error", err)
+
+			return
+		}
+	}
+
+	listed := shardlineage.Listed(shardIDs)
+
 	for _, shardID := range shardIDs {
 		iterKey := m.UUID + ":" + shardID
 
 		if p.shardFinished(iterKey) {
 			p.resumePendingStream(ctx, m, streamShardRef{shardID: shardID, key: iterKey})
 
+			continue
+		}
+
+		if !shardlineage.Ready(parents[shardID], listed, p.parentDone(m.UUID)) {
 			continue
 		}
 
@@ -657,6 +682,10 @@ func (p *EventSourcePoller) shardFinished(iterKey string) bool {
 	_, ok := p.finishedShards[iterKey]
 
 	return ok
+}
+
+func (p *EventSourcePoller) parentDone(mappingUUID string) func(string) bool {
+	return func(shardID string) bool { return p.shardDone(mappingUUID + ":" + shardID) }
 }
 
 // shardDone reports a finished shard with no undelivered batches.
@@ -814,16 +843,12 @@ func (p *EventSourcePoller) processDynamoDBStreamMapping(
 		}
 	}
 
-	known := make(map[string]struct{}, len(shardIDs))
-	for _, id := range shardIDs {
-		known[id] = struct{}{}
-	}
+	listed := shardlineage.Listed(shardIDs)
 
 	for _, shardID := range shardIDs {
-		if parent, ok := parents[shardID]; ok {
-			if _, listed := known[parent]; listed && !p.shardDone(m.UUID+":"+parent) {
-				continue
-			}
+		if parent, ok := parents[shardID]; ok &&
+			!shardlineage.Ready([]string{parent}, listed, p.parentDone(m.UUID)) {
+			continue
 		}
 
 		p.processDDBShard(ctx, m, reader, shardID)

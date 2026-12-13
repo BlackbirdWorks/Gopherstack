@@ -6912,6 +6912,34 @@ func (a *kinesisReaderAdapter) GetShardIDs(streamARN string) ([]string, error) {
 	return ids, nil
 }
 
+func (a *kinesisReaderAdapter) KinesisShardParents(streamARN string) (map[string][]string, error) {
+	ctx, name := kinesisbackend.ContextAndNameFromStreamARN(context.Background(), streamARN)
+
+	return kinesisShardParents(ctx, a.backend, name)
+}
+
+// kinesisShardParents maps each shard to its parents; a merged child lists both.
+func kinesisShardParents(
+	ctx context.Context, backend *kinesisbackend.InMemoryBackend, streamName string,
+) (map[string][]string, error) {
+	out, err := backend.DescribeStream(ctx, &kinesisbackend.DescribeStreamInput{StreamName: streamName})
+	if err != nil {
+		return nil, err
+	}
+
+	parents := make(map[string][]string)
+
+	for _, s := range out.Shards {
+		for _, id := range []string{s.ParentShardID, s.AdjacentParentShardID} {
+			if id != "" {
+				parents[s.ShardID] = append(parents[s.ShardID], id)
+			}
+		}
+	}
+
+	return parents, nil
+}
+
 func (a *kinesisReaderAdapter) GetShardIterator(
 	streamARN, shardID, iteratorType, startingSeqNum string,
 ) (string, error) {
@@ -15921,6 +15949,12 @@ func (a *pipesKinesisReaderAdapter) GetShardIDs(streamRef string) ([]string, err
 	return ids, nil
 }
 
+func (a *pipesKinesisReaderAdapter) KinesisShardParents(streamRef string) (map[string][]string, error) {
+	ctx, streamName := kinesisRefContext(context.Background(), streamRef)
+
+	return kinesisShardParents(ctx, a.backend, streamName)
+}
+
 func (a *pipesKinesisReaderAdapter) GetShardIterator(
 	streamRef, shardID, iteratorType, startingSeqNum string,
 ) (string, error) {
@@ -15993,6 +16027,10 @@ func (a *pipesDDBStreamsReaderAdapter) DescribeStreamShards(streamARN string) ([
 	}
 
 	return shardIDs, nil
+}
+
+func (a *pipesDDBStreamsReaderAdapter) StreamShardParents(streamARN string) (map[string]string, error) {
+	return (&ddbStreamsReaderAdapter{backend: a.backend}).StreamShardParents(streamARN)
 }
 
 func (a *pipesDDBStreamsReaderAdapter) GetStreamShardIterator(
