@@ -2,7 +2,10 @@ package dynamodb_test
 
 import (
 	"fmt"
+	"slices"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodbstreams"
@@ -214,14 +217,14 @@ func TestUnit_Streams_IteratorsAfterRingWrap(t *testing.T) {
 		wantFirst int
 		wantCount int
 	}{
-		{name: "trim horizon", iType: streamstypes.ShardIteratorTypeTrimHorizon, wantFirst: 6, wantCount: 1000},
+		{name: "trim horizon", iType: streamstypes.ShardIteratorTypeTrimHorizon, wantFirst: 1001, wantCount: 5},
 		{
-			name: "at oldest retained", iType: streamstypes.ShardIteratorTypeAtSequenceNumber,
-			seq: chainSeqStr(6), wantFirst: 6, wantCount: 1000,
+			name: "at child start", iType: streamstypes.ShardIteratorTypeAtSequenceNumber,
+			seq: chainSeqStr(1001), wantFirst: 1001, wantCount: 5,
 		},
 		{
-			name: "after oldest retained", iType: streamstypes.ShardIteratorTypeAfterSequenceNumber,
-			seq: chainSeqStr(6), wantFirst: 7, wantCount: 999,
+			name: "after child start", iType: streamstypes.ShardIteratorTypeAfterSequenceNumber,
+			seq: chainSeqStr(1001), wantFirst: 1002, wantCount: 4,
 		},
 		{
 			name: "at newest", iType: streamstypes.ShardIteratorTypeAtSequenceNumber,
@@ -275,7 +278,8 @@ func TestUnit_Streams_IteratorsAfterRingWrap(t *testing.T) {
 func TestUnit_Streams_IteratorTrimmedAfterIssue(t *testing.T) {
 	t.Parallel()
 
-	db, streamARN, shardID := chainWrapped(t)
+	db, streamARN, _ := chainWrapped(t)
+	shardID := ddb.StreamShardID
 
 	it, err := db.GetShardIterator(t.Context(), &dynamodbstreams.GetShardIteratorInput{
 		StreamArn:         aws.String(streamARN),
@@ -297,11 +301,78 @@ func TestUnit_Streams_IteratorTrimmedAfterIssue(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	iter := fresh.ShardIterator
-	got := chainRead(t, db, &iter, 1000)
-	require.Len(t, got, 1000)
-	assert.Equal(t, "k9", got[0])
-	assert.Equal(t, "k1008", got[len(got)-1])
+	out, err := db.GetRecords(
+		t.Context(),
+		&dynamodbstreams.GetRecordsInput{ShardIterator: fresh.ShardIterator, Limit: aws.Int32(1000)},
+	)
+	require.NoError(t, err)
+	require.Len(t, out.Records, 992)
+	assert.Equal(t, "k9", chainKey(t, out.Records[0]))
+	assert.Equal(t, "k1000", chainKey(t, out.Records[len(out.Records)-1]))
+	assert.Nil(t, out.NextShardIterator)
+}
+
+func TestUnit_Streams_ClosedParentAfterRingWrap(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		iType     streamstypes.ShardIteratorType
+		seq       *string
+		wantErr   string
+		wantFirst int
+	}{
+		{name: "trim horizon", iType: streamstypes.ShardIteratorTypeTrimHorizon, wantFirst: 6},
+		{
+			name: "at oldest retained", iType: streamstypes.ShardIteratorTypeAtSequenceNumber,
+			seq: chainSeqStr(6), wantFirst: 6,
+		},
+		{
+			name: "after oldest retained", iType: streamstypes.ShardIteratorTypeAfterSequenceNumber,
+			seq: chainSeqStr(6), wantFirst: 7,
+		},
+		{
+			name: "at trimmed", iType: streamstypes.ShardIteratorTypeAtSequenceNumber,
+			seq: chainSeqStr(5), wantErr: "TrimmedDataAccessException",
+		},
+		{
+			name: "past shard end", iType: streamstypes.ShardIteratorTypeAtSequenceNumber,
+			seq: chainSeqStr(1001), wantErr: "outside the bounds",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db, streamARN, _ := chainWrapped(t)
+
+			it, err := db.GetShardIterator(t.Context(), &dynamodbstreams.GetShardIteratorInput{
+				StreamArn:         aws.String(streamARN),
+				ShardId:           aws.String(ddb.StreamShardID),
+				ShardIteratorType: tt.iType,
+				SequenceNumber:    tt.seq,
+			})
+			if tt.wantErr != "" {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), tt.wantErr)
+
+				return
+			}
+
+			require.NoError(t, err)
+
+			out, err := db.GetRecords(
+				t.Context(),
+				&dynamodbstreams.GetRecordsInput{ShardIterator: it.ShardIterator, Limit: aws.Int32(1000)},
+			)
+			require.NoError(t, err)
+			require.Len(t, out.Records, 1001-tt.wantFirst)
+			assert.Equal(t, fmt.Sprintf("k%d", tt.wantFirst), chainKey(t, out.Records[0]))
+			assert.Equal(t, "k1000", chainKey(t, out.Records[len(out.Records)-1]))
+			assert.Nil(t, out.NextShardIterator, "reading to a closed shard's end returns no next iterator")
+		})
+	}
 }
 
 func TestUnit_Streams_IteratorChainAcrossRingWrap(t *testing.T) {
@@ -330,6 +401,33 @@ func TestUnit_Streams_IteratorChainAcrossRingWrap(t *testing.T) {
 
 	for i := 999; i <= 1004; i++ {
 		chainPut(t, db, fmt.Sprintf("k%d", i))
+
+		out, rerr := db.GetRecords(
+			t.Context(),
+			&dynamodbstreams.GetRecordsInput{ShardIterator: iter, Limit: aws.Int32(10)},
+		)
+		require.NoError(t, rerr)
+
+		for _, r := range out.Records {
+			got = append(got, chainKey(t, r))
+		}
+
+		iter = out.NextShardIterator
+		if iter != nil {
+			continue
+		}
+
+		desc, derr := db.DescribeStream(t.Context(), &dynamodbstreams.DescribeStreamInput{
+			StreamArn: aws.String(table.StreamARN),
+		})
+		require.NoError(t, derr)
+		require.Len(t, desc.StreamDescription.Shards, 2)
+
+		iter = chainIterator(
+			t, db, table.StreamARN,
+			aws.ToString(desc.StreamDescription.Shards[1].ShardId),
+			streamstypes.ShardIteratorTypeTrimHorizon,
+		)
 		got = append(got, chainRead(t, db, &iter, 10)...)
 	}
 
@@ -341,7 +439,17 @@ func TestUnit_Streams_IteratorChainAcrossRingWrap(t *testing.T) {
 func TestUnit_Streams_TrimHorizonOnFullyTrimmedClosedShard(t *testing.T) {
 	t.Parallel()
 
-	db, streamARN, _ := chainWrapped(t)
+	db := newStreamsTestDB(t)
+	require.NoError(t, db.EnableStream(t.Context(), chainTable, "KEYS_ONLY"))
+
+	for i := 1; i <= 2005; i++ {
+		chainPut(t, db, fmt.Sprintf("k%d", i))
+	}
+
+	table, ok := db.GetTable(chainTable)
+	require.True(t, ok)
+
+	streamARN := table.StreamARN
 
 	desc, err := db.DescribeStream(t.Context(), &dynamodbstreams.DescribeStreamInput{StreamArn: aws.String(streamARN)})
 	require.NoError(t, err)
@@ -360,4 +468,177 @@ func TestUnit_Streams_TrimHorizonOnFullyTrimmedClosedShard(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, out.Records)
 	assert.Nil(t, out.NextShardIterator, "an exhausted closed shard returns no next iterator")
+}
+
+func chainIterator(
+	t *testing.T, db *ddb.InMemoryDB, arn, shardID string, iType streamstypes.ShardIteratorType,
+) *string {
+	t.Helper()
+
+	it, err := db.GetShardIterator(t.Context(), &dynamodbstreams.GetShardIteratorInput{
+		StreamArn:         aws.String(arn),
+		ShardId:           aws.String(shardID),
+		ShardIteratorType: iType,
+	})
+	require.NoError(t, err)
+
+	return it.ShardIterator
+}
+
+func TestUnit_Streams_ClosedShardCapNoDuplicates(t *testing.T) {
+	t.Parallel()
+
+	db := newStreamsTestDB(t)
+	require.NoError(t, db.EnableStream(t.Context(), chainTable, "KEYS_ONLY"))
+
+	for i := 1; i <= 998; i++ {
+		chainPut(t, db, fmt.Sprintf("k%d", i))
+	}
+
+	table, ok := db.GetTable(chainTable)
+	require.True(t, ok)
+
+	parentIter := chainIterator(
+		t, db, table.StreamARN, ddb.StreamShardID, streamstypes.ShardIteratorTypeTrimHorizon,
+	)
+
+	var parent []string
+
+	parent = append(parent, chainRead(t, db, &parentIter, 1000)...)
+
+	for i := 999; i <= 1002; i++ {
+		chainPut(t, db, fmt.Sprintf("k%d", i))
+
+		for parentIter != nil {
+			out, err := db.GetRecords(
+				t.Context(),
+				&dynamodbstreams.GetRecordsInput{ShardIterator: parentIter, Limit: aws.Int32(1000)},
+			)
+			require.NoError(t, err)
+
+			for _, r := range out.Records {
+				parent = append(parent, chainKey(t, r))
+			}
+
+			parentIter = out.NextShardIterator
+			if len(out.Records) == 0 {
+				break
+			}
+		}
+	}
+
+	assert.Nil(t, parentIter, "closed parent must end with a nil NextShardIterator")
+
+	desc, err := db.DescribeStream(t.Context(), &dynamodbstreams.DescribeStreamInput{
+		StreamArn: aws.String(table.StreamARN),
+	})
+	require.NoError(t, err)
+	require.Len(t, desc.StreamDescription.Shards, 2)
+
+	child := desc.StreamDescription.Shards[1]
+	require.Equal(t, ddb.StreamShardID, aws.ToString(child.ParentShardId))
+
+	childIter := chainIterator(
+		t, db, table.StreamARN, aws.ToString(child.ShardId), streamstypes.ShardIteratorTypeTrimHorizon,
+	)
+	childKeys := chainRead(t, db, &childIter, 1000)
+
+	want := make([]string, 0, 1002)
+	for i := 1; i <= 1002; i++ {
+		want = append(want, fmt.Sprintf("k%d", i))
+	}
+
+	assert.True(t, slices.Equal(want, append(parent, childKeys...)), "parent+child must be the written sequence once")
+
+	end := aws.ToString(desc.StreamDescription.Shards[0].SequenceNumberRange.EndingSequenceNumber)
+	assert.Equal(t, fmt.Sprintf("%020d", len(parent)), end, "parent range must end at its last record")
+}
+
+func TestUnit_Streams_IteratorAtTimestamp(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		at      func(base time.Time) *time.Time
+		wantErr string
+		want    []string
+	}{
+		{
+			name: "before first record",
+			at:   func(b time.Time) *time.Time { return aws.Time(b.Add(-time.Hour)) },
+			want: []string{"a1", "a2", "b1", "b2"},
+		},
+		{
+			name: "exact first record",
+			at:   aws.Time,
+			want: []string{"a1", "a2", "b1", "b2"},
+		},
+		{
+			name: "between batches",
+			at:   func(b time.Time) *time.Time { return aws.Time(b.Add(5 * time.Second)) },
+			want: []string{"b1", "b2"},
+		},
+		{
+			name: "exact second batch",
+			at:   func(b time.Time) *time.Time { return aws.Time(b.Add(10 * time.Second)) },
+			want: []string{"b1", "b2"},
+		},
+		{
+			name: "after newest",
+			at:   func(b time.Time) *time.Time { return aws.Time(b.Add(15 * time.Second)) },
+			want: []string{},
+		},
+		{
+			name:    "future",
+			at:      func(b time.Time) *time.Time { return aws.Time(b.Add(time.Hour)) },
+			wantErr: "ValidationException",
+		},
+		{
+			name:    "missing timestamp",
+			at:      func(time.Time) *time.Time { return nil },
+			wantErr: "ValidationException",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				db := newStreamsTestDB(t)
+				require.NoError(t, db.EnableStream(t.Context(), chainTable, "KEYS_ONLY"))
+
+				base := time.Now()
+
+				chainPut(t, db, "a1", "a2")
+				time.Sleep(10 * time.Second)
+				chainPut(t, db, "b1", "b2")
+				time.Sleep(5 * time.Second)
+
+				table, ok := db.GetTable(chainTable)
+				require.True(t, ok)
+
+				it, err := db.GetShardIterator(t.Context(), &dynamodbstreams.GetShardIteratorInput{
+					StreamArn:         aws.String(table.StreamARN),
+					ShardId:           aws.String(ddb.StreamShardID),
+					ShardIteratorType: streamstypes.ShardIteratorTypeAtTimestamp,
+					Timestamp:         tt.at(base),
+				})
+				if tt.wantErr != "" {
+					require.Error(t, err)
+					assert.Contains(t, err.Error(), tt.wantErr)
+
+					return
+				}
+
+				require.NoError(t, err)
+
+				iter := it.ShardIterator
+				assert.Equal(t, tt.want, chainRead(t, db, &iter, 100))
+
+				chainPut(t, db, "c1")
+				assert.Equal(t, []string{"c1"}, chainRead(t, db, &iter, 100))
+			})
+		})
+	}
 }

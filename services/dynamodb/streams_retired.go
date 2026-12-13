@@ -177,7 +177,7 @@ func (db *InMemoryDB) getShardIteratorRetired(
 		)
 	}
 
-	startSeq, err := resolveStartSeq(input, lastSeq, 0, shard.StartingSequenceNum, shard.EndingSequenceNum)
+	startSeq, err := resolveStartSeq(input, lastSeq, 0, shard.StartingSequenceNum, shard.EndingSequenceNum, rs.Records)
 	if err != nil {
 		return nil, err
 	}
@@ -218,7 +218,7 @@ func (db *InMemoryDB) getRecordsRetired(
 	limit int64,
 ) (*dynamodbstreams.GetRecordsOutput, error) {
 	region := getRegionFromContext(ctx, db)
-	records, nextSeq := collectStreamRecords(rs.Records, nil, entry.StartSeq, limit, region)
+	records, nextSeq := collectStreamRecords(rs.Records, nil, entry.StartSeq, entry.EndSeq, limit, region)
 
 	if int64(len(records)) < limit {
 		return &dynamodbstreams.GetRecordsOutput{Records: records}, nil

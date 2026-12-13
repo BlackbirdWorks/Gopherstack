@@ -7229,6 +7229,28 @@ func (a *ddbStreamsReaderAdapter) DescribeStreamShards(streamARN string) ([]stri
 	return shardIDs, nil
 }
 
+func (a *ddbStreamsReaderAdapter) StreamShardParents(streamARN string) (map[string]string, error) {
+	out, err := a.backend.DescribeStream(
+		context.Background(),
+		&awsddbstreams.DescribeStreamInput{StreamArn: aws.String(streamARN)},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	parents := make(map[string]string)
+
+	if out.StreamDescription != nil {
+		for _, s := range out.StreamDescription.Shards {
+			if s.ShardId != nil && s.ParentShardId != nil {
+				parents[*s.ShardId] = *s.ParentShardId
+			}
+		}
+	}
+
+	return parents, nil
+}
+
 func (a *ddbStreamsReaderAdapter) GetStreamShardIterator(
 	streamARN, shardID, iteratorType string,
 ) (string, error) {
