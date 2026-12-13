@@ -89,3 +89,22 @@ func TestSnapshotRestoreLicenses(t *testing.T) {
 	require.Len(t, out.Results, 1)
 	assert.Equal(t, types.UsageRecordResultStatusSuccess, out.Results[0].Status)
 }
+
+func TestRestoreSnapshotWithNumericQuantity(t *testing.T) {
+	t.Parallel()
+
+	snap := `{"version":1,"accountID":"` + testAccount + `","region":"us-east-1","tables":{"usage":[
+		{"timestamp":1700000000,"recordedAt":1700000001,"id":"rec-1","productCode":"legacy",
+		"customerIdentifier":"c1","customerAwsAccountId":"` + testAccount + `","dimension":"Users",
+		"operation":"MeterUsage","quantity":7,"allocations":[{"AllocatedUsageQuantity":3}]}]}}`
+
+	f := newFixture(t)
+	require.NoError(t, f.handler.Restore(t.Context(), []byte(snap)))
+
+	got := f.backend.UsageRecords("legacy")
+	require.Len(t, got, 1)
+	assert.Equal(t, "rec-1", got[0].ID)
+	assert.Equal(t, "7", got[0].Quantity.String())
+	require.Len(t, got[0].Allocations, 1)
+	assert.Equal(t, int32(3), aws.ToInt32(got[0].Allocations[0].AllocatedUsageQuantity))
+}

@@ -382,6 +382,7 @@ func TestRestoreLegacyExportConfiguration(t *testing.T) {
 	t.Parallel()
 
 	snap := `{"version":3,"tables":{},"dataCatalogExportConfig":{"ExportSetting":"ENABLED","Status":"ENABLED",
+		"S3TableBucketArn":"arn:aws:s3tables:us-east-1:123456789012:bucket/b",
 		"EncryptionConfiguration":{"SseAlgorithm":"AES256"},"CreatedAt":1,"UpdatedAt":2}}`
 
 	b := glue.NewInMemoryBackend(testAccountID, testRegion)
