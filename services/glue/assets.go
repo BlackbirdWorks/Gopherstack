@@ -8,15 +8,14 @@ import (
 	"time"
 )
 
-// AssetTypeFormReference references a form type included in an asset type,
-// field-diffed against types.AssetTypeFormReference.
+// AssetTypeFormReference references a form type included in an asset type. It
+// is the persisted shape; GetAssetType answers with assetTypeFormOutput.
 type AssetTypeFormReference struct {
 	FormTypeIdentifier string `json:"FormTypeIdentifier"`
 }
 
 // AssetType defines the structure of assets by specifying which forms they
-// include. Field-diffed against PutAssetTypeOutput/GetAssetTypeOutput, which
-// share exactly these three fields.
+// include. No operation creates one any more, so only restored snapshots hold them.
 type AssetType struct {
 	Forms map[string]AssetTypeFormReference `json:"Forms,omitempty"`
 	ID    string                            `json:"Id"`
@@ -116,11 +115,12 @@ type ItemErrorDetail struct {
 // SearchResultItem is a single SearchAssets match, field-diffed against
 // types.SearchResultItem.
 type SearchResultItem struct {
-	AssetDescription string  `json:"AssetDescription,omitempty"`
-	AssetName        string  `json:"AssetName,omitempty"`
-	AssetTypeID      string  `json:"AssetTypeId,omitempty"`
-	ID               string  `json:"Id,omitempty"`
-	UpdatedAt        float64 `json:"UpdatedAt,omitempty"`
+	Description string  `json:"Description,omitempty"`
+	Name        string  `json:"Name,omitempty"`
+	AssetTypeID string  `json:"AssetTypeId,omitempty"`
+	ID          string  `json:"Id,omitempty"`
+	CreatedAt   float64 `json:"CreatedAt,omitempty"`
+	UpdatedAt   float64 `json:"UpdatedAt,omitempty"`
 }
 
 // nowEpochSeconds returns the current time as Unix epoch seconds -- glue is
@@ -149,35 +149,6 @@ func cloneAsset(a *Asset) *Asset {
 	return &cp
 }
 
-// PutAssetType creates or updates (upsert, keyed by Name) an asset type. Every
-// referenced form type must already exist, matching DeleteFormType's
-// documented "referenced by an asset type" foreign-key relationship.
-func (b *InMemoryBackend) PutAssetType(name string, forms map[string]AssetTypeFormReference) (*AssetType, error) {
-	if name == "" {
-		return nil, fmt.Errorf("%w: Name is required", ErrValidation)
-	}
-	if len(forms) == 0 {
-		return nil, fmt.Errorf("%w: Forms is required", ErrValidation)
-	}
-
-	b.mu.Lock("PutAssetType")
-	defer b.mu.Unlock()
-
-	for formName, ref := range forms {
-		if ref.FormTypeIdentifier == "" {
-			return nil, fmt.Errorf("%w: Forms[%q].FormTypeIdentifier is required", ErrValidation, formName)
-		}
-		if !b.formTypes.Has(ref.FormTypeIdentifier) {
-			return nil, fmt.Errorf("form type %q not found: %w", ref.FormTypeIdentifier, ErrNotFound)
-		}
-	}
-
-	at := &AssetType{ID: name, Name: name, Forms: maps.Clone(forms)}
-	b.assetTypes.Put(at)
-
-	return cloneAssetType(at), nil
-}
-
 // GetAssetType returns an asset type by its identifier.
 func (b *InMemoryBackend) GetAssetType(id string) (*AssetType, error) {
 	b.mu.RLock("GetAssetType")
@@ -189,27 +160,6 @@ func (b *InMemoryBackend) GetAssetType(id string) (*AssetType, error) {
 	}
 
 	return cloneAssetType(at), nil
-}
-
-// DeleteAssetType deletes an asset type. AWS documents no ConflictException
-// for this operation (confirmed in deserializers.go's error switch for
-// DeleteAssetType, unlike DeleteFormType/DeleteGlossary), so deleting an
-// asset type still referenced by existing assets is allowed -- matching real
-// AWS behavior rather than inventing an undocumented guard.
-// DeleteAssetType's error switch also has no EntityNotFoundException case,
-// unlike GetAssetType's, so an unknown Identifier surfaces as
-// InvalidInputException.
-func (b *InMemoryBackend) DeleteAssetType(id string) error {
-	b.mu.Lock("DeleteAssetType")
-	defer b.mu.Unlock()
-
-	if !b.assetTypes.Has(id) {
-		return fmt.Errorf("asset type %q not found: %w", id, ErrValidation)
-	}
-
-	b.assetTypes.Delete(id)
-
-	return nil
 }
 
 // ListAssetTypes returns every asset type, sorted by ID.
@@ -243,7 +193,7 @@ func (b *InMemoryBackend) PutAsset(
 		return nil, fmt.Errorf("%w: Name is required", ErrValidation)
 	}
 	if assetTypeID == "" {
-		return nil, fmt.Errorf("%w: AssetTypeId is required", ErrValidation)
+		return nil, fmt.Errorf("%w: AssetTypeIdentifier is required", ErrValidation)
 	}
 
 	b.mu.Lock("PutAsset")
@@ -338,7 +288,7 @@ func (b *InMemoryBackend) PutAttachment(
 	assetID, attachmentName, formTypeID, content, iterableFormName, itemIdentifier string,
 ) error {
 	if assetID == "" || attachmentName == "" || formTypeID == "" {
-		return fmt.Errorf("%w: AssetIdentifier, AttachmentName, and FormTypeId are required", ErrValidation)
+		return fmt.Errorf("%w: AssetIdentifier, AttachmentName, and FormTypeIdentifier are required", ErrValidation)
 	}
 	if iterableFormName != "" && itemIdentifier == "" {
 		return fmt.Errorf("%w: ItemIdentifier is required when IterableFormName is specified", ErrValidation)

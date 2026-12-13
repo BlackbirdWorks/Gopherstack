@@ -140,17 +140,6 @@ func TestSnapshotRestoreNewResources(t *testing.T) {
 	src := newFixture(t)
 	ctx := t.Context()
 
-	src.proxyRuleGroup(t, "rg", &types.ProxyRulesByRequestPhase{
-		PreDNS: []types.ProxyRule{domainRule("a", types.ProxyRulePhaseActionAllow)},
-	})
-	cfg := src.proxyConfig(t, "rg")
-
-	_, err := src.client.CreateProxy(ctx, &sdk.CreateProxyInput{
-		ProxyName: aws.String("px"), NatGatewayId: aws.String("nat-1"), ProxyConfigurationName: aws.String("cfg"),
-		TlsInterceptProperties: &types.TlsInterceptPropertiesRequest{TlsInterceptMode: types.TlsInterceptModeDisabled},
-	})
-	require.NoError(t, err)
-
 	created, err := src.tgwFirewall(t, "tgwfw", "tgw-1", "us-east-1a")
 	require.NoError(t, err)
 
@@ -175,22 +164,6 @@ func TestSnapshotRestoreNewResources(t *testing.T) {
 
 	dst := newFixture(t)
 	require.NoError(t, dst.handler.Restore(ctx, snap))
-
-	d, err := dst.client.DescribeProxyConfiguration(
-		ctx,
-		&sdk.DescribeProxyConfigurationInput{ProxyConfigurationName: aws.String("cfg")},
-	)
-	require.NoError(t, err)
-	assert.Equal(t, aws.ToString(cfg.UpdateToken), aws.ToString(d.UpdateToken))
-	require.Len(t, d.ProxyConfiguration.RuleGroups, 1)
-
-	_, err = dst.client.DescribeProxyRule(ctx, &sdk.DescribeProxyRuleInput{
-		ProxyRuleGroupName: aws.String("rg"), ProxyRuleName: aws.String("a"),
-	})
-	require.NoError(t, err)
-
-	_, err = dst.client.DescribeProxy(ctx, &sdk.DescribeProxyInput{ProxyName: aws.String("px")})
-	require.NoError(t, err)
 
 	tgw, err := dst.client.DescribeFirewall(ctx, &sdk.DescribeFirewallInput{FirewallName: aws.String("tgwfw")})
 	require.NoError(t, err)

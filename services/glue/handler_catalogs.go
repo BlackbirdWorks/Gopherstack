@@ -185,11 +185,61 @@ func (h *Handler) handleGetDataCatalogEncryptionSettings(
 // all (see api_op_GetDataCatalogExportConfiguration.go).
 type getDataCatalogExportConfigurationInput struct{}
 
+type exportToggleResult struct {
+	S3TablesExportState *s3TablesExportState `json:"S3TablesExportState,omitempty"`
+	S3TablesExport      string               `json:"S3TablesExport,omitempty"`
+}
+
+type s3TablesExportState struct {
+	Status string `json:"Status"`
+}
+
+type s3TablesConfigurationResult struct {
+	EncryptionConfiguration *ExportEncryptionConfiguration `json:"EncryptionConfiguration,omitempty"`
+}
+
+type getDataCatalogExportConfigurationOutput struct {
+	Assets                *exportToggleResult          `json:"Assets,omitempty"`
+	DataQuality           *exportToggleResult          `json:"DataQuality,omitempty"`
+	Lineage               *exportToggleResult          `json:"Lineage,omitempty"`
+	S3TablesConfiguration *s3TablesConfigurationResult `json:"S3TablesConfiguration,omitempty"`
+	CreatedAt             float64                      `json:"CreatedAt,omitempty"`
+	UpdatedAt             float64                      `json:"UpdatedAt,omitempty"`
+}
+
+func toggleResult(t *ExportToggle) *exportToggleResult {
+	return &exportToggleResult{
+		S3TablesExport:      t.S3TablesExport,
+		S3TablesExportState: &s3TablesExportState{Status: t.S3TablesExport},
+	}
+}
+
 func (h *Handler) handleGetDataCatalogExportConfiguration(
 	_ context.Context,
 	_ *getDataCatalogExportConfigurationInput,
-) (*DataCatalogExportConfiguration, error) {
-	return h.Backend.GetDataCatalogExportConfiguration()
+) (*getDataCatalogExportConfigurationOutput, error) {
+	c, err := h.Backend.GetDataCatalogExportConfiguration()
+	if err != nil {
+		return nil, err
+	}
+
+	out := &getDataCatalogExportConfigurationOutput{
+		Assets:      toggleResult(c.Assets),
+		DataQuality: toggleResult(c.DataQuality),
+		Lineage:     toggleResult(c.Lineage),
+		CreatedAt:   c.CreatedAt,
+		UpdatedAt:   c.UpdatedAt,
+	}
+
+	if c.EncryptionConfiguration != nil {
+		out.S3TablesConfiguration = &s3TablesConfigurationResult{EncryptionConfiguration: c.EncryptionConfiguration}
+	}
+
+	return out, nil
+}
+
+type s3TablesConfigurationInput struct {
+	EncryptionConfiguration *ExportEncryptionConfiguration `json:"EncryptionConfiguration,omitempty"`
 }
 
 // putDataCatalogExportConfigurationInput holds input for
@@ -197,19 +247,40 @@ func (h *Handler) handleGetDataCatalogExportConfiguration(
 // SDK client auto-fills; accepted on the wire but not needed for an
 // in-memory backend with no retry-dedup window to honor.
 type putDataCatalogExportConfigurationInput struct {
-	EncryptionConfiguration *ExportEncryptionConfiguration `json:"EncryptionConfiguration,omitempty"`
-	ExportSetting           string                         `json:"ExportSetting"`
-	ClientToken             string                         `json:"ClientToken,omitempty"`
+	Assets                *ExportToggle               `json:"Assets,omitempty"`
+	DataQuality           *ExportToggle               `json:"DataQuality,omitempty"`
+	Lineage               *ExportToggle               `json:"Lineage,omitempty"`
+	S3TablesConfiguration *s3TablesConfigurationInput `json:"S3TablesConfiguration,omitempty"`
+	ClientToken           string                      `json:"ClientToken,omitempty"`
+}
+
+type putDataCatalogExportConfigurationOutput struct {
+	Assets                *ExportToggle               `json:"Assets,omitempty"`
+	DataQuality           *ExportToggle               `json:"DataQuality,omitempty"`
+	Lineage               *ExportToggle               `json:"Lineage,omitempty"`
+	S3TablesConfiguration *s3TablesConfigurationInput `json:"S3TablesConfiguration,omitempty"`
 }
 
 func (h *Handler) handlePutDataCatalogExportConfiguration(
 	_ context.Context,
 	in *putDataCatalogExportConfigurationInput,
-) (*DataCatalogExportConfiguration, error) {
-	return h.Backend.PutDataCatalogExportConfiguration(DataCatalogExportConfiguration{
-		ExportSetting:           in.ExportSetting,
-		EncryptionConfiguration: in.EncryptionConfiguration,
-	})
+) (*putDataCatalogExportConfigurationOutput, error) {
+	req := DataCatalogExportConfiguration{Assets: in.Assets, DataQuality: in.DataQuality, Lineage: in.Lineage}
+	if in.S3TablesConfiguration != nil {
+		req.EncryptionConfiguration = in.S3TablesConfiguration.EncryptionConfiguration
+	}
+
+	c, err := h.Backend.PutDataCatalogExportConfiguration(req)
+	if err != nil {
+		return nil, err
+	}
+
+	out := &putDataCatalogExportConfigurationOutput{Assets: c.Assets, DataQuality: c.DataQuality, Lineage: c.Lineage}
+	if c.EncryptionConfiguration != nil {
+		out.S3TablesConfiguration = &s3TablesConfigurationInput{EncryptionConfiguration: c.EncryptionConfiguration}
+	}
+
+	return out, nil
 }
 
 // importCatalogToGlueInput holds input for ImportCatalogToGlue.

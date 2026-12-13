@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/encoding/cbor"
@@ -39,12 +40,28 @@ type RPCv2CBORBridge struct {
 
 // Matches reports whether r is an RPCv2 CBOR call to this service.
 func (b RPCv2CBORBridge) Matches(r *http.Request) bool {
-	return IsRPCv2CBORRequest(r, rpcv2PathPrefix+b.Name+rpcv2PathInfix)
+	if r.Method != http.MethodPost {
+		return false
+	}
+
+	rest, ok := strings.CutPrefix(r.URL.Path, rpcv2PathPrefix)
+	if !ok {
+		return false
+	}
+
+	rest, ok = strings.CutPrefix(rest, b.Name)
+	if !ok {
+		return false
+	}
+
+	return strings.HasPrefix(rest, rpcv2PathInfix)
 }
 
 // Operation returns the operation name of a request for which Matches is true.
 func (b RPCv2CBORBridge) Operation(r *http.Request) string {
-	return ExtractRPCv2CBOROperation(r.URL.Path, rpcv2PathPrefix+b.Name+rpcv2PathInfix)
+	_, op, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, rpcv2PathPrefix+b.Name), rpcv2PathInfix)
+
+	return op
 }
 
 // Wrap returns a handler that serves RPCv2 CBOR requests through next, the

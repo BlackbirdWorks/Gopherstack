@@ -52,26 +52,6 @@ func lookup[V any](b *InMemoryBackend, t *store.Table[V], kind, label string, id
 	return getOrNotFound(t, label, key)
 }
 
-func clampPos(pos *int32, n int) int {
-	if pos == nil || int(*pos) >= n {
-		return n
-	}
-
-	return max(int(*pos), 0)
-}
-
-func insertAt[T any](s []T, pos *int32, v T) []T {
-	return slices.Insert(s, clampPos(pos, len(s)), v)
-}
-
-// moveTo relocates s[from] to pos, clamped to the slice.
-func moveTo[T any](s []T, from int, pos *int32) []T {
-	v := s[from]
-	s = slices.Delete(s, from, from+1)
-
-	return slices.Insert(s, clampPos(pos, len(s)), v)
-}
-
 func listMetadata[V any](
 	all []*V, meta func(*V) ResourceMetadata, nextToken string, maxResults *int32,
 ) ([]ResourceMetadata, string, error) {

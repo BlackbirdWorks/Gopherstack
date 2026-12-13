@@ -29,7 +29,6 @@ func TargetGates() map[string][]string {
 		"AppRunner":                     {"AppRunner."},
 		"AppStream":                     {"PhotonAdminProxyService."},
 		"ApplicationAutoscaling":        {"AnyScaleFrontendService."},
-		"Athena":                        {"AmazonAthena"},
 		"Budgets":                       {"AWSBudgetServiceGateway."},
 		"Ce":                            {"AWSInsightsIndexService."},
 		"CloudControl":                  {"CloudApiService."},
@@ -119,6 +118,7 @@ func CBORGates() map[string]string {
 		"DirectoryService":              "DirectoryService_20150416",
 		"MarketplaceEntitlementService": "AWSMPEntitlementService",
 		"MemoryDB":                      "AmazonMemoryDB",
+		"NetworkFirewall":               "NetworkFirewall_20201112",
 		"ResourceGroupsTaggingAPI":      "ResourceGroupsTaggingAPI_20170126",
 		"ServiceCatalog":                "AWS242ServiceCatalogService",
 		"ServiceDiscovery":              "Route53AutoNaming_v20170314",
@@ -153,6 +153,14 @@ const formContentType = "application/x-www-form-urlencoded"
 // OR-gate; TestRouteAltGatesHold proves each matcher returns false whenever its gate rejects.
 func AltGates() map[string]service.AltGate {
 	return map[string]service.AltGate{
+		"Athena": {
+			Target: []string{"AmazonAthena"},
+			Path: []string{
+				"/application-dpu-sizes", "/batch-get-named-queries", "/batch-get-query-executions", "/calculations",
+				"/capacity-reservations", "/data-catalogs", "/engine-versions", "/named-queries", "/notebooks",
+				"/query-executions", "/resource-dashboard/", "/sessions", "/system-tables", "/tags/", "/workgroups",
+			},
+		},
 		"MemoryDB": {Target: []string{"AmazonMemoryDB."}, Scope: []string{"memorydb"}},
 		"Route53RecoveryCluster": {
 			Target: []string{"ToggleCustomerAPI."}, Scope: []string{"route53-recovery-cluster"},

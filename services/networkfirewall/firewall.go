@@ -27,14 +27,13 @@ type CreateFirewallInput struct {
 	TransitGatewayID                 string                    `json:"TransitGatewayId"`
 	SubnetMappings                   []SubnetMapping           `json:"SubnetMappings"`
 	AvailabilityZoneMappings         []AvailabilityZoneMapping `json:"AvailabilityZoneMappings"`
-	NatGatewayMappings               []NatGatewayMapping       `json:"NatGatewayMappings"`
+	NatGatewayCreateMappings         []NatGatewayCreateMapping `json:"NatGatewayCreateMappings"`
 	EnabledAnalysisTypes             []string                  `json:"EnabledAnalysisTypes"`
 	Tags                             []Tag                     `json:"Tags"`
 	DeleteProtection                 bool                      `json:"DeleteProtection"`
 	SubnetChangeProtection           bool                      `json:"SubnetChangeProtection"`
 	FirewallPolicyChangeProtection   bool                      `json:"FirewallPolicyChangeProtection"`
 	AvailabilityZoneChangeProtection bool                      `json:"AvailabilityZoneChangeProtection"`
-	NoSourcePreservation             bool                      `json:"NoSourcePreservation"`
 }
 
 // FirewallOutput is the CreateFirewall and DeleteFirewall response.
@@ -125,10 +124,6 @@ func validateCreateFirewall(in *CreateFirewallInput) error {
 }
 
 func validateFirewallPlacement(in *CreateFirewallInput) error {
-	if in.NoSourcePreservation {
-		return nil
-	}
-
 	if in.TransitGatewayID != "" {
 		if in.VpcID != "" || len(in.SubnetMappings) > 0 {
 			return invalid("VpcId and SubnetMappings cannot be combined with TransitGatewayId")
@@ -320,8 +315,6 @@ func (b *InMemoryBackend) firewallViewLocked(r *firewallRecord, now time.Time) (
 		}
 	}
 
-	r.applyProxyView(&fw, syncStates, attachment)
-
 	st := FirewallStatus{
 		Status: status, ConfigurationSyncStateSummary: sync, SyncStates: syncStates,
 		CapacityUsageSummary: b.capacityUsageLocked(r),
@@ -342,7 +335,6 @@ func (b *InMemoryBackend) sweepLocked(now time.Time) {
 		}
 	}
 
-	b.sweepProxiesLocked(now)
 	b.sweepContainersLocked(now)
 
 	for _, r := range b.vpcEndpoints.All() {
@@ -396,10 +388,9 @@ func (b *InMemoryBackend) CreateFirewall(_ context.Context, in *CreateFirewallIn
 		SyncUntil:        b.deadline(now),
 	}
 
-	r.VpcID, _ = proxyPlacement(in)
+	r.VpcID = in.VpcID
 
-	_, mappings := proxyPlacement(in)
-	for _, m := range mappings {
+	for _, m := range in.SubnetMappings {
 		if m.IPAddressType == "" {
 			m.IPAddressType = "IPV4"
 		}
@@ -413,12 +404,6 @@ func (b *InMemoryBackend) CreateFirewall(_ context.Context, in *CreateFirewallIn
 		}
 	} else if err := b.resolveSubnetsLocked(r, r.VpcID, r.SubnetMappings); err != nil {
 		return nil, err
-	}
-
-	if in.NoSourcePreservation {
-		if err := b.attachNatGatewaysLocked(r, in); err != nil {
-			return nil, err
-		}
 	}
 
 	b.firewalls.Put(r)

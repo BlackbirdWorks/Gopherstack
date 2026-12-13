@@ -458,11 +458,11 @@ func compareEpoch(have float64, p propertyPredicate) bool {
 	}
 
 	switch p.Comparator {
-	case "GREATER_THAN":
+	case opGreaterThan:
 		return have > want
 	case "GREATER_THAN_EQUALS":
 		return have >= want
-	case "LESS_THAN":
+	case opLessThan:
 		return have < want
 	case "LESS_THAN_EQUALS":
 		return have <= want

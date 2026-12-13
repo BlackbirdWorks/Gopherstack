@@ -9,33 +9,35 @@ import (
 // asset-catalog list/search operations, matching maxGlossaryListResults.
 const maxAssetListResults = 100
 
-type putAssetTypeInput struct {
-	Forms map[string]AssetTypeFormReference `json:"Forms"`
-	Name  string                            `json:"Name"`
-}
-
-func (h *Handler) handlePutAssetType(_ context.Context, in *putAssetTypeInput) (*AssetType, error) {
-	return h.Backend.PutAssetType(in.Name, in.Forms)
-}
-
 type getAssetTypeInput struct {
 	Identifier string `json:"Identifier"`
 }
 
-func (h *Handler) handleGetAssetType(_ context.Context, in *getAssetTypeInput) (*AssetType, error) {
-	return h.Backend.GetAssetType(in.Identifier)
+type assetTypeFormOutput struct {
+	FormTypeID string `json:"FormTypeId"`
 }
 
-type deleteAssetTypeInput struct {
-	Identifier string `json:"Identifier"`
+type getAssetTypeOutput struct {
+	Forms map[string]assetTypeFormOutput `json:"Forms,omitempty"`
+	ID    string                         `json:"Id"`
+	Name  string                         `json:"Name"`
 }
 
-func (h *Handler) handleDeleteAssetType(_ context.Context, in *deleteAssetTypeInput) (*emptyOutput, error) {
-	if err := h.Backend.DeleteAssetType(in.Identifier); err != nil {
+func (h *Handler) handleGetAssetType(_ context.Context, in *getAssetTypeInput) (*getAssetTypeOutput, error) {
+	at, err := h.Backend.GetAssetType(in.Identifier)
+	if err != nil {
 		return nil, err
 	}
 
-	return &emptyOutput{}, nil
+	out := &getAssetTypeOutput{ID: at.ID, Name: at.Name}
+	if len(at.Forms) > 0 {
+		out.Forms = make(map[string]assetTypeFormOutput, len(at.Forms))
+		for name, ref := range at.Forms {
+			out.Forms[name] = assetTypeFormOutput{FormTypeID: ref.FormTypeIdentifier}
+		}
+	}
+
+	return out, nil
 }
 
 type listAssetTypesInput struct {
@@ -66,19 +68,25 @@ func (h *Handler) handleListAssetTypes(_ context.Context, in *listAssetTypesInpu
 	return &listAssetTypesOutput{Items: page, NextToken: next}, nil
 }
 
+type assetFormInput struct {
+	Content            string `json:"Content,omitempty"`
+	FormTypeIdentifier string `json:"FormTypeIdentifier,omitempty"`
+}
+
 type putAssetInput struct {
-	Forms       map[string]AssetFormEntry `json:"Forms"`
-	AssetTypeID string                    `json:"AssetTypeId"`
-	Identifier  string                    `json:"Identifier"`
-	Name        string                    `json:"Name"`
-	Description string                    `json:"Description,omitempty"`
+	Forms               map[string]assetFormInput `json:"Forms"`
+	AssetTypeIdentifier string                    `json:"AssetTypeIdentifier"`
+	Identifier          string                    `json:"Identifier"`
+	Name                string                    `json:"Name"`
+	Description         string                    `json:"Description,omitempty"`
 }
 
 // putAssetOutput matches PutAssetOutput's fields exactly -- notably lacking
-// Asset's AssetTypeId/Attachments/GlossaryTerms/IterableForms/UpdatedAt, so it
+// Asset's Attachments/GlossaryTerms/IterableForms/UpdatedAt, so it
 // is built explicitly rather than reusing the Asset type.
 type putAssetOutput struct {
 	Forms       map[string]AssetFormEntry `json:"Forms,omitempty"`
+	AssetTypeID string                    `json:"AssetTypeId"`
 	ID          string                    `json:"Id"`
 	Name        string                    `json:"Name"`
 	Description string                    `json:"Description,omitempty"`
@@ -86,13 +94,19 @@ type putAssetOutput struct {
 }
 
 func (h *Handler) handlePutAsset(_ context.Context, in *putAssetInput) (*putAssetOutput, error) {
-	a, err := h.Backend.PutAsset(in.Identifier, in.Name, in.Description, in.AssetTypeID, in.Forms)
+	forms := make(map[string]AssetFormEntry, len(in.Forms))
+	for name, f := range in.Forms {
+		forms[name] = AssetFormEntry{Content: f.Content, FormTypeID: f.FormTypeIdentifier}
+	}
+
+	a, err := h.Backend.PutAsset(in.Identifier, in.Name, in.Description, in.AssetTypeIdentifier, forms)
 	if err != nil {
 		return nil, err
 	}
 
 	return &putAssetOutput{
-		ID: a.ID, Name: a.Name, Description: a.Description, Forms: a.Forms, CreatedAt: a.CreatedAt,
+		AssetTypeID: a.AssetTypeID, ID: a.ID, Name: a.Name, Description: a.Description, Forms: a.Forms,
+		CreatedAt: a.CreatedAt,
 	}, nil
 }
 
@@ -199,11 +213,12 @@ func (h *Handler) handleSearchAssets(_ context.Context, in *searchAssetsInput) (
 	items := make([]*SearchResultItem, len(assets))
 	for i, a := range assets {
 		items[i] = &SearchResultItem{
-			AssetDescription: a.Description,
-			AssetName:        a.Name,
-			AssetTypeID:      a.AssetTypeID,
-			ID:               a.ID,
-			UpdatedAt:        a.UpdatedAt,
+			Description: a.Description,
+			Name:        a.Name,
+			AssetTypeID: a.AssetTypeID,
+			ID:          a.ID,
+			CreatedAt:   a.CreatedAt,
+			UpdatedAt:   a.UpdatedAt,
 		}
 	}
 
@@ -218,35 +233,38 @@ func (h *Handler) handleSearchAssets(_ context.Context, in *searchAssetsInput) (
 }
 
 type putAttachmentInput struct {
-	AssetIdentifier  string `json:"AssetIdentifier"`
-	AttachmentName   string `json:"AttachmentName"`
-	Content          string `json:"Content"`
-	FormTypeID       string `json:"FormTypeId"`
-	ItemIdentifier   string `json:"ItemIdentifier,omitempty"`
-	IterableFormName string `json:"IterableFormName,omitempty"`
+	AssetIdentifier    string `json:"AssetIdentifier"`
+	AttachmentName     string `json:"AttachmentName"`
+	Content            string `json:"Content"`
+	FormTypeIdentifier string `json:"FormTypeIdentifier"`
+	ItemIdentifier     string `json:"ItemIdentifier,omitempty"`
+	IterableFormName   string `json:"IterableFormName,omitempty"`
 }
 
 type putAttachmentOutput struct {
-	AssetIdentifier  string `json:"AssetIdentifier,omitempty"`
+	AssetID          string `json:"AssetId,omitempty"`
 	AttachmentName   string `json:"AttachmentName,omitempty"`
+	Content          string `json:"Content,omitempty"`
 	FormTypeID       string `json:"FormTypeId,omitempty"`
-	ItemIdentifier   string `json:"ItemIdentifier,omitempty"`
+	ItemID           string `json:"ItemId,omitempty"`
 	IterableFormName string `json:"IterableFormName,omitempty"`
 }
 
 func (h *Handler) handlePutAttachment(_ context.Context, in *putAttachmentInput) (*putAttachmentOutput, error) {
 	err := h.Backend.PutAttachment(
-		in.AssetIdentifier, in.AttachmentName, in.FormTypeID, in.Content, in.IterableFormName, in.ItemIdentifier,
+		in.AssetIdentifier, in.AttachmentName, in.FormTypeIdentifier, in.Content,
+		in.IterableFormName, in.ItemIdentifier,
 	)
 	if err != nil {
 		return nil, err
 	}
 
 	return &putAttachmentOutput{
-		AssetIdentifier:  in.AssetIdentifier,
+		AssetID:          in.AssetIdentifier,
 		AttachmentName:   in.AttachmentName,
-		FormTypeID:       in.FormTypeID,
-		ItemIdentifier:   in.ItemIdentifier,
+		Content:          in.Content,
+		FormTypeID:       in.FormTypeIdentifier,
+		ItemID:           in.ItemIdentifier,
 		IterableFormName: in.IterableFormName,
 	}, nil
 }
@@ -259,7 +277,10 @@ type deleteAttachmentInput struct {
 }
 
 type deleteAttachmentOutput struct {
-	AssetIdentifier string `json:"AssetIdentifier,omitempty"`
+	AssetID          string `json:"AssetId,omitempty"`
+	AttachmentName   string `json:"AttachmentName,omitempty"`
+	ItemID           string `json:"ItemId,omitempty"`
+	IterableFormName string `json:"IterableFormName,omitempty"`
 }
 
 func (h *Handler) handleDeleteAttachment(
@@ -271,7 +292,10 @@ func (h *Handler) handleDeleteAttachment(
 		return nil, err
 	}
 
-	return &deleteAttachmentOutput{AssetIdentifier: in.AssetIdentifier}, nil
+	return &deleteAttachmentOutput{
+		AssetID: in.AssetIdentifier, AttachmentName: in.AttachmentName,
+		ItemID: in.ItemIdentifier, IterableFormName: in.IterableFormName,
+	}, nil
 }
 
 type batchGetIterableFormsInput struct {

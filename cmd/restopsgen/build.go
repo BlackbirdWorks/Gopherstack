@@ -40,6 +40,7 @@ type opSpec struct {
 	OutTimes map[string]string   `json:"ot,omitempty"`
 	Path     string              `json:"p"`
 	Query    []string            `json:"q,omitempty"`
+	QueryTy  map[string]string   `json:"qt,omitempty"`
 	Required []string            `json:"r,omitempty"`
 }
 
@@ -151,7 +152,7 @@ func (b *builder) bindInput(spec *opSpec, op string, in *shape) {
 		switch {
 		case m.traits.label, m.traits.header:
 		case m.traits.query != "":
-			spec.Query = append(spec.Query, m.traits.query)
+			spec.bindQuery(m)
 		default:
 			spec.Body = append(spec.Body, m.wireName())
 		}
@@ -175,6 +176,37 @@ func (b *builder) bindInput(spec *opSpec, op string, in *shape) {
 			}
 		}
 	}
+}
+
+func (s *opSpec) bindQuery(m *member) {
+	s.Query = append(s.Query, m.traits.query)
+
+	ty := queryType(m.kind)
+	if ty == "" {
+		return
+	}
+
+	if s.QueryTy == nil {
+		s.QueryTy = map[string]string{}
+	}
+
+	s.QueryTy[m.traits.query] = ty
+}
+
+// queryType names the JSON type a query-string member decodes to; "" is a plain string.
+func queryType(kind string) string {
+	switch kind {
+	case "ShapeTypeInteger", "ShapeTypeLong", "ShapeTypeShort", "ShapeTypeByte":
+		return "int"
+	case "ShapeTypeFloat", "ShapeTypeDouble":
+		return "float"
+	case "ShapeTypeBoolean":
+		return "bool"
+	case kindList:
+		return "list"
+	}
+
+	return ""
 }
 
 func timeFormat(t traits) string {

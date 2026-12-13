@@ -90,7 +90,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/elasticache v1.67.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2 v1.67.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/eventbridge v1.56.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/glue v1.170.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/glue v1.179.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/iam v1.71.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.28 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.17 // indirect

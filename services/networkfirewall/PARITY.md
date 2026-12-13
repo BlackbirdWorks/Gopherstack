@@ -1,11 +1,11 @@
 ---
 service: networkfirewall
-sdk_module: aws-sdk-go-v2/service/networkfirewall@v1.76.1
+sdk_module: aws-sdk-go-v2/service/networkfirewall@v1.83.0
 last_audit_commit: 8e8351102
 last_audit_date: 2026-10-17
-overall: B            # B: all 85 SDK ops implemented and verified through the real client; no packets flow, so flow/analysis results are empty, and proxy-mode firewalls, transit gateway and NAT gateway lookups and prefix-list CIDR counts go through EC2 when wired.
+overall: B            # B: 63 of 72 SDK ops implemented and verified through the real client; no packets flow, so flow/analysis results are empty, and transit gateway lookups and prefix-list CIDR counts go through EC2 when wired.
 ops:
-  CreateFirewall: {wire: ok, errors: ok, state: ok, persist: ok, note: "VPC, transit gateway and proxy-mode (NoSourcePreservation) firewalls; PROVISIONING for the transition window then READY/IN_SYNC; one subnet per zone; subnets, VPC, transit gateway and NAT gateways checked against EC2 when wired. Proxy mode (API_CreateFirewall) takes NatGatewayMappings and VpcEndpoint instead of VpcId, SubnetMappings and TransitGatewayId, and NatGatewayMappings/VpcEndpoint need NoSourcePreservation (InvalidRequestException; message texts unverified); each NAT gateway must exist and sit in the VpcEndpoint VPC (VPC check unverified) and shows as a NatGatewayAttachment in the SyncState of its zone, CREATING then READY, DnsName never set (format not documented)"}
+  CreateFirewall: {wire: ok, errors: ok, state: ok, persist: ok, note: "VPC and transit gateway firewalls; PROVISIONING for the transition window then READY/IN_SYNC; one subnet per zone; subnets, VPC and transit gateway checked against EC2 when wired. VpcEndpoint and NatGatewayCreateMappings (proxy mode) are rejected with InvalidRequestException, see items_still_open"}
   DescribeFirewall: {wire: ok, errors: ok, state: ok, persist: ok, note: "returns Firewall, FirewallStatus (SyncStates keyed by zone, Config keyed by policy and rule group ARNs; CapacityUsageSummary.CIDRs counts the entries of the managed prefix lists referenced by the policy's stateful rule groups, UtilizedCIDRCount summed over distinct ReferenceArn keys, AvailableCIDRCount = 1,000,000 minus that, the per-firewall limit of rule-groups-ip-set-references; the IPSetReferences key being the reference ARN is unverified) and UpdateToken"}
   DescribeFirewallMetadata: {wire: ok, errors: ok, state: ok, persist: ok, note: "SupportedAvailabilityZones and TransitGatewayAttachmentId are transit-gateway-only; see items_still_open"}
   ListFirewalls: {wire: ok, errors: ok, state: ok, persist: ok, note: "VpcIds filter; opaque NextToken via pkgs/page"}
@@ -42,28 +42,7 @@ ops:
   TagResource: {wire: ok, errors: ok, state: ok, persist: ok, note: "firewalls, policies, rule groups and TLS configurations; 50-tag limit"}
   UntagResource: {wire: ok, errors: ok, state: ok, persist: ok}
   ListTagsForResource: {wire: ok, errors: ok, state: ok, persist: ok}
-  CreateProxy: {wire: ok, errors: ok, state: ok, persist: ok, note: "NatGatewayId must exist in EC2 when wired; TLS ENABLED needs PcaArn; ATTACHING then ATTACHED"}
-  DescribeProxy: {wire: ok, errors: ok, state: ok, persist: ok, note: "PrivateDNSName and VpcEndpointServiceName are minted at creation"}
-  UpdateProxy: {wire: ok, errors: ok, state: ok, persist: ok, note: "UpdateToken required; MODIFYING then COMPLETED"}
-  DeleteProxy: {wire: ok, errors: ok, state: ok, persist: ok, note: "DETACHING until the window passes, then removed"}
   ListProxies: {wire: ok, errors: ok, state: ok, persist: ok}
-  CreateProxyConfiguration: {wire: ok, errors: ok, state: ok, persist: ok, note: "RuleGroupArns/Names must exist; priority is list position"}
-  DescribeProxyConfiguration: {wire: ok, errors: ok, state: ok, persist: ok}
-  UpdateProxyConfiguration: {wire: ok, errors: ok, state: ok, persist: ok}
-  DeleteProxyConfiguration: {wire: ok, errors: ok, state: ok, persist: ok, note: "InvalidOperationException while a proxy uses it"}
-  ListProxyConfigurations: {wire: ok, errors: ok, state: ok, persist: ok}
-  AttachRuleGroupsToProxyConfiguration: {wire: ok, errors: ok, state: ok, persist: ok}
-  DetachRuleGroupsFromProxyConfiguration: {wire: ok, errors: ok, state: ok, persist: ok}
-  UpdateProxyRuleGroupPriorities: {wire: ok, errors: ok, state: ok, persist: ok}
-  CreateProxyRuleGroup: {wire: ok, errors: ok, state: ok, persist: ok}
-  DescribeProxyRuleGroup: {wire: ok, errors: ok, state: ok, persist: ok}
-  DeleteProxyRuleGroup: {wire: ok, errors: ok, state: ok, persist: ok, note: "InvalidOperationException while attached to a proxy configuration"}
-  ListProxyRuleGroups: {wire: ok, errors: ok, state: ok, persist: ok}
-  CreateProxyRules: {wire: ok, errors: ok, state: ok, persist: ok}
-  DeleteProxyRules: {wire: ok, errors: ok, state: ok, persist: ok}
-  DescribeProxyRule: {wire: ok, errors: ok, state: ok, persist: ok}
-  UpdateProxyRule: {wire: ok, errors: ok, state: ok, persist: ok}
-  UpdateProxyRulePriorities: {wire: ok, errors: ok, state: ok, persist: ok}
   UpdateProxySettings: {wire: ok, errors: ok, state: ok, persist: ok, note: "stored on the firewall; CreateFirewall accepts ProxySettings"}
   CreateVpcEndpointAssociation: {wire: ok, errors: ok, state: ok, persist: ok, note: "zone and VPC checked against EC2 when wired; no EC2 endpoint is created"}
   DescribeVpcEndpointAssociation: {wire: ok, errors: ok, state: ok, persist: ok}
@@ -99,7 +78,10 @@ families:
   ResourcePolicy: {status: ok, note: "Stored per policy or rule group ARN; not evaluated for cross-account sharing."}
   Tags: {status: ok, note: "Shared by all four taggable resource kinds."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/networkfirewall@v1.83.0 removed the Egress Proxy API (CreateProxy, UpdateProxy, DeleteProxy configuration/rule-group/rule operations), NoSourcePreservation and NatGatewayMappings; all are removed from the emulator and snapshots holding that state still load. DescribeProxy and DeleteProxy remain in the SDK but no proxy can be created, so they are not implemented."
+  - "Proxy mode firewalls (CreateFirewall VpcEndpoint with NatGatewayCreateMappings, TransparentFilteringNatScope, Firewall.NatGatewayCreateMappings, SyncState.NatGatewayAttachments) need Network Firewall to create NAT gateways in EC2 with several Elastic IPs and private addresses, which the EC2 backend does not model; CreateFirewall rejects them."
+  - "service/networkfirewall@v1.83.0 added operations that are not implemented: CreateFirewallPolicyV2, DeleteFirewallPolicyV2, DescribeFirewallPolicyV2, ListFirewallPoliciesV2, UpdateFirewallPolicyV2, ListContextStores, ListResourcesInContextStore; CreateFirewall IgwFirewallConfiguration is not modelled."
 structural_gaps:
   - "Transit gateways shared from another account cannot exist: EC2 is single-account, so PENDING_ACCEPTANCE is reachable only when a TransitGatewayResolver reports a foreign owner (unit-tested with a fake resolver)."
   - "Rule evaluation: no packets flow, so stateless/stateful rules, TLS inspection and logging never act on traffic."
@@ -111,7 +93,7 @@ leaks: {status: clean, note: "leak_main_test.go runs goleak; transitions are laz
 
 ## Notes
 
-Protocol is awsjson1.0 with PascalCase members and epoch-seconds timestamps; error bodies carry both `message` and `Message`. Firewalls are regional; other regions are served by lazily built sibling backends (pkgs/regionpeers) and ride in the snapshot's `regions` key. Rule groups are unique per (type, name): a STATEFUL and a STATELESS group may share a name. Update tokens rotate on every change; firewall updates treat an omitted token as unconditional, policy, rule group and TLS updates require it.
+Protocol is awsjson1.0 (X-Amz-Target) and Smithy RPCv2 CBOR (the default of networkfirewall@v1.83.0, served through the shared bridge, `rpcv2cbor_schemas.go`) with PascalCase members and epoch-seconds timestamps; error bodies carry both `message` and `Message`. Firewalls are regional; other regions are served by lazily built sibling backends (pkgs/regionpeers) and ride in the snapshot's `regions` key. Rule groups are unique per (type, name): a STATEFUL and a STATELESS group may share a name. Update tokens rotate on every change; firewall updates treat an omitted token as unconditional, policy, rule group and TLS updates require it.
 
 ## Emulator choices where the vendor is silent
 

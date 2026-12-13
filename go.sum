@@ -304,6 +304,8 @@ github.com/aws/aws-sdk-go-v2/service/arczonalshift v1.35.1 h1:5WdfhkmLpaK5LyZC3V
 github.com/aws/aws-sdk-go-v2/service/arczonalshift v1.35.1/go.mod h1:2JugTjGVVR2xeLJ7EHtYwJFA3vq/p77vQY83S18TXQk=
 github.com/aws/aws-sdk-go-v2/service/athena v1.66.3 h1:drpJGocsq2q9B4MDx7AyFO0b4UF3r8s+Q7fYrChsEls=
 github.com/aws/aws-sdk-go-v2/service/athena v1.66.3/go.mod h1:2n0eQrrAv2CyTJL4l/kovX5xVgzJYd0gapb2a6m+yU8=
+github.com/aws/aws-sdk-go-v2/service/athena v1.71.0 h1:GnhBrLk1UD4+p3uixyaytm4W9CcxFdUln+zus+VIhpc=
+github.com/aws/aws-sdk-go-v2/service/athena v1.71.0/go.mod h1:3sEr7dDWbepyTi6xFO8e148PJ8530hUxICR9kix6wbA=
 github.com/aws/aws-sdk-go-v2/service/autoscaling v1.83.1 h1:h1lWEDJsjmurRNYklOLquCojuyNTkgsLx1JqZMGWCxY=
 github.com/aws/aws-sdk-go-v2/service/autoscaling v1.83.1/go.mod h1:yGJDvrQt8eeFJhCaaJHBtBmCCce0FhKmQNs+/05AiH4=
 github.com/aws/aws-sdk-go-v2/service/backup v1.73.1 h1:x7F5vqNtd42ScI4ae+yI7CBqXDRoszZz9MgA/T4c3f0=
@@ -442,6 +444,8 @@ github.com/aws/aws-sdk-go-v2/service/globalaccelerator v1.46.0 h1:PMyLDq+agJCViF
 github.com/aws/aws-sdk-go-v2/service/globalaccelerator v1.46.0/go.mod h1:p+nqWhJ1Gb+wWFTpZ4FpD3/TvklqnMR9LA7XddF4aNE=
 github.com/aws/aws-sdk-go-v2/service/glue v1.170.0 h1:3nfQnqbDMikK3RN1ZfBqrTXDRvhiGNldqQlBzCTD3P0=
 github.com/aws/aws-sdk-go-v2/service/glue v1.170.0/go.mod h1:O7YQ999OSGnEw178qfCXFuqessDHkNJCLGEbvxBJ/s8=
+github.com/aws/aws-sdk-go-v2/service/glue v1.179.0 h1:dIAIsxUxHbjfM4u/Hnc4SBG9BB7VnpLmhr+JdfzFrFc=
+github.com/aws/aws-sdk-go-v2/service/glue v1.179.0/go.mod h1:t2baOGMiKV54QTIv1H8b/477BzaovvSXrWAhLwnREMo=
 github.com/aws/aws-sdk-go-v2/service/grafana v1.46.0 h1:owvjcQ2TMqt7R4TiYBkrl/NnGw2i/QfNRyjDgA43f3M=
 github.com/aws/aws-sdk-go-v2/service/grafana v1.46.0/go.mod h1:+m6oP7jiCGKDo82c7G3NI160Um9HbYERTNqhBIQgNG8=
 github.com/aws/aws-sdk-go-v2/service/guardduty v1.103.0 h1:7A1lerZxWK3UP1TbOHwpwB3Rhd7+hNwmDl6G42zeQ6g=
@@ -530,6 +534,8 @@ github.com/aws/aws-sdk-go-v2/service/neptunedata v1.28.0 h1:AkOG4TEXCkDYrzkZ7Eoj
 github.com/aws/aws-sdk-go-v2/service/neptunedata v1.28.0/go.mod h1:nBZvJOErhyQ7AOcuWRrwxRjxBuolM0/2YMSHml9mJBM=
 github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.76.1 h1:5vjcmM/0scMQ7T2Gf9QxAqUehUbLeyl6viZZj+bYdKw=
 github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.76.1/go.mod h1:UwfhRPgauP3bzV9eY3M94mpRATlNTzzlYtPTGjd85Zk=
+github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.83.0 h1:Moa8LtL9trM7R9SEFPNvIQDwXMVAVKfdIMmi+s8BLNs=
+github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.83.0/go.mod h1:FR2yEvqTpKu/q1LHn4cfp64N0B8Y3J2zQrr/A886YOw=
 github.com/aws/aws-sdk-go-v2/service/networkmanager v1.56.0 h1:xtwiabv856CWJRZjRK1yePVmEjMW6YkVDRtUPq5WcL4=
 github.com/aws/aws-sdk-go-v2/service/networkmanager v1.56.0/go.mod h1:x2CPO8m2DtGeOXEDq0vV5ORSRoLH4QV5tFoIgELKdy0=
 github.com/aws/aws-sdk-go-v2/service/networkmonitor v1.23.0 h1:nIGKvdPHeSxR6cIAby4BbW75NJnLz9L+YQlGUKs/S0c=

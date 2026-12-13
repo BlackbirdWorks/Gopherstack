@@ -65,7 +65,8 @@ func (h *Handler) ChaosRegions() []string { return []string{h.DefaultRegion} }
 // RouteMatcher matches requests carrying the NetworkFirewall_20201112 X-Amz-Target prefix.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
-		return strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), targetPrefix)
+		return strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), targetPrefix) ||
+			cborRoute().Matches(c.Request())
 	}
 }
 
@@ -74,6 +75,10 @@ func (h *Handler) MatchPriority() int { return service.PriorityHeaderExact }
 
 // ExtractOperation extracts the action name from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	return strings.TrimPrefix(c.Request().Header.Get("X-Amz-Target"), targetPrefix)
 }
 
@@ -92,8 +97,7 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 	for _, key := range []string{
 		"FirewallName", "FirewallArn", "FirewallPolicyName", "FirewallPolicyArn", "RuleGroupName",
 		"RuleGroupArn", "TLSInspectionConfigurationName", "TLSInspectionConfigurationArn", "ResourceArn",
-		"ProxyName", "ProxyArn", "ProxyConfigurationName", "ProxyConfigurationArn", "ProxyRuleGroupName",
-		"ProxyRuleGroupArn", "ContainerAssociationName", "ContainerAssociationArn", "VpcEndpointAssociationArn",
+		"ContainerAssociationName", "ContainerAssociationArn", "VpcEndpointAssociationArn",
 		"TransitGatewayAttachmentId",
 	} {
 		if s, ok := data[key].(string); ok && s != "" {
@@ -105,7 +109,7 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 }
 
 func (h *Handler) homeHandler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		return service.HandleTarget(
 			c, logger.Load(c.Request().Context()),
 			"NetworkFirewall", "application/x-amz-json-1.0",
@@ -113,7 +117,7 @@ func (h *Handler) homeHandler() echo.HandlerFunc {
 			h.dispatch,
 			h.handleError,
 		)
-	}
+	})
 }
 
 func (h *Handler) dispatch(ctx context.Context, action string, body []byte) ([]byte, error) {
@@ -191,42 +195,25 @@ func (h *Handler) buildOps() map[string]service.JSONOpFunc {
 		"AcceptNetworkFirewallTransitGatewayAttachment": service.WrapOp(
 			b.AcceptNetworkFirewallTransitGatewayAttachment,
 		),
-		"AssociateAvailabilityZones":           service.WrapOp(b.AssociateAvailabilityZones),
-		"AttachRuleGroupsToProxyConfiguration": service.WrapOp(b.AttachRuleGroupsToProxyConfiguration),
-		"CreateContainerAssociation":           service.WrapOp(b.CreateContainerAssociation),
-		"CreateProxy":                          service.WrapOp(b.CreateProxy),
-		"CreateProxyConfiguration":             service.WrapOp(b.CreateProxyConfiguration),
-		"CreateProxyRuleGroup":                 service.WrapOp(b.CreateProxyRuleGroup),
-		"CreateProxyRules":                     service.WrapOp(b.CreateProxyRules),
-		"CreateVpcEndpointAssociation":         service.WrapOp(b.CreateVpcEndpointAssociation),
-		"DeleteContainerAssociation":           service.WrapOp(b.DeleteContainerAssociation),
+		"AssociateAvailabilityZones":   service.WrapOp(b.AssociateAvailabilityZones),
+		"CreateContainerAssociation":   service.WrapOp(b.CreateContainerAssociation),
+		"CreateVpcEndpointAssociation": service.WrapOp(b.CreateVpcEndpointAssociation),
+		"DeleteContainerAssociation":   service.WrapOp(b.DeleteContainerAssociation),
 		"DeleteNetworkFirewallTransitGatewayAttachment": service.WrapOp(
 			b.DeleteNetworkFirewallTransitGatewayAttachment,
 		),
-		"DeleteProxy":                            service.WrapOp(b.DeleteProxy),
-		"DeleteProxyConfiguration":               service.WrapOp(b.DeleteProxyConfiguration),
-		"DeleteProxyRuleGroup":                   service.WrapOp(b.DeleteProxyRuleGroup),
-		"DeleteProxyRules":                       service.WrapOp(b.DeleteProxyRules),
-		"DeleteVpcEndpointAssociation":           service.WrapOp(b.DeleteVpcEndpointAssociation),
-		"DescribeContainerAssociation":           service.WrapOp(b.DescribeContainerAssociation),
-		"DescribeFlowOperation":                  service.WrapOp(b.DescribeFlowOperation),
-		"DescribeProxy":                          service.WrapOp(b.DescribeProxy),
-		"DescribeProxyConfiguration":             service.WrapOp(b.DescribeProxyConfiguration),
-		"DescribeProxyRule":                      service.WrapOp(b.DescribeProxyRule),
-		"DescribeProxyRuleGroup":                 service.WrapOp(b.DescribeProxyRuleGroup),
-		"DescribeRuleGroupSummary":               service.WrapOp(b.DescribeRuleGroupSummary),
-		"DescribeVpcEndpointAssociation":         service.WrapOp(b.DescribeVpcEndpointAssociation),
-		"DetachRuleGroupsFromProxyConfiguration": service.WrapOp(b.DetachRuleGroupsFromProxyConfiguration),
-		"DisassociateAvailabilityZones":          service.WrapOp(b.DisassociateAvailabilityZones),
-		"GetAnalysisReportResults":               service.WrapOp(b.GetAnalysisReportResults),
-		"ListAnalysisReports":                    service.WrapOp(b.ListAnalysisReports),
-		"ListContainerAssociations":              service.WrapOp(b.ListContainerAssociations),
-		"ListFlowOperationResults":               service.WrapOp(b.ListFlowOperationResults),
-		"ListFlowOperations":                     service.WrapOp(b.ListFlowOperations),
-		"ListProxies":                            service.WrapOp(b.ListProxies),
-		"ListProxyConfigurations":                service.WrapOp(b.ListProxyConfigurations),
-		"ListProxyRuleGroups":                    service.WrapOp(b.ListProxyRuleGroups),
-		"ListVpcEndpointAssociations":            service.WrapOp(b.ListVpcEndpointAssociations),
+		"DeleteVpcEndpointAssociation":   service.WrapOp(b.DeleteVpcEndpointAssociation),
+		"DescribeContainerAssociation":   service.WrapOp(b.DescribeContainerAssociation),
+		"DescribeFlowOperation":          service.WrapOp(b.DescribeFlowOperation),
+		"DescribeRuleGroupSummary":       service.WrapOp(b.DescribeRuleGroupSummary),
+		"DescribeVpcEndpointAssociation": service.WrapOp(b.DescribeVpcEndpointAssociation),
+		"DisassociateAvailabilityZones":  service.WrapOp(b.DisassociateAvailabilityZones),
+		"GetAnalysisReportResults":       service.WrapOp(b.GetAnalysisReportResults),
+		"ListAnalysisReports":            service.WrapOp(b.ListAnalysisReports),
+		"ListContainerAssociations":      service.WrapOp(b.ListContainerAssociations),
+		"ListFlowOperationResults":       service.WrapOp(b.ListFlowOperationResults),
+		"ListFlowOperations":             service.WrapOp(b.ListFlowOperations),
+		"ListVpcEndpointAssociations":    service.WrapOp(b.ListVpcEndpointAssociations),
 		"RejectNetworkFirewallTransitGatewayAttachment": service.WrapOp(
 			b.RejectNetworkFirewallTransitGatewayAttachment,
 		),
@@ -236,11 +223,6 @@ func (h *Handler) buildOps() map[string]service.JSONOpFunc {
 		"UpdateAvailabilityZoneChangeProtection": service.WrapOp(b.UpdateAvailabilityZoneChangeProtection),
 		"UpdateContainerAssociation":             service.WrapOp(b.UpdateContainerAssociation),
 		"UpdateFirewallAnalysisSettings":         service.WrapOp(b.UpdateFirewallAnalysisSettings),
-		"UpdateProxy":                            service.WrapOp(b.UpdateProxy),
-		"UpdateProxyConfiguration":               service.WrapOp(b.UpdateProxyConfiguration),
-		"UpdateProxyRule":                        service.WrapOp(b.UpdateProxyRule),
-		"UpdateProxyRuleGroupPriorities":         service.WrapOp(b.UpdateProxyRuleGroupPriorities),
-		"UpdateProxyRulePriorities":              service.WrapOp(b.UpdateProxyRulePriorities),
 		"UpdateProxySettings":                    service.WrapOp(b.UpdateProxySettings),
 	}
 }

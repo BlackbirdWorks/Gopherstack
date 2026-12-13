@@ -36,6 +36,7 @@ const (
 	opNotEqualTo  = "NOT_EQUAL_TO"
 	opGreaterThan = "GREATER_THAN"
 	opLessThan    = "LESS_THAN"
+	opEquals      = "EQUALS"
 	opContains    = "CONTAINS"
 )
 

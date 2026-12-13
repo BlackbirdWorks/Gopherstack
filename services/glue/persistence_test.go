@@ -156,10 +156,7 @@ func seedFullState(t *testing.T, b *glue.InMemoryBackend) {
 	require.NoError(t, err)
 	_, err = b.PutFormType("TableSchema", `{"type":"object"}`)
 	require.NoError(t, err)
-	_, err = b.PutAssetType("Table", map[string]glue.AssetTypeFormReference{
-		"main": {FormTypeIdentifier: "TableSchema"},
-	})
-	require.NoError(t, err)
+	seedAssetType(t, b, "Table", "TableSchema")
 	_, err = b.PutAsset("asset1", "orders", "", "Table", nil)
 	require.NoError(t, err)
 	_, err = b.AssociateGlossaryTerms("asset1", []string{term.ID})
@@ -379,4 +376,20 @@ func TestInMemoryBackend_Restore_VersionMismatch(t *testing.T) {
 	require.NoError(t, restored.Restore(t.Context(), mutated))
 
 	assert.Equal(t, 0, glue.DatabaseCount(restored))
+}
+
+func TestRestoreLegacyExportConfiguration(t *testing.T) {
+	t.Parallel()
+
+	snap := `{"version":3,"tables":{},"dataCatalogExportConfig":{"ExportSetting":"ENABLED","Status":"ENABLED",
+		"EncryptionConfiguration":{"SseAlgorithm":"AES256"},"CreatedAt":1,"UpdatedAt":2}}`
+
+	b := glue.NewInMemoryBackend(testAccountID, testRegion)
+	require.NoError(t, b.Restore(t.Context(), []byte(snap)))
+
+	got, err := b.GetDataCatalogExportConfiguration()
+	require.NoError(t, err)
+	assert.Equal(t, "ENABLED", got.Assets.S3TablesExport)
+	assert.Equal(t, "DISABLED", got.Lineage.S3TablesExport)
+	assert.Equal(t, "AES256", got.EncryptionConfiguration.SseAlgorithm)
 }

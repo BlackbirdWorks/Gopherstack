@@ -2688,7 +2688,7 @@ func init() {
 		return &Service{
 			Protocol:     awsjson.New11(glueschemas.AWSGlue),
 			SigningName:  "glue",
-			UserAgentAPI: "api/glue#1.170.0",
+			UserAgentAPI: "api/glue#1.179.0",
 			Ops: map[string]*Op{
 				"AssociateGlossaryTerms":                  {Schema: smithy.NewOperationSchema(glueschemas.AssociateGlossaryTerms, glueschemas.AssociateGlossaryTermsRequest, glueschemas.AssociateGlossaryTermsResponse), Token: "ClientToken"},
 				"BatchCreatePartition":                    {Schema: smithy.NewOperationSchema(glueschemas.BatchCreatePartition, glueschemas.BatchCreatePartitionRequest, glueschemas.BatchCreatePartitionResponse)},
@@ -2724,6 +2724,7 @@ func init() {
 				"CreateConnection":                        {Schema: smithy.NewOperationSchema(glueschemas.CreateConnection, glueschemas.CreateConnectionRequest, glueschemas.CreateConnectionResponse)},
 				"CreateCrawler":                           {Schema: smithy.NewOperationSchema(glueschemas.CreateCrawler, glueschemas.CreateCrawlerRequest, glueschemas.CreateCrawlerResponse)},
 				"CreateCustomEntityType":                  {Schema: smithy.NewOperationSchema(glueschemas.CreateCustomEntityType, glueschemas.CreateCustomEntityTypeRequest, glueschemas.CreateCustomEntityTypeResponse)},
+				"CreateDataQualityEvaluationConfig":       {Schema: smithy.NewOperationSchema(glueschemas.CreateDataQualityEvaluationConfig, glueschemas.CreateDataQualityEvaluationConfigRequest, glueschemas.CreateDataQualityEvaluationConfigResponse), Token: "ClientToken"},
 				"CreateDataQualityRuleset":                {Schema: smithy.NewOperationSchema(glueschemas.CreateDataQualityRuleset, glueschemas.CreateDataQualityRulesetRequest, glueschemas.CreateDataQualityRulesetResponse)},
 				"CreateDatabase":                          {Schema: smithy.NewOperationSchema(glueschemas.CreateDatabase, glueschemas.CreateDatabaseRequest, glueschemas.CreateDatabaseResponse)},
 				"CreateDevEndpoint":                       {Schema: smithy.NewOperationSchema(glueschemas.CreateDevEndpoint, glueschemas.CreateDevEndpointRequest, glueschemas.CreateDevEndpointResponse)},
@@ -2749,7 +2750,6 @@ func init() {
 				"CreateUserDefinedFunction":               {Schema: smithy.NewOperationSchema(glueschemas.CreateUserDefinedFunction, glueschemas.CreateUserDefinedFunctionRequest, glueschemas.CreateUserDefinedFunctionResponse)},
 				"CreateWorkflow":                          {Schema: smithy.NewOperationSchema(glueschemas.CreateWorkflow, glueschemas.CreateWorkflowRequest, glueschemas.CreateWorkflowResponse)},
 				"DeleteAsset":                             {Schema: smithy.NewOperationSchema(glueschemas.DeleteAsset, glueschemas.DeleteAssetRequest, glueschemas.DeleteAssetResponse)},
-				"DeleteAssetType":                         {Schema: smithy.NewOperationSchema(glueschemas.DeleteAssetType, glueschemas.DeleteAssetTypeRequest, glueschemas.DeleteAssetTypeResponse)},
 				"DeleteAttachment":                        {Schema: smithy.NewOperationSchema(glueschemas.DeleteAttachment, glueschemas.DeleteAttachmentRequest, glueschemas.DeleteAttachmentResponse)},
 				"DeleteBlueprint":                         {Schema: smithy.NewOperationSchema(glueschemas.DeleteBlueprint, glueschemas.DeleteBlueprintRequest, glueschemas.DeleteBlueprintResponse)},
 				"DeleteCatalog":                           {Schema: smithy.NewOperationSchema(glueschemas.DeleteCatalog, glueschemas.DeleteCatalogRequest, glueschemas.DeleteCatalogResponse)},
@@ -2761,6 +2761,7 @@ func init() {
 				"DeleteConnectionType":                    {Schema: smithy.NewOperationSchema(glueschemas.DeleteConnectionType, glueschemas.DeleteConnectionTypeRequest, glueschemas.DeleteConnectionTypeResponse)},
 				"DeleteCrawler":                           {Schema: smithy.NewOperationSchema(glueschemas.DeleteCrawler, glueschemas.DeleteCrawlerRequest, glueschemas.DeleteCrawlerResponse)},
 				"DeleteCustomEntityType":                  {Schema: smithy.NewOperationSchema(glueschemas.DeleteCustomEntityType, glueschemas.DeleteCustomEntityTypeRequest, glueschemas.DeleteCustomEntityTypeResponse)},
+				"DeleteDataQualityEvaluationConfig":       {Schema: smithy.NewOperationSchema(glueschemas.DeleteDataQualityEvaluationConfig, glueschemas.DeleteDataQualityEvaluationConfigRequest, glueschemas.DeleteDataQualityEvaluationConfigResponse)},
 				"DeleteDataQualityRuleset":                {Schema: smithy.NewOperationSchema(glueschemas.DeleteDataQualityRuleset, glueschemas.DeleteDataQualityRulesetRequest, glueschemas.DeleteDataQualityRulesetResponse)},
 				"DeleteDatabase":                          {Schema: smithy.NewOperationSchema(glueschemas.DeleteDatabase, glueschemas.DeleteDatabaseRequest, glueschemas.DeleteDatabaseResponse)},
 				"DeleteDevEndpoint":                       {Schema: smithy.NewOperationSchema(glueschemas.DeleteDevEndpoint, glueschemas.DeleteDevEndpointRequest, glueschemas.DeleteDevEndpointResponse)},
@@ -2799,6 +2800,7 @@ func init() {
 				"GetBlueprintRun":                         {Schema: smithy.NewOperationSchema(glueschemas.GetBlueprintRun, glueschemas.GetBlueprintRunRequest, glueschemas.GetBlueprintRunResponse)},
 				"GetBlueprintRuns":                        {Schema: smithy.NewOperationSchema(glueschemas.GetBlueprintRuns, glueschemas.GetBlueprintRunsRequest, glueschemas.GetBlueprintRunsResponse)},
 				"GetCatalog":                              {Schema: smithy.NewOperationSchema(glueschemas.GetCatalog, glueschemas.GetCatalogRequest, glueschemas.GetCatalogResponse)},
+				"GetCatalogDiscovery":                     {Schema: smithy.NewOperationSchema(glueschemas.GetCatalogDiscovery, glueschemas.GetCatalogDiscoveryInput, glueschemas.GetCatalogDiscoveryOutput)},
 				"GetCatalogImportStatus":                  {Schema: smithy.NewOperationSchema(glueschemas.GetCatalogImportStatus, glueschemas.GetCatalogImportStatusRequest, glueschemas.GetCatalogImportStatusResponse)},
 				"GetCatalogs":                             {Schema: smithy.NewOperationSchema(glueschemas.GetCatalogs, glueschemas.GetCatalogsRequest, glueschemas.GetCatalogsResponse)},
 				"GetClassifier":                           {Schema: smithy.NewOperationSchema(glueschemas.GetClassifier, glueschemas.GetClassifierRequest, glueschemas.GetClassifierResponse)},
@@ -2817,6 +2819,7 @@ func init() {
 				"GetDashboardUrl":                         {Schema: smithy.NewOperationSchema(glueschemas.GetDashboardUrl, glueschemas.GetDashboardUrlRequest, glueschemas.GetDashboardUrlResponse)},
 				"GetDataCatalogEncryptionSettings":        {Schema: smithy.NewOperationSchema(glueschemas.GetDataCatalogEncryptionSettings, glueschemas.GetDataCatalogEncryptionSettingsRequest, glueschemas.GetDataCatalogEncryptionSettingsResponse)},
 				"GetDataCatalogExportConfiguration":       {Schema: smithy.NewOperationSchema(glueschemas.GetDataCatalogExportConfiguration, glueschemas.GetDataCatalogExportConfigurationInput, glueschemas.GetDataCatalogExportConfigurationOutput)},
+				"GetDataQualityEvaluationConfig":          {Schema: smithy.NewOperationSchema(glueschemas.GetDataQualityEvaluationConfig, glueschemas.GetDataQualityEvaluationConfigRequest, glueschemas.GetDataQualityEvaluationConfigResponse)},
 				"GetDataQualityModel":                     {Schema: smithy.NewOperationSchema(glueschemas.GetDataQualityModel, glueschemas.GetDataQualityModelRequest, glueschemas.GetDataQualityModelResponse)},
 				"GetDataQualityModelResult":               {Schema: smithy.NewOperationSchema(glueschemas.GetDataQualityModelResult, glueschemas.GetDataQualityModelResultRequest, glueschemas.GetDataQualityModelResultResponse)},
 				"GetDataQualityResult":                    {Schema: smithy.NewOperationSchema(glueschemas.GetDataQualityResult, glueschemas.GetDataQualityResultRequest, glueschemas.GetDataQualityResultResponse)},
@@ -2840,7 +2843,9 @@ func init() {
 				"GetJobBookmark":                          {Schema: smithy.NewOperationSchema(glueschemas.GetJobBookmark, glueschemas.GetJobBookmarkRequest, glueschemas.GetJobBookmarkResponse)},
 				"GetJobRun":                               {Schema: smithy.NewOperationSchema(glueschemas.GetJobRun, glueschemas.GetJobRunRequest, glueschemas.GetJobRunResponse)},
 				"GetJobRuns":                              {Schema: smithy.NewOperationSchema(glueschemas.GetJobRuns, glueschemas.GetJobRunsRequest, glueschemas.GetJobRunsResponse)},
+				"GetJobUpgradeAnalysis":                   {Schema: smithy.NewOperationSchema(glueschemas.GetJobUpgradeAnalysis, glueschemas.GetJobUpgradeAnalysisRequest, glueschemas.GetJobUpgradeAnalysisResponse)},
 				"GetJobs":                                 {Schema: smithy.NewOperationSchema(glueschemas.GetJobs, glueschemas.GetJobsRequest, glueschemas.GetJobsResponse)},
+				"GetLineageNode":                          {Schema: smithy.NewOperationSchema(glueschemas.GetLineageNode, glueschemas.GetLineageNodeRequest, glueschemas.GetLineageNodeResponse)},
 				"GetMLTaskRun":                            {Schema: smithy.NewOperationSchema(glueschemas.GetMLTaskRun, glueschemas.GetMLTaskRunRequest, glueschemas.GetMLTaskRunResponse)},
 				"GetMLTaskRuns":                           {Schema: smithy.NewOperationSchema(glueschemas.GetMLTaskRuns, glueschemas.GetMLTaskRunsRequest, glueschemas.GetMLTaskRunsResponse)},
 				"GetMLTransform":                          {Schema: smithy.NewOperationSchema(glueschemas.GetMLTransform, glueschemas.GetMLTransformRequest, glueschemas.GetMLTransformResponse)},
@@ -2865,6 +2870,7 @@ func init() {
 				"GetStatement":                            {Schema: smithy.NewOperationSchema(glueschemas.GetStatement, glueschemas.GetStatementRequest, glueschemas.GetStatementResponse)},
 				"GetSystemLogsForJobRun":                  {Schema: smithy.NewOperationSchema(glueschemas.GetSystemLogsForJobRun, glueschemas.GetSystemLogsForJobRunRequest, glueschemas.GetSystemLogsForJobRunResponse)},
 				"GetSystemLogsForSession":                 {Schema: smithy.NewOperationSchema(glueschemas.GetSystemLogsForSession, glueschemas.GetSystemLogsForSessionRequest, glueschemas.GetSystemLogsForSessionResponse)},
+				"GetSystemTable":                          {Schema: smithy.NewOperationSchema(glueschemas.GetSystemTable, glueschemas.GetSystemTableRequest, glueschemas.GetSystemTableResponse)},
 				"GetTable":                                {Schema: smithy.NewOperationSchema(glueschemas.GetTable, glueschemas.GetTableRequest, glueschemas.GetTableResponse)},
 				"GetTableOptimizer":                       {Schema: smithy.NewOperationSchema(glueschemas.GetTableOptimizer, glueschemas.GetTableOptimizerRequest, glueschemas.GetTableOptimizerResponse)},
 				"GetTableVersion":                         {Schema: smithy.NewOperationSchema(glueschemas.GetTableVersion, glueschemas.GetTableVersionRequest, glueschemas.GetTableVersionResponse)},
@@ -2891,6 +2897,7 @@ func init() {
 				"ListCrawlers":                            {Schema: smithy.NewOperationSchema(glueschemas.ListCrawlers, glueschemas.ListCrawlersRequest, glueschemas.ListCrawlersResponse)},
 				"ListCrawls":                              {Schema: smithy.NewOperationSchema(glueschemas.ListCrawls, glueschemas.ListCrawlsRequest, glueschemas.ListCrawlsResponse)},
 				"ListCustomEntityTypes":                   {Schema: smithy.NewOperationSchema(glueschemas.ListCustomEntityTypes, glueschemas.ListCustomEntityTypesRequest, glueschemas.ListCustomEntityTypesResponse)},
+				"ListDataQualityEvaluationConfigs":        {Schema: smithy.NewOperationSchema(glueschemas.ListDataQualityEvaluationConfigs, glueschemas.ListDataQualityEvaluationConfigsRequest, glueschemas.ListDataQualityEvaluationConfigsResponse)},
 				"ListDataQualityResults":                  {Schema: smithy.NewOperationSchema(glueschemas.ListDataQualityResults, glueschemas.ListDataQualityResultsRequest, glueschemas.ListDataQualityResultsResponse)},
 				"ListDataQualityResultsV2":                {Schema: smithy.NewOperationSchema(glueschemas.ListDataQualityResultsV2, glueschemas.ListDataQualityResultsV2Request, glueschemas.ListDataQualityResultsV2Response)},
 				"ListDataQualityRuleRecommendationRuns":   {Schema: smithy.NewOperationSchema(glueschemas.ListDataQualityRuleRecommendationRuns, glueschemas.ListDataQualityRuleRecommendationRunsRequest, glueschemas.ListDataQualityRuleRecommendationRunsResponse)},
@@ -2919,10 +2926,11 @@ func init() {
 				"ListUsageProfiles":                       {Schema: smithy.NewOperationSchema(glueschemas.ListUsageProfiles, glueschemas.ListUsageProfilesRequest, glueschemas.ListUsageProfilesResponse)},
 				"ListWorkflows":                           {Schema: smithy.NewOperationSchema(glueschemas.ListWorkflows, glueschemas.ListWorkflowsRequest, glueschemas.ListWorkflowsResponse)},
 				"ModifyIntegration":                       {Schema: smithy.NewOperationSchema(glueschemas.ModifyIntegration, glueschemas.ModifyIntegrationRequest, glueschemas.ModifyIntegrationResponse)},
+				"PostLineageEvent":                        {Schema: smithy.NewOperationSchema(glueschemas.PostLineageEvent, glueschemas.PostLineageEventRequest, glueschemas.PostLineageEventResponse)},
 				"PublishDataQualityResultV2":              {Schema: smithy.NewOperationSchema(glueschemas.PublishDataQualityResultV2, glueschemas.PublishDataQualityResultV2Request, glueschemas.PublishDataQualityResultV2Response), Token: "ClientToken"},
 				"PutAsset":                                {Schema: smithy.NewOperationSchema(glueschemas.PutAsset, glueschemas.PutAssetRequest, glueschemas.PutAssetResponse), Token: "ClientToken"},
-				"PutAssetType":                            {Schema: smithy.NewOperationSchema(glueschemas.PutAssetType, glueschemas.PutAssetTypeRequest, glueschemas.PutAssetTypeResponse), Token: "ClientToken"},
 				"PutAttachment":                           {Schema: smithy.NewOperationSchema(glueschemas.PutAttachment, glueschemas.PutAttachmentRequest, glueschemas.PutAttachmentResponse), Token: "ClientToken"},
+				"PutCatalogDiscovery":                     {Schema: smithy.NewOperationSchema(glueschemas.PutCatalogDiscovery, glueschemas.PutCatalogDiscoveryInput, glueschemas.PutCatalogDiscoveryOutput)},
 				"PutDataCatalogEncryptionSettings":        {Schema: smithy.NewOperationSchema(glueschemas.PutDataCatalogEncryptionSettings, glueschemas.PutDataCatalogEncryptionSettingsRequest, glueschemas.PutDataCatalogEncryptionSettingsResponse)},
 				"PutDataCatalogExportConfiguration":       {Schema: smithy.NewOperationSchema(glueschemas.PutDataCatalogExportConfiguration, glueschemas.PutDataCatalogExportConfigurationInput, glueschemas.PutDataCatalogExportConfigurationOutput), Token: "ClientToken"},
 				"PutDataQualityProfileAnnotation":         {Schema: smithy.NewOperationSchema(glueschemas.PutDataQualityProfileAnnotation, glueschemas.PutDataQualityProfileAnnotationRequest, glueschemas.PutDataQualityProfileAnnotationResponse)},
@@ -2949,6 +2957,7 @@ func init() {
 				"StartExportLabelsTaskRun":                {Schema: smithy.NewOperationSchema(glueschemas.StartExportLabelsTaskRun, glueschemas.StartExportLabelsTaskRunRequest, glueschemas.StartExportLabelsTaskRunResponse)},
 				"StartImportLabelsTaskRun":                {Schema: smithy.NewOperationSchema(glueschemas.StartImportLabelsTaskRun, glueschemas.StartImportLabelsTaskRunRequest, glueschemas.StartImportLabelsTaskRunResponse)},
 				"StartJobRun":                             {Schema: smithy.NewOperationSchema(glueschemas.StartJobRun, glueschemas.StartJobRunRequest, glueschemas.StartJobRunResponse)},
+				"StartJobUpgradeAnalysis":                 {Schema: smithy.NewOperationSchema(glueschemas.StartJobUpgradeAnalysis, glueschemas.StartJobUpgradeAnalysisRequest, glueschemas.StartJobUpgradeAnalysisResponse)},
 				"StartMLEvaluationTaskRun":                {Schema: smithy.NewOperationSchema(glueschemas.StartMLEvaluationTaskRun, glueschemas.StartMLEvaluationTaskRunRequest, glueschemas.StartMLEvaluationTaskRunResponse)},
 				"StartMLLabelingSetGenerationTaskRun":     {Schema: smithy.NewOperationSchema(glueschemas.StartMLLabelingSetGenerationTaskRun, glueschemas.StartMLLabelingSetGenerationTaskRunRequest, glueschemas.StartMLLabelingSetGenerationTaskRunResponse)},
 				"StartMaterializedViewRefreshTaskRun":     {Schema: smithy.NewOperationSchema(glueschemas.StartMaterializedViewRefreshTaskRun, glueschemas.StartMaterializedViewRefreshTaskRunRequest, glueschemas.StartMaterializedViewRefreshTaskRunResponse)},
@@ -2958,6 +2967,7 @@ func init() {
 				"StopColumnStatisticsTaskRunSchedule":     {Schema: smithy.NewOperationSchema(glueschemas.StopColumnStatisticsTaskRunSchedule, glueschemas.StopColumnStatisticsTaskRunScheduleRequest, glueschemas.StopColumnStatisticsTaskRunScheduleResponse)},
 				"StopCrawler":                             {Schema: smithy.NewOperationSchema(glueschemas.StopCrawler, glueschemas.StopCrawlerRequest, glueschemas.StopCrawlerResponse)},
 				"StopCrawlerSchedule":                     {Schema: smithy.NewOperationSchema(glueschemas.StopCrawlerSchedule, glueschemas.StopCrawlerScheduleRequest, glueschemas.StopCrawlerScheduleResponse)},
+				"StopJobUpgradeAnalysis":                  {Schema: smithy.NewOperationSchema(glueschemas.StopJobUpgradeAnalysis, glueschemas.StopJobUpgradeAnalysisRequest, glueschemas.StopJobUpgradeAnalysisResponse)},
 				"StopMaterializedViewRefreshTaskRun":      {Schema: smithy.NewOperationSchema(glueschemas.StopMaterializedViewRefreshTaskRun, glueschemas.StopMaterializedViewRefreshTaskRunRequest, glueschemas.StopMaterializedViewRefreshTaskRunResponse)},
 				"StopSession":                             {Schema: smithy.NewOperationSchema(glueschemas.StopSession, glueschemas.StopSessionRequest, glueschemas.StopSessionResponse)},
 				"StopTrigger":                             {Schema: smithy.NewOperationSchema(glueschemas.StopTrigger, glueschemas.StopTriggerRequest, glueschemas.StopTriggerResponse)},
@@ -2975,6 +2985,7 @@ func init() {
 				"UpdateConnection":                        {Schema: smithy.NewOperationSchema(glueschemas.UpdateConnection, glueschemas.UpdateConnectionRequest, glueschemas.UpdateConnectionResponse)},
 				"UpdateCrawler":                           {Schema: smithy.NewOperationSchema(glueschemas.UpdateCrawler, glueschemas.UpdateCrawlerRequest, glueschemas.UpdateCrawlerResponse)},
 				"UpdateCrawlerSchedule":                   {Schema: smithy.NewOperationSchema(glueschemas.UpdateCrawlerSchedule, glueschemas.UpdateCrawlerScheduleRequest, glueschemas.UpdateCrawlerScheduleResponse)},
+				"UpdateDataQualityEvaluationConfig":       {Schema: smithy.NewOperationSchema(glueschemas.UpdateDataQualityEvaluationConfig, glueschemas.UpdateDataQualityEvaluationConfigRequest, glueschemas.UpdateDataQualityEvaluationConfigResponse)},
 				"UpdateDataQualityRuleset":                {Schema: smithy.NewOperationSchema(glueschemas.UpdateDataQualityRuleset, glueschemas.UpdateDataQualityRulesetRequest, glueschemas.UpdateDataQualityRulesetResponse)},
 				"UpdateDatabase":                          {Schema: smithy.NewOperationSchema(glueschemas.UpdateDatabase, glueschemas.UpdateDatabaseRequest, glueschemas.UpdateDatabaseResponse)},
 				"UpdateDevEndpoint":                       {Schema: smithy.NewOperationSchema(glueschemas.UpdateDevEndpoint, glueschemas.UpdateDevEndpointRequest, glueschemas.UpdateDevEndpointResponse)},
@@ -2990,6 +3001,7 @@ func init() {
 				"UpdateRegistry":                          {Schema: smithy.NewOperationSchema(glueschemas.UpdateRegistry, glueschemas.UpdateRegistryInput, glueschemas.UpdateRegistryResponse)},
 				"UpdateSchema":                            {Schema: smithy.NewOperationSchema(glueschemas.UpdateSchema, glueschemas.UpdateSchemaInput, glueschemas.UpdateSchemaResponse)},
 				"UpdateSourceControlFromJob":              {Schema: smithy.NewOperationSchema(glueschemas.UpdateSourceControlFromJob, glueschemas.UpdateSourceControlFromJobRequest, glueschemas.UpdateSourceControlFromJobResponse)},
+				"UpdateSystemTable":                       {Schema: smithy.NewOperationSchema(glueschemas.UpdateSystemTable, glueschemas.UpdateSystemTableRequest, glueschemas.UpdateSystemTableResponse)},
 				"UpdateTable":                             {Schema: smithy.NewOperationSchema(glueschemas.UpdateTable, glueschemas.UpdateTableRequest, glueschemas.UpdateTableResponse)},
 				"UpdateTableOptimizer":                    {Schema: smithy.NewOperationSchema(glueschemas.UpdateTableOptimizer, glueschemas.UpdateTableOptimizerRequest, glueschemas.UpdateTableOptimizerResponse)},
 				"UpdateTrigger":                           {Schema: smithy.NewOperationSchema(glueschemas.UpdateTrigger, glueschemas.UpdateTriggerRequest, glueschemas.UpdateTriggerResponse)},
@@ -4709,7 +4721,7 @@ func init() {
 		return modeledService("appconfig", "appconfig", "api/appconfig#1.55.1", restjson1Protocol)
 	})
 	register("athena", func() *Service {
-		return modeledService("athena", "athena", "api/athena#1.66.3", awsjson11Protocol)
+		return modeledService("athena", "athena", "api/athena#1.71.0", restjson1Protocol)
 	})
 	register("batch", func() *Service {
 		return modeledService("batch", "batch", "api/batch#1.80.1", restjson1Protocol)

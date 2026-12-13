@@ -326,12 +326,6 @@ var glueOpBindings = []struct {
 		},
 	},
 	{
-		name: "DeleteAssetType",
-		bind: func(h *Handler) service.JSONOpFunc {
-			return service.WrapOp(h.handleDeleteAssetType)
-		},
-	},
-	{
 		name: "DeleteAttachment",
 		bind: func(h *Handler) service.JSONOpFunc {
 			return service.WrapOp(h.handleDeleteAttachment)
@@ -1123,12 +1117,6 @@ var glueOpBindings = []struct {
 		name: "PutAsset",
 		bind: func(h *Handler) service.JSONOpFunc {
 			return service.WrapOp(h.handlePutAsset)
-		},
-	},
-	{
-		name: "PutAssetType",
-		bind: func(h *Handler) service.JSONOpFunc {
-			return service.WrapOp(h.handlePutAssetType)
 		},
 	},
 	{

@@ -39,7 +39,7 @@ var (
 	errNoOp       = errors.New("operation schema not found")
 )
 
-func services() []string { return []string{"bedrockagentcorecontrol"} }
+func services() []string { return []string{"athena", "bedrockagentcorecontrol"} }
 
 type multiFlag []string
 

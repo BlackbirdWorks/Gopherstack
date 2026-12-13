@@ -21,5 +21,19 @@ func TestSDKCompleteness(t *testing.T) {
 	sdkcheck.CheckCompleteness(t, &gluesdk.Client{}, h.GetSupportedOperations(), []string{
 		"GetSystemLogsForJobRun",
 		"GetSystemLogsForSession",
+		"CreateDataQualityEvaluationConfig",
+		"DeleteDataQualityEvaluationConfig",
+		"GetCatalogDiscovery",
+		"GetDataQualityEvaluationConfig",
+		"GetJobUpgradeAnalysis",
+		"GetLineageNode",
+		"GetSystemTable",
+		"ListDataQualityEvaluationConfigs",
+		"PostLineageEvent",
+		"PutCatalogDiscovery",
+		"StartJobUpgradeAnalysis",
+		"StopJobUpgradeAnalysis",
+		"UpdateDataQualityEvaluationConfig",
+		"UpdateSystemTable",
 	})
 }

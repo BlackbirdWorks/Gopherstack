@@ -30,9 +30,9 @@ type searchFilterValue struct {
 
 // searchAttributeFilter mirrors types.SearchAttributeFilter.
 type searchAttributeFilter struct {
-	Value     searchFilterValue `json:"Value"`
-	Attribute string            `json:"Attribute"`
-	Operator  string            `json:"Operator"`
+	Value      searchFilterValue `json:"Value"`
+	Attribute  string            `json:"Attribute"`
+	Comparator string            `json:"Comparator"`
 }
 
 // searchMapFilterValue mirrors types.SearchMapFilterValue's wire shape
@@ -42,7 +42,7 @@ type searchMapFilterValue struct {
 }
 
 // searchMapFilter mirrors types.SearchMapFilter. Unlike searchAttributeFilter
-// it carries no Operator -- the real shape only supports equality on a map
+// it carries no Comparator -- the real shape only supports equality on a map
 // key's value.
 type searchMapFilter struct {
 	Value     searchMapFilterValue `json:"Value"`
@@ -102,17 +102,17 @@ func matchesAnyFilter(a *Asset, clauses []searchFilterClause) bool {
 func matchesAttributeFilter(a *Asset, f *searchAttributeFilter) bool {
 	switch f.Attribute {
 	case "Name":
-		return compareStringOp(f.Operator, a.Name, f.Value)
+		return compareStringOp(f.Comparator, a.Name, f.Value)
 	case "Description":
-		return compareStringOp(f.Operator, a.Description, f.Value)
+		return compareStringOp(f.Comparator, a.Description, f.Value)
 	case "Id":
-		return compareStringOp(f.Operator, a.ID, f.Value)
+		return compareStringOp(f.Comparator, a.ID, f.Value)
 	case "AssetTypeId":
-		return compareStringOp(f.Operator, a.AssetTypeID, f.Value)
+		return compareStringOp(f.Comparator, a.AssetTypeID, f.Value)
 	case "CreatedAt":
-		return compareNumOp(f.Operator, a.CreatedAt, f.Value)
+		return compareNumOp(f.Comparator, a.CreatedAt, f.Value)
 	case "UpdatedAt":
-		return compareNumOp(f.Operator, a.UpdatedAt, f.Value)
+		return compareNumOp(f.Comparator, a.UpdatedAt, f.Value)
 	default:
 		return false
 	}
@@ -139,10 +139,10 @@ func matchesMapFilter(a *Asset, f *searchMapFilter) bool {
 	return entry.Content == want
 }
 
-// compareStringOp evaluates one of SearchFilterOperator's six operators
+// compareStringOp evaluates one of SearchFilterComparator's six operators
 // against a string attribute.
 func compareStringOp(op, actual string, val searchFilterValue) bool {
-	if op == "notExists" {
+	if op == "NOT_EXISTS" {
 		return actual == ""
 	}
 
@@ -152,25 +152,25 @@ func compareStringOp(op, actual string, val searchFilterValue) bool {
 	}
 
 	switch op {
-	case "equals":
+	case opEquals:
 		return actual == want
-	case "greaterThan":
+	case opGreaterThan:
 		return actual > want
-	case "greaterThanOrEquals":
+	case "GREATER_THAN_OR_EQUALS":
 		return actual >= want
-	case "lessThan":
+	case opLessThan:
 		return actual < want
-	case "lessThanOrEquals":
+	case "LESS_THAN_OR_EQUALS":
 		return actual <= want
 	default:
 		return false
 	}
 }
 
-// compareNumOp evaluates one of SearchFilterOperator's six operators against
+// compareNumOp evaluates one of SearchFilterComparator's six operators against
 // a numeric (epoch-seconds timestamp) attribute.
 func compareNumOp(op string, actual float64, val searchFilterValue) bool {
-	if op == "notExists" {
+	if op == "NOT_EXISTS" {
 		return actual == 0
 	}
 
@@ -180,15 +180,15 @@ func compareNumOp(op string, actual float64, val searchFilterValue) bool {
 	}
 
 	switch op {
-	case "equals":
+	case opEquals:
 		return actual == want
-	case "greaterThan":
+	case opGreaterThan:
 		return actual > want
-	case "greaterThanOrEquals":
+	case "GREATER_THAN_OR_EQUALS":
 		return actual >= want
-	case "lessThan":
+	case opLessThan:
 		return actual < want
-	case "lessThanOrEquals":
+	case "LESS_THAN_OR_EQUALS":
 		return actual <= want
 	default:
 		return false

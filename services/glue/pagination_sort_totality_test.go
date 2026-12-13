@@ -221,10 +221,7 @@ func TestSearchAssets_TotalSortAcrossTiedName(t *testing.T) {
 
 	_, err := b.PutFormType("Ft1", `{"type":"object"}`)
 	require.NoError(t, err)
-	_, err = b.PutAssetType("at1", map[string]glue.AssetTypeFormReference{
-		"Ft1": {FormTypeIdentifier: "Ft1"},
-	})
-	require.NoError(t, err)
+	seedAssetType(t, b, "at1", "Ft1")
 
 	const n = 6
 

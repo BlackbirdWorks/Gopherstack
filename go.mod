@@ -108,7 +108,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/appstream v1.77.0
 	github.com/aws/aws-sdk-go-v2/service/appsync v1.63.0
 	github.com/aws/aws-sdk-go-v2/service/arczonalshift v1.35.1
-	github.com/aws/aws-sdk-go-v2/service/athena v1.66.3
+	github.com/aws/aws-sdk-go-v2/service/athena v1.71.0
 	github.com/aws/aws-sdk-go-v2/service/autoscaling v1.83.1
 	github.com/aws/aws-sdk-go-v2/service/backup v1.73.1
 	github.com/aws/aws-sdk-go-v2/service/batch v1.80.1
@@ -176,7 +176,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/fsx v1.77.0
 	github.com/aws/aws-sdk-go-v2/service/glacier v1.42.0
 	github.com/aws/aws-sdk-go-v2/service/globalaccelerator v1.46.0
-	github.com/aws/aws-sdk-go-v2/service/glue v1.170.0
+	github.com/aws/aws-sdk-go-v2/service/glue v1.179.0
 	github.com/aws/aws-sdk-go-v2/service/grafana v1.46.0
 	github.com/aws/aws-sdk-go-v2/service/guardduty v1.103.0
 	github.com/aws/aws-sdk-go-v2/service/iam v1.71.0
@@ -214,7 +214,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/mwaa v1.51.0
 	github.com/aws/aws-sdk-go-v2/service/neptune v1.56.1
 	github.com/aws/aws-sdk-go-v2/service/neptunedata v1.28.0
-	github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.76.1
+	github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.83.0
 	github.com/aws/aws-sdk-go-v2/service/networkmanager v1.56.0
 	github.com/aws/aws-sdk-go-v2/service/networkmonitor v1.23.0
 	github.com/aws/aws-sdk-go-v2/service/oam v1.33.1

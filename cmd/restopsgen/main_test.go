@@ -18,6 +18,7 @@ const (
 	ks = smithy.ShapeTypeString
 	ke = smithy.ShapeTypeEnum
 	kt = smithy.ShapeTypeTimestamp
+	ki = smithy.ShapeTypeInteger
 )
 
 var iList = n("ListWidgets")
@@ -25,6 +26,7 @@ var iListReq = n("ListWidgetsRequest")
 var iListRes = n("ListWidgetsResponse")
 var iWidget = n("Widget")
 var iStr = p("String")
+var iInt = p("Integer")
 var iColor = n("Color")
 var iTime = p("Timestamp")
 var iWidgets = n("Widgets")
@@ -33,15 +35,17 @@ var tList = smithy.TraitSet{Indexed: []smithy.Trait{nil,
 	&smithytraits.HTTP{Method: "POST", URI: "/widgets/{parent}/list", Code: 200}}}
 var tLabel = smithy.TraitSet{Indexed: []smithy.Trait{nil, nil, &smithytraits.HTTPLabel{}}}
 var tQuery = smithy.TraitSet{Indexed: []smithy.Trait{nil, nil, nil, nil, &smithytraits.HTTPQuery{Name: "max-results"}}}
+var tLimit = smithy.TraitSet{Indexed: []smithy.Trait{nil, nil, nil, nil, &smithytraits.HTTPQuery{Name: "limit"}}}
 var tJSON = smithy.TraitSet{Indexed: []smithy.Trait{&smithytraits.JSONName{Name: "renamed"}}}
 var tDate = smithy.TraitSet{Indexed: []smithy.Trait{nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 	&smithytraits.TimestampFormat{Format: "date-time"}}}
 
 var sList = s(&iList, nil, &tList, kO, &eList)
-var mListReq = l(&sParent, &sMax, &sColor, &sRenamed)
+var mListReq = l(&sParent, &sMax, &sLimit, &sColor, &sRenamed)
 var sListReq = s(&iListReq, &mListReq, nil, kT, &eListReq)
 var sParent = f("parent", &iStr, nil, &tLabel, ks, &eParent)
 var sMax = f("maxResults", &iStr, nil, &tQuery, ks, &eMax)
+var sLimit = f("limit", &iInt, nil, &tLimit, ki, &eLimit)
 var sColor = f("color", &iColor, nil, nil, ke, &eColor)
 var sRenamed = f("original", &iStr, nil, &tJSON, ks, &eRenamed)
 var mListRes = l(&sWidgets, &sUpdated)
@@ -91,7 +95,8 @@ func TestGenerate(t *testing.T) {
 
 	want := `{"ops":{"ListWidgets":{"en":{"color":["RED","BLUE"]},"b":["color","renamed"],"m":"POST",` +
 		`"o":[{"k":"updatedAt"},{"e":["createdAt","name"],"k":"widgets","l":true,"t":{"createdAt":"datetime"}}],` +
-		`"ot":{"updatedAt":"epoch"},"p":"/widgets/{parent}/list","q":["max-results"],"r":["parent","renamed"]}}}`
+		`"ot":{"updatedAt":"epoch"},"p":"/widgets/{parent}/list","q":["limit","max-results"],` +
+		`"qt":{"limit":"int"},"r":["parent","renamed"]}}}`
 
 	assert.JSONEq(t, want, string(got))
 }

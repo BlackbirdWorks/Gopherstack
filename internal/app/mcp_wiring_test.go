@@ -3,10 +3,12 @@ package app
 import (
 	"context"
 	"encoding/json/v2"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -491,7 +493,7 @@ func TestMCPInitHooksRun(t *testing.T) {
 
 				if tt.name != "whole_stage" {
 					first, _ := results[0].(map[string]any)
-					assert.InDelta(t, tt.wantExit, first["exit_code"], 0)
+					assert.Equal(t, strconv.Itoa(int(tt.wantExit)), fmt.Sprint(first["exit_code"]))
 				}
 			})
 		}

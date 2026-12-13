@@ -159,8 +159,8 @@ type associateGlossaryTermsInput struct {
 }
 
 type glossaryTermAssociationOutput struct {
-	AssetIdentifier string   `json:"AssetIdentifier"`
-	GlossaryTerms   []string `json:"GlossaryTerms"`
+	AssetID       string   `json:"AssetId"`
+	GlossaryTerms []string `json:"GlossaryTerms"`
 }
 
 func (h *Handler) handleAssociateGlossaryTerms(
@@ -179,7 +179,7 @@ func (h *Handler) handleAssociateGlossaryTerms(
 		return nil, err
 	}
 
-	return &glossaryTermAssociationOutput{AssetIdentifier: in.AssetIdentifier, GlossaryTerms: terms}, nil
+	return &glossaryTermAssociationOutput{AssetID: in.AssetIdentifier, GlossaryTerms: terms}, nil
 }
 
 type disassociateGlossaryTermsInput struct {
@@ -203,5 +203,5 @@ func (h *Handler) handleDisassociateGlossaryTerms(
 		return nil, err
 	}
 
-	return &glossaryTermAssociationOutput{AssetIdentifier: in.AssetIdentifier, GlossaryTerms: terms}, nil
+	return &glossaryTermAssociationOutput{AssetID: in.AssetIdentifier, GlossaryTerms: terms}, nil
 }

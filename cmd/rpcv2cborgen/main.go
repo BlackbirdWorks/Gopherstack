@@ -52,6 +52,7 @@ func specs() []spec {
 		{name: "directconnect", serviceName: "OvertureService"},
 		{name: "directoryservice", serviceName: "DirectoryService_20150416"},
 		{name: "memorydb", serviceName: "AmazonMemoryDB"},
+		{name: "networkfirewall", serviceName: "NetworkFirewall_20201112"},
 		{name: "resourcegroupstaggingapi", serviceName: "ResourceGroupsTaggingAPI_20170126"},
 		{name: "servicecatalog", serviceName: "AWS242ServiceCatalogService"},
 		{name: "servicediscovery", serviceName: "Route53AutoNaming_v20170314"},

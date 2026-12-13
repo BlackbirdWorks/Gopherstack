@@ -224,9 +224,9 @@ func (h *Handler) ChaosRegions() []string { return []string{config.DefaultRegion
 // RouteMatcher returns a function that matches incoming requests for Athena.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
-		target := c.Request().Header.Get("X-Amz-Target")
+		r := c.Request()
 
-		return strings.HasPrefix(target, "AmazonAthena")
+		return hasAthenaTarget(r) || isRESTCall(r)
 	}
 }
 
@@ -237,6 +237,12 @@ func (h *Handler) MatchPriority() int {
 
 // ExtractOperation extracts the specific Athena operation from the request.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if !hasAthenaTarget(c.Request()) {
+		if op, _ := restOperation(c.Request()); op != "" {
+			return op
+		}
+	}
+
 	target := c.Request().Header.Get("X-Amz-Target")
 	parts := strings.Split(target, ".")
 
@@ -261,6 +267,12 @@ type resourceNameEnvelope struct {
 // caches and rewinds the body, so this does not conflict with the dispatcher's
 // own read, and the typed decode avoids allocating a map for every field.
 func (h *Handler) ExtractResource(c *echo.Context) string {
+	if !hasAthenaTarget(c.Request()) {
+		if res := restResource(c.Request()); res != "" {
+			return res
+		}
+	}
+
 	body, err := httputils.ReadBody(c.Request())
 	if err != nil || len(body) == 0 {
 		return ""
@@ -279,6 +291,12 @@ func (h *Handler) Handler() echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		if p := h.peers.Get(awsmeta.Region(c.Request().Context())); p != nil {
 			return p.Handler()(c)
+		}
+
+		if !hasAthenaTarget(c.Request()) {
+			if op, _ := restOperation(c.Request()); op != "" {
+				return h.serveREST(c)
+			}
 		}
 
 		return service.HandleTarget(
@@ -350,32 +368,7 @@ func (h *Handler) handleError(
 	log := logger.Load(ctx)
 	c.Response().Header().Set("Content-Type", "application/x-amz-json-1.1")
 
-	// AWS Athena returns HTTP 400 for every modeled client-side exception
-	// (InvalidRequestException, MetadataException, ResourceNotFoundException,
-	// SessionAlreadyExistsException, TooManyRequestsException); only the __type
-	// distinguishes them. The order of these cases matters: the more specific
-	// sentinels are checked before the InvalidRequestException-backed ones.
-	statusCode := http.StatusBadRequest
-
-	var errorType string
-
-	switch {
-	case errors.Is(reqErr, ErrResourceNotFound):
-		errorType = errTypeResourceNotFoundExc
-	case errors.Is(reqErr, ErrMetadata):
-		errorType = errTypeMetadataExc
-	case errors.Is(reqErr, ErrSessionExists):
-		errorType = errTypeSessionExistsExc
-	case errors.Is(reqErr, ErrNotFound),
-		errors.Is(reqErr, ErrAlreadyExists),
-		errors.Is(reqErr, ErrProtected),
-		errors.Is(reqErr, ErrValidation),
-		errors.Is(reqErr, ErrUnknownOperation):
-		errorType = errTypeInvalidRequestExc
-	default:
-		errorType = errTypeInternalServer
-		statusCode = http.StatusInternalServerError
-	}
+	statusCode, errorType := classifyError(reqErr)
 
 	if statusCode == http.StatusInternalServerError {
 		log.ErrorContext(ctx, "Athena internal error", "error", reqErr, "action", action)
@@ -391,6 +384,28 @@ func (h *Handler) handleError(
 	payload, _ := json.Marshal(errResp, jsonx.V1())
 
 	return c.JSONBlob(statusCode, payload)
+}
+
+// classifyError maps err to its HTTP status and Athena exception code. AWS Athena returns 400 for every
+// modeled client-side exception; only the code distinguishes them, and the more specific sentinels are
+// checked before the InvalidRequestException-backed ones.
+func classifyError(err error) (int, string) {
+	switch {
+	case errors.Is(err, ErrResourceNotFound):
+		return http.StatusBadRequest, errTypeResourceNotFoundExc
+	case errors.Is(err, ErrMetadata):
+		return http.StatusBadRequest, errTypeMetadataExc
+	case errors.Is(err, ErrSessionExists):
+		return http.StatusBadRequest, errTypeSessionExistsExc
+	case errors.Is(err, ErrNotFound),
+		errors.Is(err, ErrAlreadyExists),
+		errors.Is(err, ErrProtected),
+		errors.Is(err, ErrValidation),
+		errors.Is(err, ErrUnknownOperation):
+		return http.StatusBadRequest, errTypeInvalidRequestExc
+	default:
+		return http.StatusInternalServerError, errTypeInternalServer
+	}
 }
 
 // tagsFromSlice converts a slice of Tag to a map[string]string.

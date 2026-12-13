@@ -1332,13 +1332,20 @@ type ConnectionPasswordEncryption struct {
 	ReturnConnectionPasswordEncrypted bool   `json:"ReturnConnectionPasswordEncrypted"`
 }
 
-// DataCatalogExportConfiguration holds the Glue Data Catalog's S3 Tables
-// export configuration. Unlike DataCatalogEncryptionSettings, this API's
-// shapes carry no CatalogId -- a single backend-global setting; see catalogs.go.
+// ExportToggle is one export category's setting (ENABLED or DISABLED).
+type ExportToggle struct {
+	S3TablesExport string `json:"S3TablesExport,omitempty"`
+}
+
+// DataCatalogExportConfiguration is the Glue Data Catalog's S3 Tables export
+// configuration, a single backend-global record (the API carries no CatalogId).
+// ExportSetting and Status are legacy persisted fields folded into Assets on restore.
 type DataCatalogExportConfiguration struct {
+	Assets                  *ExportToggle                  `json:"Assets,omitempty"`
+	DataQuality             *ExportToggle                  `json:"DataQuality,omitempty"`
+	Lineage                 *ExportToggle                  `json:"Lineage,omitempty"`
 	EncryptionConfiguration *ExportEncryptionConfiguration `json:"EncryptionConfiguration,omitempty"`
 	ExportSetting           string                         `json:"ExportSetting,omitempty"`
-	S3TableBucketArn        string                         `json:"S3TableBucketArn,omitempty"`
 	Status                  string                         `json:"Status,omitempty"`
 	CreatedAt               float64                        `json:"CreatedAt,omitempty"`
 	UpdatedAt               float64                        `json:"UpdatedAt,omitempty"`

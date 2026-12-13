@@ -146,67 +146,101 @@ func (b *InMemoryBackend) GetDataCatalogEncryptionSettings(
 	return &DataCatalogEncryptionSettings{}, nil
 }
 
-// PutDataCatalogExportConfiguration creates or updates the Glue Data
-// Catalog's S3 Tables export configuration. PutDataCatalogExportConfigurationInput
-// has no CatalogId field, so this is a single backend-global setting (like
-// GetGlueIdentityCenterConfiguration's singleton pattern).
-//
-// Real AWS's Status reflects an async export pipeline standing up/down; this
-// backend has none, so Status transitions synchronously to the requested
-// ExportSetting rather than fabricating transient/FAILED states.
-// S3TableBucketArn has no input field anywhere in this API, so it's never
-// populated -- see PARITY.md gaps.
+// PutDataCatalogExportConfiguration merges the given export categories into the
+// catalog-wide S3 Tables export configuration; a category left nil keeps its
+// setting. The export pipeline is synchronous, so a state equals its setting.
 func (b *InMemoryBackend) PutDataCatalogExportConfiguration(
-	settings DataCatalogExportConfiguration,
+	in DataCatalogExportConfiguration,
 ) (*DataCatalogExportConfiguration, error) {
+	for _, t := range []*ExportToggle{in.Assets, in.DataQuality, in.Lineage} {
+		if t != nil && t.S3TablesExport != exportSettingEnabled && t.S3TablesExport != exportSettingDisabled {
+			return nil, fmt.Errorf("%w: S3TablesExport must be ENABLED or DISABLED", ErrValidation)
+		}
+	}
+
 	b.mu.Lock("PutDataCatalogExportConfiguration")
 	defer b.mu.Unlock()
 
-	if settings.ExportSetting != exportSettingEnabled && settings.ExportSetting != exportSettingDisabled {
-		return nil, fmt.Errorf("%w: ExportSetting must be ENABLED or DISABLED", ErrValidation)
-	}
-
 	now := float64(time.Now().Unix())
-	createdAt := now
-	if b.dataCatalogExportConfig != nil {
-		createdAt = b.dataCatalogExportConfig.CreatedAt
+	cur := b.dataCatalogExportConfig
+
+	next := &DataCatalogExportConfiguration{CreatedAt: now, UpdatedAt: now}
+	if cur != nil {
+		*next = *cur
+		next.UpdatedAt = now
 	}
 
-	b.dataCatalogExportConfig = &DataCatalogExportConfiguration{
-		ExportSetting:           settings.ExportSetting,
-		EncryptionConfiguration: settings.EncryptionConfiguration,
-		Status:                  settings.ExportSetting,
-		CreatedAt:               createdAt,
-		UpdatedAt:               now,
+	next.Assets = mergeToggle(next.Assets, in.Assets)
+	next.DataQuality = mergeToggle(next.DataQuality, in.DataQuality)
+	next.Lineage = mergeToggle(next.Lineage, in.Lineage)
+
+	if in.EncryptionConfiguration != nil {
+		enc := *in.EncryptionConfiguration
+		next.EncryptionConfiguration = &enc
 	}
 
-	// Output only carries ExportSetting and EncryptionConfiguration.
-	return &DataCatalogExportConfiguration{
-		ExportSetting:           settings.ExportSetting,
-		EncryptionConfiguration: settings.EncryptionConfiguration,
-	}, nil
+	b.dataCatalogExportConfig = next
+
+	return cloneExportConfig(next), nil
+}
+
+func mergeToggle(cur, in *ExportToggle) *ExportToggle {
+	if in != nil {
+		cp := *in
+
+		return &cp
+	}
+
+	if cur != nil {
+		cp := *cur
+
+		return &cp
+	}
+
+	return &ExportToggle{S3TablesExport: exportSettingDisabled}
+}
+
+func cloneExportConfig(c *DataCatalogExportConfiguration) *DataCatalogExportConfiguration {
+	cp := *c
+	cp.Assets = mergeToggle(c.Assets, nil)
+	cp.DataQuality = mergeToggle(c.DataQuality, nil)
+	cp.Lineage = mergeToggle(c.Lineage, nil)
+
+	if c.EncryptionConfiguration != nil {
+		enc := *c.EncryptionConfiguration
+		cp.EncryptionConfiguration = &enc
+	}
+
+	return &cp
 }
 
 // GetDataCatalogExportConfiguration returns the current export
-// configuration, or the DISABLED default if never set.
+// configuration, or every category DISABLED if never set.
 func (b *InMemoryBackend) GetDataCatalogExportConfiguration() (*DataCatalogExportConfiguration, error) {
 	b.mu.RLock("GetDataCatalogExportConfiguration")
 	defer b.mu.RUnlock()
 
 	if b.dataCatalogExportConfig == nil {
-		return &DataCatalogExportConfiguration{
-			ExportSetting: exportSettingDisabled,
-			Status:        exportSettingDisabled,
-		}, nil
+		return cloneExportConfig(&DataCatalogExportConfiguration{}), nil
 	}
 
-	cp := *b.dataCatalogExportConfig
-	if cp.EncryptionConfiguration != nil {
-		encCp := *cp.EncryptionConfiguration
-		cp.EncryptionConfiguration = &encCp
+	return cloneExportConfig(b.dataCatalogExportConfig), nil
+}
+
+// migrateLegacyExportConfig folds the pre-categories ExportSetting into Assets.
+func migrateLegacyExportConfig(c *DataCatalogExportConfiguration) *DataCatalogExportConfiguration {
+	if c == nil {
+		return nil
 	}
 
-	return &cp, nil
+	if c.Assets == nil && c.ExportSetting != "" {
+		c.Assets = &ExportToggle{S3TablesExport: c.ExportSetting}
+	}
+
+	c.ExportSetting = ""
+	c.Status = ""
+
+	return c
 }
 
 // ImportCatalogToGlue marks the given catalog (or the account-level catalog

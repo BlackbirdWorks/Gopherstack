@@ -134,3 +134,29 @@ func TestRPCv2CBORBridgeUnreadableBodyReachesService(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, cbor.String("InternalErrorException"), m["__type"])
 }
+
+//nolint:paralleltest // testing.AllocsPerRun panics under t.Parallel
+func TestRPCv2CBORBridgeMatchesDoesNotAllocate(t *testing.T) {
+	bridge := service.RPCv2CBORBridge{Name: "NetworkFirewall_20201112"}
+
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		want   bool
+	}{
+		{"match", http.MethodPost, "/service/NetworkFirewall_20201112/operation/Echo", true},
+		{"other service", http.MethodPost, "/service/Other/operation/Echo", false},
+		{"prefix of name", http.MethodPost, "/service/NetworkFirewall_202011120/operation/Echo", false},
+		{"wrong method", http.MethodGet, "/service/NetworkFirewall_20201112/operation/Echo", false},
+		{"s3 key", http.MethodGet, "/e2e-bucket/key-1", false},
+		{"bucket", http.MethodPut, "/e2e-bucket", false},
+	}
+
+	for _, tt := range tests {
+		req := httptest.NewRequest(tt.method, "http://localhost"+tt.path, nil)
+
+		require.Equal(t, tt.want, bridge.Matches(req), tt.name)
+		assert.Zero(t, testing.AllocsPerRun(20, func() { bridge.Matches(req) }), tt.name)
+	}
+}

@@ -2,6 +2,7 @@ package glue_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json/v2"
 	"log/slog"
 	"net/http"
@@ -918,24 +919,17 @@ func mustPutFormType(t *testing.T, h *glue.Handler, name, schema string) {
 
 func mustPutAssetType(t *testing.T, h *glue.Handler, name, formTypeName string) {
 	t.Helper()
-
-	rec := doGlueRequest(t, h, "PutAssetType", map[string]any{
-		"Name": name,
-		"Forms": map[string]any{
-			"main": map[string]any{"FormTypeIdentifier": formTypeName},
-		},
-	})
-	require.Equal(t, http.StatusOK, rec.Code)
+	seedAssetType(t, h, name, formTypeName)
 }
 
 func mustPutAsset(t *testing.T, h *glue.Handler, id, name, assetTypeName string) {
 	t.Helper()
 
 	rec := doGlueRequest(t, h, "PutAsset", map[string]any{
-		"Identifier":  id,
-		"Name":        name,
-		"AssetTypeId": assetTypeName,
-		"Forms":       map[string]any{},
+		"Identifier":          id,
+		"Name":                name,
+		"AssetTypeIdentifier": assetTypeName,
+		"Forms":               map[string]any{},
 	})
 	require.Equal(t, http.StatusOK, rec.Code)
 }
@@ -1283,38 +1277,6 @@ func TestGlue_AssetCatalog_CRUD_TableDriven(t *testing.T) {
 			},
 		},
 		{
-			name:     "put_asset_type_unknown_form_type",
-			op:       "PutAssetType",
-			wantCode: http.StatusBadRequest,
-			buildBody: func(t *testing.T, _ *glue.Handler) map[string]any {
-				t.Helper()
-
-				return map[string]any{
-					"Name":  "Table",
-					"Forms": map[string]any{"main": map[string]any{"FormTypeIdentifier": "NoSuchForm"}},
-				}
-			},
-		},
-		{
-			name:     "put_asset_type_ok",
-			op:       "PutAssetType",
-			wantCode: http.StatusOK,
-			buildBody: func(t *testing.T, h *glue.Handler) map[string]any {
-				t.Helper()
-
-				mustPutFormType(t, h, "TableSchema", `{"type":"object"}`)
-
-				return map[string]any{
-					"Name":  "Table",
-					"Forms": map[string]any{"main": map[string]any{"FormTypeIdentifier": "TableSchema"}},
-				}
-			},
-			check: func(t *testing.T, body string) {
-				t.Helper()
-				assert.Contains(t, body, "TableSchema")
-			},
-		},
-		{
 			name:     "get_asset_type_not_found",
 			op:       "GetAssetType",
 			wantCode: http.StatusBadRequest,
@@ -1359,20 +1321,6 @@ func TestGlue_AssetCatalog_CRUD_TableDriven(t *testing.T) {
 			},
 		},
 		{
-			name:     "delete_asset_type_no_conflict_guard",
-			op:       "DeleteAssetType",
-			wantCode: http.StatusOK,
-			buildBody: func(t *testing.T, h *glue.Handler) map[string]any {
-				t.Helper()
-
-				mustPutFormType(t, h, "TableSchema", `{"type":"object"}`)
-				mustPutAssetType(t, h, "Table", "TableSchema")
-				mustPutAsset(t, h, "asset-orphan", "orders", "Table")
-
-				return map[string]any{"Identifier": "Table"}
-			},
-		},
-		{
 			name:     "put_asset_unknown_asset_type",
 			op:       "PutAsset",
 			wantCode: http.StatusBadRequest,
@@ -1380,7 +1328,8 @@ func TestGlue_AssetCatalog_CRUD_TableDriven(t *testing.T) {
 				t.Helper()
 
 				return map[string]any{
-					"Identifier": "asset-x", "Name": "orders", "AssetTypeId": "NoSuchType", "Forms": map[string]any{},
+					"Identifier": "asset-x", "Name": "orders", "AssetTypeIdentifier": "NoSuchType",
+					"Forms": map[string]any{},
 				}
 			},
 		},
@@ -1455,10 +1404,10 @@ func TestGlue_AssetAttachmentsAndSearch_TableDriven(t *testing.T) {
 				mustPutAsset(t, h, "asset-att-1", "orders", "Table")
 
 				return map[string]any{
-					"AssetIdentifier": "asset-att-1",
-					"AttachmentName":  "owner-notes",
-					"FormTypeId":      "Notes",
-					"Content":         `{"owner":"data-eng"}`,
+					"AssetIdentifier":    "asset-att-1",
+					"AttachmentName":     "owner-notes",
+					"FormTypeIdentifier": "Notes",
+					"Content":            `{"owner":"data-eng"}`,
 				}
 			},
 			check: func(t *testing.T, body string) {
@@ -1479,7 +1428,7 @@ func TestGlue_AssetAttachmentsAndSearch_TableDriven(t *testing.T) {
 				mustPutAsset(t, h, "asset-att-2", "orders", "Table")
 
 				return map[string]any{
-					"AssetIdentifier": "asset-att-2", "AttachmentName": "col-notes", "FormTypeId": "Notes",
+					"AssetIdentifier": "asset-att-2", "AttachmentName": "col-notes", "FormTypeIdentifier": "Notes",
 					"Content": "{}", "IterableFormName": "columns",
 				}
 			},
@@ -1497,7 +1446,7 @@ func TestGlue_AssetAttachmentsAndSearch_TableDriven(t *testing.T) {
 				mustPutAsset(t, h, "asset-att-3", "orders", "Table")
 
 				putRec := doGlueRequest(t, h, "PutAttachment", map[string]any{
-					"AssetIdentifier": "asset-att-3", "AttachmentName": "col-notes", "FormTypeId": "Notes",
+					"AssetIdentifier": "asset-att-3", "AttachmentName": "col-notes", "FormTypeIdentifier": "Notes",
 					"Content": `{"pii":true}`, "IterableFormName": "columns", "ItemIdentifier": "customer_email",
 				})
 				require.Equal(t, http.StatusOK, putRec.Code)
@@ -1527,7 +1476,7 @@ func TestGlue_AssetAttachmentsAndSearch_TableDriven(t *testing.T) {
 				mustPutAsset(t, h, "asset-att-4", "orders", "Table")
 
 				putRec := doGlueRequest(t, h, "PutAttachment", map[string]any{
-					"AssetIdentifier": "asset-att-4", "AttachmentName": "col-notes", "FormTypeId": "Notes",
+					"AssetIdentifier": "asset-att-4", "AttachmentName": "col-notes", "FormTypeIdentifier": "Notes",
 					"Content": "{}", "IterableFormName": "columns", "ItemIdentifier": "order_id",
 				})
 				require.Equal(t, http.StatusOK, putRec.Code)
@@ -1552,7 +1501,7 @@ func TestGlue_AssetAttachmentsAndSearch_TableDriven(t *testing.T) {
 				mustPutAsset(t, h, "asset-att-5", "orders", "Table")
 
 				putRec := doGlueRequest(t, h, "PutAttachment", map[string]any{
-					"AssetIdentifier": "asset-att-5", "AttachmentName": "owner-notes", "FormTypeId": "Notes",
+					"AssetIdentifier": "asset-att-5", "AttachmentName": "owner-notes", "FormTypeIdentifier": "Notes",
 					"Content": "{}",
 				})
 				require.Equal(t, http.StatusOK, putRec.Code)
@@ -1614,9 +1563,9 @@ func TestGlue_AssetAttachmentsAndSearch_TableDriven(t *testing.T) {
 				return map[string]any{
 					"FilterClause": map[string]any{
 						"AttributeFilter": map[string]any{
-							"Attribute": "Name",
-							"Operator":  "equals",
-							"Value":     map[string]any{"StringValue": "customers_table"},
+							"Attribute":  "Name",
+							"Comparator": "EQUALS",
+							"Value":      map[string]any{"StringValue": "customers_table"},
 						},
 					},
 				}
@@ -1730,4 +1679,32 @@ func TestGlue_Dashboard_TableDriven(t *testing.T) {
 			},
 		},
 	})
+}
+
+type snapshotStore interface {
+	Snapshot(ctx context.Context) []byte
+	Restore(ctx context.Context, data []byte) error
+}
+
+// seedAssetType plants an asset type by restoring a snapshot, the only way to
+// get one now that PutAssetType is gone from the API.
+func seedAssetType(t *testing.T, s snapshotStore, name, formTypeName string) {
+	t.Helper()
+
+	var snap map[string]any
+
+	require.NoError(t, json.Unmarshal(s.Snapshot(t.Context()), &snap, jsonx.V1()))
+
+	tables, _ := snap["tables"].(map[string]any)
+	require.NotNil(t, tables)
+
+	existing, _ := tables["assetTypes"].([]any)
+	tables["assetTypes"] = append(existing, map[string]any{
+		"Id": name, "Name": name,
+		"Forms": map[string]any{"main": map[string]any{"FormTypeIdentifier": formTypeName}},
+	})
+
+	data, err := json.Marshal(snap, jsonx.V1())
+	require.NoError(t, err)
+	require.NoError(t, s.Restore(t.Context(), data))
 }

@@ -1914,9 +1914,9 @@ POST	localhost:4566	/code-interpreters	bedrock-agentcore				User-Agent:aws-sdk-g
 POST	localhost:4566	/configuration-bundles	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
 POST	localhost:4566	/configuration-bundles/xbundle/versions	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
 POST	localhost:4566	/identities/ListConsentPortals	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
-GET	localhost:4566	/datasets/xdatase/examples	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
-GET	localhost:4566	/datasets	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
-GET	localhost:4566	/datasets/xdatase/versions	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
+POST	localhost:4566	/datasets/xdatase/examples/list	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
+POST	localhost:4566	/datasets/list	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
+POST	localhost:4566	/datasets/xdatase/versions/list	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
 POST	localhost:4566	/evaluators	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
 GET	localhost:4566	/gateways/xgatewa/rate-limits	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
 GET	localhost:4566	/gateways/xgatewa/rules	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
@@ -21945,3 +21945,23 @@ PUT	localhost:4566	/2025-03-07/resource-policy/xresour	lambda				User-Agent:aws-
 POST	localhost:4566	/2025-03-07/tags/xresour	lambda				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lambdaweb#1.0.0	LambdaWeb	LambdaWeb
 DELETE	localhost:4566	/2025-03-07/tags/xresour	lambda				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lambdaweb#1.0.0	LambdaWeb	LambdaWeb
 PATCH	localhost:4566	/2025-03-07/web-functions/xfuncti/endpoints/xendpoi	lambda				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lambdaweb#1.0.0	LambdaWeb	LambdaWeb
+GET	localhost:4566	/workgroups/wg1	athena				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/workgroups/wg1					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+POST	localhost:4566	/workgroups	athena				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+POST	localhost:4566	/workgroups					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/workgroups	athena				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/workgroups					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+DELETE	localhost:4566	/workgroups/wg1	athena				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+DELETE	localhost:4566	/workgroups/wg1					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/tags/arn%3Aaws%3Aathena%3Aus-east-1%3A000000000000%3Aworkgroup%2Fwg1	athena				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/tags/arn%3Aaws%3Aathena%3Aus-east-1%3A000000000000%3Aworkgroup%2Fwg1					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+DELETE	localhost:4566	/tags/arn%3Aaws%3Aathena%3Aus-east-1%3A000000000000%3Aworkgroup%2Fwg1?TagKeys=k	athena				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+DELETE	localhost:4566	/tags/arn%3Aaws%3Aathena%3Aus-east-1%3A000000000000%3Aworkgroup%2Fwg1?TagKeys=k					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/sessions/s1	athena				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/sessions/s1					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/query-executions/q1/results?MaxResults=5	athena				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/query-executions/q1/results?MaxResults=5					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+POST	localhost:4566	/batch-get-query-executions	athena				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+POST	localhost:4566	/batch-get-query-executions					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/data-catalogs/c1/databases/d1/tables	athena				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena
+GET	localhost:4566	/data-catalogs/c1/databases/d1/tables					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/athena#1.71.0	Athena	Athena

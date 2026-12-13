@@ -51,7 +51,7 @@ func (b *InMemoryBackend) recordCrawlCompletionLocked(crawler, state string) {
 }
 
 func (ev runCompletion) matches(c TriggerCondition) bool {
-	if c.LogicalOperator != "" && c.LogicalOperator != "EQUALS" {
+	if c.LogicalOperator != "" && c.LogicalOperator != opEquals {
 		return false
 	}
 
@@ -165,7 +165,7 @@ func (b *InMemoryBackend) predicateSatisfiedLocked(p *TriggerPredicate, ev runCo
 	var preds []Predecessor
 
 	for _, c := range p.Conditions {
-		if c.LogicalOperator != "" && c.LogicalOperator != "EQUALS" {
+		if c.LogicalOperator != "" && c.LogicalOperator != opEquals {
 			return nil, false
 		}
 

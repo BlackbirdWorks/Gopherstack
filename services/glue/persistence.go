@@ -239,7 +239,7 @@ func (b *InMemoryBackend) restoreFromSnapshot(snap backendSnapshot) {
 	b.crawlHistory = snap.CrawlHistory
 	b.schemaVersionMetadata = snap.SchemaVersionMetadata
 	b.glueIdentityCenterConfig = snap.GlueIdentityCenterConfig
-	b.dataCatalogExportConfig = snap.DataCatalogExportConfig
+	b.dataCatalogExportConfig = migrateLegacyExportConfig(snap.DataCatalogExportConfig)
 	b.iterableFormItems = snap.IterableFormItems
 }
 
