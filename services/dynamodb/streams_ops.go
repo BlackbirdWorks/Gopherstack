@@ -533,12 +533,13 @@ func (db *InMemoryDB) GetRecords(
 
 	trimSeq, tail, head := streamRecordsSnapshotRLocked(table)
 
-	// If the requested start is before the trim horizon, the data has been evicted.
-	if trimSeq > 0 && startSeq < trimSeq {
-		return nil, NewTrimmedDataAccessException(
-			fmt.Sprintf("Sequence number %s has been trimmed; earliest available is %s",
-				seqNumString(startSeq), seqNumString(trimSeq)),
-		)
+	drained, err := checkIteratorPosition(startSeq, endSeq, trimSeq)
+	if err != nil {
+		return nil, err
+	}
+
+	if drained {
+		return &dynamodbstreams.GetRecordsOutput{Records: []streamstypes.Record{}}, nil
 	}
 
 	region := getRegionFromContext(ctx, db)
@@ -568,6 +569,23 @@ func (db *InMemoryDB) GetRecords(
 		Records:           records,
 		NextShardIterator: aws.String(nextToken),
 	}, nil
+}
+
+// checkIteratorPosition reports drained for a closed shard whose range is exhausted or fully trimmed (empty list,
+// nil iterator), and a TrimmedDataAccessException when the position was evicted from the buffer.
+func checkIteratorPosition(startSeq, endSeq, trimSeq int64) (bool, error) {
+	if endSeq > 0 && startSeq > endSeq {
+		return true, nil
+	}
+
+	if trimSeq > 0 && startSeq < trimSeq {
+		return false, NewTrimmedDataAccessException(
+			fmt.Sprintf("Sequence number %s has been trimmed; earliest available is %s",
+				seqNumString(startSeq), seqNumString(trimSeq)),
+		)
+	}
+
+	return false, nil
 }
 
 // streamRecordsSnapshotRLocked returns the trim sequence number and
