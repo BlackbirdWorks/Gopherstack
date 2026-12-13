@@ -136,12 +136,13 @@ func jsError(err error) error {
 	return &resolverError{Message: msg, Type: jsErrTypeRuntime, CodeErrors: codeErrorsOf(err)}
 }
 
-var reSyntaxPos = regexp.MustCompile(`Line (\d+):(\d+) (.+?)(?: \(and \d+ more errors\))?$`)
+var reSyntaxPos = regexp.MustCompile(`^SyntaxError: (.+) at (?:\S*:)?(\d+):(\d+)$`)
 
 const codeErrSpanUnknown = -1
 
 // codeErrorsOf locates a goja failure: a syntax error carries line:column in
-// its message; a runtime exception, its innermost stack frame.
+// its message (goja drops the typed CompilerSyntaxError when wrapping it
+// in an Exception); a runtime exception, its innermost stack frame.
 func codeErrorsOf(err error) []codeError {
 	exc, ok := errors.AsType[*goja.Exception](err)
 	if !ok {
@@ -149,11 +150,11 @@ func codeErrorsOf(err error) []codeError {
 	}
 
 	if m := reSyntaxPos.FindStringSubmatch(exc.Value().String()); m != nil {
-		line, _ := strconv.Atoi(m[1])
-		col, _ := strconv.Atoi(m[2])
+		line, _ := strconv.Atoi(m[2])
+		col, _ := strconv.Atoi(m[3])
 
 		return []codeError{{
-			ErrorType: "PARSER_ERROR", Value: "Parsing error: " + m[3],
+			ErrorType: "PARSER_ERROR", Value: "Parsing error: " + m[1],
 			Line: line, Column: col, Span: codeErrSpanUnknown,
 		}}
 	}
