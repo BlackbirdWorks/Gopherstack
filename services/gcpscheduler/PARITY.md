@@ -1,6 +1,6 @@
 ---
 service: gcpscheduler
-sdk_module: cloud.google.com/go/scheduler@v1.17.0
+sdk_module: cloud.google.com/go/scheduler@v1.18.1
 last_audit_commit: e410c4cd9
 last_audit_date: 2026-10-18
 overall: B

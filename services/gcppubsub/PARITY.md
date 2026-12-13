@@ -1,6 +1,6 @@
 ---
 service: gcppubsub
-sdk_module: cloud.google.com/go/pubsub/v2@v2.7.0
+sdk_module: cloud.google.com/go/pubsub/v2@v2.9.0
 last_audit_commit: f5ea09414
 last_audit_date: 2026-10-18
 overall: B

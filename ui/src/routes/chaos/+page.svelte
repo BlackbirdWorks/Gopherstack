@@ -51,7 +51,7 @@
 				body: JSON.stringify([{
 					service,
 					probability: parseFloat(String(probability)),
-					error: { statusCode: parseInt(String(statusCode), 10), code: errorCode }
+					error: { statusCode: Math.trunc(statusCode), code: errorCode }
 				}])
 			});
 			if (!response.ok) throw new Error('Failed to add fault');

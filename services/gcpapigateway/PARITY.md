@@ -1,6 +1,6 @@
 ---
 service: gcpapigateway
-sdk_module: cloud.google.com/go/apigateway@v1.17.0
+sdk_module: cloud.google.com/go/apigateway@v1.17.1
 last_audit_commit: 8b70851a3
 last_audit_date: 2026-10-30
 overall: B

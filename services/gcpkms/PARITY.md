@@ -1,6 +1,6 @@
 ---
 service: gcpkms
-sdk_module: cloud.google.com/go/kms@v1.35.0
+sdk_module: cloud.google.com/go/kms@v1.37.0
 last_audit_commit: d0dad7f73
 last_audit_date: 2026-10-19
 overall: B

@@ -1,5 +1,5 @@
 service: quicksight
-sdk_module: aws-sdk-go-v2/service/quicksight@v1.137.1
+sdk_module: aws-sdk-go-v2/service/quicksight@v1.143.0
 last_audit_commit: 2332c3128  # 2026-09-24 DELETED analysis unbounded-growth fix; prior: 4ad783e5c
 last_audit_date: 2026-10-10 # quicksight-resources terraform coverage: CreateNamespace/Reset's
                       # default-namespace seed used the ResourceStatus enum's

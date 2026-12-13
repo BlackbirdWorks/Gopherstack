@@ -88,6 +88,8 @@ checkpoint.md
 /gendocs
 /test/terraform/bin/gopherstack
 /examples/s3-lambda-processor/bootstrap
+/examples/azure-keyvault-app/azure-keyvault-app
+/examples/azure-servicebus-cosmos-worker/azure-servicebus-cosmos-worker
 
 # Playwright MCP session artifacts (console logs, traces)
 .playwright-mcp/
@@ -123,3 +125,4 @@ site/guide/
 site/architecture/
 site/examples/
 site/limitations.md
+/examples/gcp-bigquery-gcs-load/gcp-bigquery-gcs-load

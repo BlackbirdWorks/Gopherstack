@@ -1,6 +1,6 @@
 ---
 service: gcpfirestore
-sdk_module: cloud.google.com/go/firestore@v1.26.0
+sdk_module: cloud.google.com/go/firestore@v1.29.2
 last_audit_commit: 4566bb099
 last_audit_date: 2026-10-18
 overall: B

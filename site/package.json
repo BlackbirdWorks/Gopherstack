@@ -16,6 +16,10 @@
   "overrides": {
     "vitepress-plugin-mermaid": {
       "mermaid": "$mermaid"
-    }
+    },
+    "vite": "^8.4.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

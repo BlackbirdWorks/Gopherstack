@@ -1,6 +1,6 @@
 ---
 service: gcprun
-sdk_module: cloud.google.com/go/run@v1.23.0
+sdk_module: cloud.google.com/go/run@v1.25.0
 last_audit_commit: 61b7b4a94
 last_audit_date: 2026-10-26
 overall: B

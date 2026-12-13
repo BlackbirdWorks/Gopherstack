@@ -1,6 +1,6 @@
 ---
 service: gcpfunctions
-sdk_module: cloud.google.com/go/functions@v1.26.0
+sdk_module: cloud.google.com/go/functions@v1.27.1
 last_audit_commit: 8d369e7be
 last_audit_date: 2026-10-27
 overall: B

@@ -1,6 +1,6 @@
 ---
 service: gcpdatastore
-sdk_module: cloud.google.com/go/datastore@v1.25.0
+sdk_module: cloud.google.com/go/datastore@v1.28.1
 last_audit_commit: 70ee58098
 last_audit_date: 2026-10-26
 overall: B

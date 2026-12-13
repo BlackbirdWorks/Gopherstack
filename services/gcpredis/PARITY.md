@@ -1,6 +1,6 @@
 ---
 service: gcpredis
-sdk_module: cloud.google.com/go/redis@v1.26.0
+sdk_module: cloud.google.com/go/redis@v1.29.0
 last_audit_commit: c7e82dfd3
 last_audit_date: 2026-10-21
 overall: B

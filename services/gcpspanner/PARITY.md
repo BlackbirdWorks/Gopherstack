@@ -1,6 +1,6 @@
 ---
 service: gcpspanner
-sdk_module: cloud.google.com/go/spanner@v1.96.1
+sdk_module: cloud.google.com/go/spanner@v1.96.2
 last_audit_commit: 364908f83
 last_audit_date: 2026-11-21
 overall: B
