@@ -178,7 +178,10 @@ func TestIntegration_DDB_Streams_IteratorChainNoDuplicates(t *testing.T) {
 			require.NoError(t, err)
 
 			t.Cleanup(func() {
-				_, _ = ddbClient.DeleteTable(context.Background(), &dynamodb.DeleteTableInput{TableName: aws.String(tableName)})
+				_, _ = ddbClient.DeleteTable(
+					context.Background(),
+					&dynamodb.DeleteTableInput{TableName: aws.String(tableName)},
+				)
 			})
 
 			put := func(keys ...string) {
@@ -193,11 +196,17 @@ func TestIntegration_DDB_Streams_IteratorChainNoDuplicates(t *testing.T) {
 
 			put("p0", "p1")
 
-			list, err := streamsClient.ListStreams(ctx, &dynamodbstreams.ListStreamsInput{TableName: aws.String(tableName)})
+			list, err := streamsClient.ListStreams(
+				ctx,
+				&dynamodbstreams.ListStreamsInput{TableName: aws.String(tableName)},
+			)
 			require.NoError(t, err)
 			require.Len(t, list.Streams, 1)
 
-			desc, err := streamsClient.DescribeStream(ctx, &dynamodbstreams.DescribeStreamInput{StreamArn: list.Streams[0].StreamArn})
+			desc, err := streamsClient.DescribeStream(
+				ctx,
+				&dynamodbstreams.DescribeStreamInput{StreamArn: list.Streams[0].StreamArn},
+			)
 			require.NoError(t, err)
 			require.NotEmpty(t, desc.StreamDescription.Shards)
 
@@ -228,7 +237,7 @@ func TestIntegration_DDB_Streams_IteratorChainNoDuplicates(t *testing.T) {
 				return keys
 			}
 
-			var got []string
+			got := make([]string, 0, len(tt.want))
 
 			got = append(got, read()...)
 			assert.Empty(t, read())

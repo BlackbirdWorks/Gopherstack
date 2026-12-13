@@ -35,7 +35,10 @@ func chainPut(t *testing.T, db *ddb.InMemoryDB, keys ...string) {
 func chainRead(t *testing.T, db *ddb.InMemoryDB, iter **string, limit int32) []string {
 	t.Helper()
 
-	out, err := db.GetRecords(t.Context(), &dynamodbstreams.GetRecordsInput{ShardIterator: *iter, Limit: aws.Int32(limit)})
+	out, err := db.GetRecords(
+		t.Context(),
+		&dynamodbstreams.GetRecordsInput{ShardIterator: *iter, Limit: aws.Int32(limit)},
+	)
 	require.NoError(t, err)
 	require.NotNil(t, out.NextShardIterator)
 
@@ -55,8 +58,8 @@ func TestUnit_Streams_IteratorChainNoReplay(t *testing.T) {
 	tests := []struct {
 		name   string
 		iType  streamstypes.ShardIteratorType
-		seqIdx int
 		want   []string
+		seqIdx int
 	}{
 		{name: "latest", iType: streamstypes.ShardIteratorTypeLatest, want: []string{"w1", "w2", "w3"}},
 		{
@@ -104,7 +107,10 @@ func TestUnit_Streams_IteratorChainNoReplay(t *testing.T) {
 				})
 				require.NoError(t, err)
 
-				recs, err := db.GetRecords(t.Context(), &dynamodbstreams.GetRecordsInput{ShardIterator: all.ShardIterator})
+				recs, err := db.GetRecords(
+					t.Context(),
+					&dynamodbstreams.GetRecordsInput{ShardIterator: all.ShardIterator},
+				)
 				require.NoError(t, err)
 				in.SequenceNumber = recs.Records[tt.seqIdx].Dynamodb.SequenceNumber
 			}
@@ -114,7 +120,7 @@ func TestUnit_Streams_IteratorChainNoReplay(t *testing.T) {
 
 			iter := it.ShardIterator
 
-			var got []string
+			got := make([]string, 0, len(tt.want))
 
 			got = append(got, chainRead(t, db, &iter, 100)...)
 			assert.Empty(t, chainRead(t, db, &iter, 100))
@@ -167,4 +173,3 @@ func TestUnit_Streams_IteratorChainTTLRemove(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, out2.Records)
 }
-
