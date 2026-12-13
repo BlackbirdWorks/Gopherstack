@@ -106,6 +106,7 @@ func (e *extractor) file(name string, mode os.FileMode, r io.Reader) error {
 		return err
 	}
 
+	//nolint:gosec // G301: bind-mounted into build step containers (another uid)
 	if err = os.MkdirAll(filepath.Dir(path), dirPerm); err != nil {
 		return fmt.Errorf("create %q: %w", filepath.Dir(name), err)
 	}
@@ -142,6 +143,7 @@ func (e *extractor) dir(name string) error {
 		return err
 	}
 
+	//nolint:gosec // G301: bind-mounted into build step containers (another uid)
 	if err = os.MkdirAll(path, dirPerm); err != nil {
 		return fmt.Errorf("create %q: %w", name, err)
 	}

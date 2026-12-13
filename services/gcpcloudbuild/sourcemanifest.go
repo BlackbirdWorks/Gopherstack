@@ -185,10 +185,12 @@ func (e *extractor) writeData(name string, data []byte) error {
 		return fmt.Errorf("%w: %q", errUnsafePath, name)
 	}
 
+	//nolint:gosec // G301: bind-mounted into build step containers (another uid)
 	if err = os.MkdirAll(filepath.Dir(path), dirPerm); err != nil {
 		return fmt.Errorf("create %q: %w", filepath.Dir(name), err)
 	}
 
+	//nolint:gosec // G306: bind-mounted into build step containers (another uid)
 	if err = os.WriteFile(path, data, filePerm); err != nil {
 		return fmt.Errorf("write %q: %w", name, err)
 	}

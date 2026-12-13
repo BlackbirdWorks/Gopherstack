@@ -103,6 +103,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/lambda v1.120.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/lightsail v1.73.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/memorydb v1.44.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.83.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/polly v1.70.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/quicksight v1.143.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/rds v1.137.1 // indirect

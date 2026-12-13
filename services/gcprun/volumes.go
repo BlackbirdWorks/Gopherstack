@@ -150,6 +150,7 @@ func emptyDir(_ *runpb.EmptyDirVolumeSource) (string, error) {
 		return "", fmt.Errorf("create emptyDir: %w", err)
 	}
 
+	//nolint:gosec // G302: bind-mounted into the Cloud Run container (another uid)
 	if err = os.Chmod(dir, sharedDirMode); err != nil {
 		return dir, fmt.Errorf("chmod emptyDir: %w", err)
 	}
@@ -164,6 +165,7 @@ func (b *InMemoryBackend) secretDir(project string, src *runpb.SecretVolumeSourc
 		return "", fmt.Errorf("create secret volume: %w", err)
 	}
 
+	//nolint:gosec // G302: bind-mounted into the Cloud Run container (another uid)
 	if err = os.Chmod(dir, dirMode); err != nil {
 		return dir, fmt.Errorf("chmod secret volume: %w", err)
 	}
@@ -212,6 +214,7 @@ func containerMounts(c *runpb.Container, paths map[string]string, readOnly map[s
 
 		if sub := m.GetSubPath(); sub != "" {
 			host = filepath.Join(host, filepath.Clean("/"+sub))
+			//nolint:gosec // G301: bind-mounted into the Cloud Run container (another uid)
 			if err := os.MkdirAll(host, sharedDirMode); err != nil {
 				return nil, fmt.Errorf("create sub_path: %w", err)
 			}

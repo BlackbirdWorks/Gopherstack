@@ -61,6 +61,7 @@ func (b *InMemoryBackend) execute(ctx context.Context, r ref) {
 
 	work, err := os.MkdirTemp(b.workDir, "gcb-")
 	if err == nil {
+		//nolint:gosec // G302: bind-mounted into build step containers (another uid)
 		err = os.Chmod(work, workDirPerm)
 	}
 

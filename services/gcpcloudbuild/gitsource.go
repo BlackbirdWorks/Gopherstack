@@ -60,10 +60,12 @@ func (r *runner) fetchGit(ctx context.Context, src *cloudbuildpb.Source) error {
 		return err
 	}
 
+	//nolint:gosec // G301: bind-mounted into build step containers (another uid)
 	if err = os.MkdirAll(r.auxDir(), workDirPerm); err != nil {
 		return fmt.Errorf("create aux dir: %w", err)
 	}
 
+	//nolint:gosec // G302: bind-mounted into build step containers (another uid)
 	if err = os.Chmod(r.auxDir(), workDirPerm); err != nil {
 		return fmt.Errorf("create aux dir: %w", err)
 	}
