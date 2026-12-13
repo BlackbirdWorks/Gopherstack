@@ -1,6 +1,6 @@
 ---
 service: cloudhsmv2
-sdk_module: aws-sdk-go-v2/service/cloudhsmv2@v1.43.4
+sdk_module: aws-sdk-go-v2/service/cloudhsmv2@v1.46.0
 last_audit_commit: acf0513c8
 last_audit_date: 2026-10-18
 overall: B            # all 18 SDK operations are backed by real state and verified through the real SDK client in-package; B until the open items below close.

@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: kinesisanalyticsv2
-sdk_module: aws-sdk-go-v2/service/kinesisanalyticsv2@v1.47.3
+sdk_module: aws-sdk-go-v2/service/kinesisanalyticsv2@v1.49.0
 last_audit_commit: 47436caf9
 last_audit_date: 2026-10-10
 overall: A            # one real non-total-sort bug found and fixed this pass
@@ -48,7 +48,8 @@ ops:
 families:
   error_mapping: {status: ok, note: "unchanged this pass; ConcurrentModificationException mapping (fixed prior pass) also now covers ConditionalToken mismatches (checkAndBumpVersionOrToken returns the same ErrConcurrentModification sentinel as version mismatches)."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/kinesisanalyticsv2@v1.49.0 added 8 operations that are not implemented: CreateSnapshot, DeleteSnapshot, DescribeSnapshot, DescribeSnapshotOperation, ExportSnapshot, ImportSnapshot, ListSnapshotOperations, ListSnapshots. New SDK surface, not yet modelled."
 structural_gaps:
   - "DescribeApplication.IncludeAdditionalDetails never returns JobPlanDescription: the plan comes from a real Flink job compiler."
 deferred:

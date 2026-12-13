@@ -18,9 +18,10 @@ const (
 	skipMethod = "Options"
 )
 
-func outputSuffixes() []string { return []string{"Output", "Result", "Response"} }
-
 var (
+	reOpSchema = regexp.MustCompile(
+		`smithy\.NewOperationSchema\(schemas\.(\w+), (?:schemas\.\w+|nil), (schemas\.\w+|nil)\)`,
+	)
 	reClientMethod = regexp.MustCompile(`(?m)^func \(c \*Client\) ([A-Z]\w*)\(`)
 	reSchemaVar    = regexp.MustCompile(`(?m)^var ([A-Z]\w*) = `)
 )
@@ -135,6 +136,22 @@ func schemaVars(sdkDir string) (map[string]bool, error) {
 	return out, nil
 }
 
+// opOutput reads the operation's output schema from its api_op file, as the
+// SDK's own client wires it, rather than guessing from shape names.
+func opOutput(sdkDir, op string) (string, error) {
+	src, err := os.ReadFile(filepath.Join(sdkDir, "api_op_"+op+".go"))
+	if err != nil {
+		return "", err
+	}
+
+	m := reOpSchema.FindSubmatch(src)
+	if m == nil || string(m[1]) != op {
+		return "", fmt.Errorf("%w: operation schema for %s", errNoSchema, op)
+	}
+
+	return string(m[2]), nil
+}
+
 func render(s spec, sdkModule, sdkDir string, chunk int) ([]byte, error) {
 	ops, err := scanOps(sdkDir)
 	if err != nil {
@@ -153,14 +170,9 @@ func render(s spec, sdkModule, sdkDir string, chunk int) ([]byte, error) {
 			return nil, fmt.Errorf("%w: schemas.%s in %s", errNoSchema, op, sdkModule)
 		}
 
-		out := "nil"
-
-		for _, suffix := range outputSuffixes() {
-			if vars[op+suffix] {
-				out = "schemas." + op + suffix
-
-				break
-			}
+		out, oerr := opOutput(sdkDir, op)
+		if oerr != nil {
+			return nil, oerr
 		}
 
 		pairs = append(pairs, pair{Op: op, Output: out})

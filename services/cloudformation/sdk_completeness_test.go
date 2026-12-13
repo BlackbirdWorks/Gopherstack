@@ -18,5 +18,11 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := cloudformation.NewInMemoryBackend()
 	h := cloudformation.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &cloudformationsdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &cloudformationsdk.Client{}, h.GetSupportedOperations(), []string{
+		"DeleteTypePolicy",
+		"GetTypePolicy",
+		"PutTypePolicy",
+		"RemoveAlias",
+		"SetAlias",
+	})
 }

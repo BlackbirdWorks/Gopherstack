@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: appstream
-sdk_module: aws-sdk-go-v2/service/appstream@v1.71.2
+sdk_module: aws-sdk-go-v2/service/appstream@v1.77.0
 last_audit_commit: 5c20d9fd7
 last_audit_date: 2026-10-10
 overall: A            # 2026-08-23: closed the one remaining named-and-flagged gap this file
@@ -87,7 +87,8 @@ families:
   UsageReportSubscription: {status: ok, note: "single scalar record, verified against real shape"}
   ExportImageTask: {status: fixed, note: "MAJOR rewrite this pass -- prior 'ok' verdict was wrong; the entire request/response shape was gopherstack-invented (S3-based export instead of real AMI export). See CreateExportImageTask/GetExportImageTask/ListExportImageTasks ops above for the full diff. Any real aws-sdk-go-v2 client hitting the old handler would have gotten a response with none of the fields it expects populated"}
 gaps: []                # no unfixed divergences found; all confirmed bugs were fixed this pass
-items_still_open: []
+items_still_open:
+  - "service/appstream@v1.77.0 added 1 operation that is not implemented: UpdateImageBuilder. New SDK surface, not yet modelled."
 structural_gaps:
   - "CreateImportedImage: AppCatalogConfig, IamRoleArn, RuntimeValidationConfig, SourceAmiId and WorkspaceImageId are accepted but unobservable -- no AMI/WorkSpaces image import pipeline exists and types.Image has no member for them; DryRun validates the name only."
   - "CreateStreamingURL.ApplicationId and SessionContext are accepted but unobservable: no application launch is modeled and types.Session has no member for either."

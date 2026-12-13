@@ -5,7 +5,7 @@
 # SDK module cache, this repo's existing services, or the real Terraform AWS provider source, cited
 # per-claim), not because the service is still unbuilt.
 service: directconnect
-sdk_module: aws-sdk-go-v2/service/directconnect@v1.55.0   # bumped since original audit (v1.43.3);
+sdk_module: aws-sdk-go-v2/service/directconnect@v1.57.1   # bumped since original audit (v1.43.3);
 # 2026-08-05: added ListVirtualInterfaceRoutes -- see its `ops:` entry and the matching gaps entry.
 # resolved via `go get .../directconnect@latest`
 # in a throwaway scratch module (`go mod init probe && go get`), run in this session's scratchpad,

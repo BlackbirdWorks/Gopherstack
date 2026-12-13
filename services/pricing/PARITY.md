@@ -1,6 +1,6 @@
 ---
 service: pricing
-sdk_module: aws-sdk-go-v2/service/pricing@v1.49.4
+sdk_module: aws-sdk-go-v2/service/pricing@v1.52.0
 last_audit_commit: 4ae40e79e
 last_audit_date: 2026-10-18
 overall: B            # all 5 SDK operations serve a real embedded catalog through the real SDK client; B because the catalog is small and illustrative.

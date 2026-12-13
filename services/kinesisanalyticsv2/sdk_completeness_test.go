@@ -18,5 +18,14 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := kinesisanalyticsv2.NewInMemoryBackend("000000000000", "us-east-1")
 	h := kinesisanalyticsv2.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &kinesisanalyticsv2sdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &kinesisanalyticsv2sdk.Client{}, h.GetSupportedOperations(), []string{
+		"CreateSnapshot",
+		"DeleteSnapshot",
+		"DescribeSnapshot",
+		"DescribeSnapshotOperation",
+		"ExportSnapshot",
+		"ImportSnapshot",
+		"ListSnapshotOperations",
+		"ListSnapshots",
+	})
 }

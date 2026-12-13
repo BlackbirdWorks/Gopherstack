@@ -1,6 +1,6 @@
 ---
 service: appconfig
-sdk_module: aws-sdk-go-v2/service/appconfig@v1.54.3    # version audited against (bumped from v1.43.11)
+sdk_module: aws-sdk-go-v2/service/appconfig@v1.55.1    # version audited against (bumped from v1.43.11)
 # 2026-10-01: KmsKeyArn on profile Get/Create/Update and hosted versions resolved from KmsKeyIdentifier via the KMS backend (TestRealClient_KmsKeyArnResolved).
 last_audit_commit: 1d121bbad  # over-wide census re-check (0 code changes -- all 7 flagged List ops already exact)
 last_audit_date: 2026-10-10

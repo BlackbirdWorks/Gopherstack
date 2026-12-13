@@ -38,9 +38,12 @@ func TestRender(t *testing.T) {
 		{
 			name: "output_result_and_nil",
 			files: map[string]string{
-				"api_op_Zeta.go":     "func (c *Client) Zeta(x int) {}\nfunc (c *Client) Options() int { return 0 }\n",
-				"api_op_Alpha.go":    "func (c *Client) Alpha(x int) {}\n",
-				"api_op_Void.go":     "func (c *Client) Void(x int) {}\n",
+				"api_op_Zeta.go": "func (c *Client) Zeta(x int) {}\nfunc (c *Client) Options() int { return 0 }\n" +
+					"var _ = smithy.NewOperationSchema(schemas.Zeta, schemas.ZetaRequest, schemas.ZetaResult)\n",
+				"api_op_Alpha.go": "func (c *Client) Alpha(x int) {}\n" +
+					"var _ = smithy.NewOperationSchema(schemas.Alpha, schemas.AlphaInput, schemas.AlphaOutput)\n",
+				"api_op_Void.go": "func (c *Client) Void(x int) {}\n" +
+					"var _ = smithy.NewOperationSchema(schemas.Void, nil, nil)\n",
 				"api_client_test.go": "func (c *Client) Ignored() {}\n",
 				"schemas/schemas.go": "var Alpha = smithy.NewSchema()\nvar AlphaOutput = &x\n" +
 					"var Zeta = &z\nvar ZetaResult = &z\nvar Void = &v\n",
@@ -66,7 +69,9 @@ func TestRender(t *testing.T) {
 			name:  "chunked",
 			chunk: 2,
 			files: map[string]string{
-				"api_op_A.go":        "func (c *Client) A(x int) {}\nfunc (c *Client) B(x int) {}\nfunc (c *Client) C(x int) {}\n",
+				"api_op_A.go":        "func (c *Client) A(x int) {}\nvar _ = smithy.NewOperationSchema(schemas.A, nil, nil)\n",
+				"api_op_B.go":        "func (c *Client) B(x int) {}\nvar _ = smithy.NewOperationSchema(schemas.B, nil, nil)\n",
+				"api_op_C.go":        "func (c *Client) C(x int) {}\nvar _ = smithy.NewOperationSchema(schemas.C, nil, nil)\n",
 				"schemas/schemas.go": "var A = &x\nvar B = &x\nvar C = &x\n",
 			},
 			contains: []string{"cborPairs1()", `"slices"`},

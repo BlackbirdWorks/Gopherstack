@@ -23,6 +23,20 @@ func TestSDKCompleteness(t *testing.T) {
 		t,
 		&kinesissdk.Client{},
 		h.GetSupportedOperations(),
-		[]string{"UpdateStreamRecordDistributionStrategy"},
+		[]string{
+			"UpdateStreamRecordDistributionStrategy",
+			"AcknowledgeDeadLetterQueueRecords",
+			"AcknowledgeQueueRecords",
+			"CreateQueue",
+			"DeleteQueue",
+			"DescribeQueue",
+			"ListQueues",
+			"ReceiveDeadLetterQueueRecords",
+			"ReceiveQueueRecords",
+			"RestoreDeadLetterQueueRecords",
+			"UpdateDeadLetterQueueRecordsVisibility",
+			"UpdateQueue",
+			"UpdateQueueRecordsVisibility",
+		},
 	)
 }

@@ -143,6 +143,7 @@ type CreateFunctionInput struct {
 	Code                   *types.FunctionCode
 	FunctionName           *string
 	Role                   *string
+	AcceleratorConfig      *types.AcceleratorConfig
 	Architectures          []types.Architecture
 	CapacityProviderConfig *types.CapacityProviderConfig
 	CodeSigningConfigArn   *string
@@ -162,6 +163,7 @@ type CreateFunctionInput struct {
 	Publish                bool                                 `json:",omitempty"`
 	PublishTo              types.FunctionVersionLatestPublished `json:",omitempty"`
 	Runtime                types.Runtime                        `json:",omitempty"`
+	RuntimeConfig          *types.FunctionRuntimeConfig
 	SnapStart              *types.SnapStart
 	Tags                   map[string]string
 	TenancyConfig          *types.TenancyConfig
@@ -171,6 +173,7 @@ type CreateFunctionInput struct {
 }
 
 type CreateFunctionOutput struct {
+	AcceleratorConfig          *types.AcceleratorConfig
 	Architectures              []types.Architecture
 	CapacityProviderConfig     *types.CapacityProviderConfig
 	CodeSha256                 *string
@@ -199,6 +202,7 @@ type CreateFunctionOutput struct {
 	RevisionId                 *string
 	Role                       *string
 	Runtime                    types.Runtime
+	RuntimeConfig              *types.FunctionRuntimeConfig
 	RuntimeVersionConfig       *types.RuntimeVersionConfig
 	SigningJobArn              *string
 	SigningProfileVersionArn   *string
@@ -257,6 +261,7 @@ type GetFunctionConfigurationInput struct {
 }
 
 type GetFunctionConfigurationOutput struct {
+	AcceleratorConfig          *types.AcceleratorConfig
 	Architectures              []types.Architecture
 	CapacityProviderConfig     *types.CapacityProviderConfig
 	CodeSha256                 *string
@@ -285,6 +290,7 @@ type GetFunctionConfigurationOutput struct {
 	RevisionId                 *string
 	Role                       *string
 	Runtime                    types.Runtime
+	RuntimeConfig              *types.FunctionRuntimeConfig
 	RuntimeVersionConfig       *types.RuntimeVersionConfig
 	SigningJobArn              *string
 	SigningProfileVersionArn   *string
@@ -442,6 +448,7 @@ type PublishVersionInput struct {
 }
 
 type PublishVersionOutput struct {
+	AcceleratorConfig          *types.AcceleratorConfig
 	Architectures              []types.Architecture
 	CapacityProviderConfig     *types.CapacityProviderConfig
 	CodeSha256                 *string
@@ -470,6 +477,7 @@ type PublishVersionOutput struct {
 	RevisionId                 *string
 	Role                       *string
 	Runtime                    types.Runtime
+	RuntimeConfig              *types.FunctionRuntimeConfig
 	RuntimeVersionConfig       *types.RuntimeVersionConfig
 	SigningJobArn              *string
 	SigningProfileVersionArn   *string
@@ -655,6 +663,7 @@ type UpdateFunctionCodeInput struct {
 }
 
 type UpdateFunctionCodeOutput struct {
+	AcceleratorConfig          *types.AcceleratorConfig
 	Architectures              []types.Architecture
 	CapacityProviderConfig     *types.CapacityProviderConfig
 	CodeSha256                 *string
@@ -683,6 +692,7 @@ type UpdateFunctionCodeOutput struct {
 	RevisionId                 *string
 	Role                       *string
 	Runtime                    types.Runtime
+	RuntimeConfig              *types.FunctionRuntimeConfig
 	RuntimeVersionConfig       *types.RuntimeVersionConfig
 	SigningJobArn              *string
 	SigningProfileVersionArn   *string
@@ -704,6 +714,7 @@ func (c *Client) UpdateFunctionCode(ctx context.Context, in *UpdateFunctionCodeI
 
 type UpdateFunctionConfigurationInput struct {
 	FunctionName           *string
+	AcceleratorConfig      *types.AcceleratorConfig
 	CapacityProviderConfig *types.CapacityProviderConfig
 	DeadLetterConfig       *types.DeadLetterConfig
 	Description            *string
@@ -720,6 +731,7 @@ type UpdateFunctionConfigurationInput struct {
 	RevisionId             *string
 	Role                   *string
 	Runtime                types.Runtime `json:",omitempty"`
+	RuntimeConfig          *types.FunctionRuntimeConfig
 	SnapStart              *types.SnapStart
 	Timeout                *int32
 	TracingConfig          *types.TracingConfig
@@ -727,6 +739,7 @@ type UpdateFunctionConfigurationInput struct {
 }
 
 type UpdateFunctionConfigurationOutput struct {
+	AcceleratorConfig          *types.AcceleratorConfig
 	Architectures              []types.Architecture
 	CapacityProviderConfig     *types.CapacityProviderConfig
 	CodeSha256                 *string
@@ -755,6 +768,7 @@ type UpdateFunctionConfigurationOutput struct {
 	RevisionId                 *string
 	Role                       *string
 	Runtime                    types.Runtime
+	RuntimeConfig              *types.FunctionRuntimeConfig
 	RuntimeVersionConfig       *types.RuntimeVersionConfig
 	SigningJobArn              *string
 	SigningProfileVersionArn   *string

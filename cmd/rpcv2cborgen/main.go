@@ -41,11 +41,22 @@ var (
 
 func specs() []spec {
 	return []spec{
+		{name: "acmpca", serviceName: "ACMPrivateCA"},
+		{name: "cloudhsmv2", serviceName: "BaldrApiService"},
 		{name: "codebuild", serviceName: "CodeBuild_20161006"},
 		{name: "codeconnections", serviceName: "CodeConnections_20231201"},
 		{name: "codedeploy", serviceName: "CodeDeploy_20141006"},
 		{name: "codepipeline", serviceName: "CodePipeline_20150709"},
+		{name: "comprehend", serviceName: "Comprehend_20171127"},
 		{name: "datasync", serviceName: "FmrsService"},
+		{name: "directconnect", serviceName: "OvertureService"},
+		{name: "directoryservice", serviceName: "DirectoryService_20150416"},
+		{name: "memorydb", serviceName: "AmazonMemoryDB"},
+		{name: "resourcegroupstaggingapi", serviceName: "ResourceGroupsTaggingAPI_20170126"},
+		{name: "servicecatalog", serviceName: "AWS242ServiceCatalogService"},
+		{name: "servicediscovery", serviceName: "Route53AutoNaming_v20170314"},
+		{name: "shield", serviceName: "AWSShield_20160616"},
+		{name: "textract", serviceName: "Textract"},
 		{name: "transcribe", serviceName: "Transcribe"},
 		{name: "translate", serviceName: "AWSShineFrontendService_20170701"},
 		{name: "workspaces", serviceName: "WorkspacesService"},

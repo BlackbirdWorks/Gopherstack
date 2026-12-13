@@ -1,6 +1,6 @@
 ---
 service: appintegrations
-sdk_module: aws-sdk-go-v2/service/appintegrations@v1.52.0
+sdk_module: aws-sdk-go-v2/service/appintegrations@v1.54.0
 last_audit_commit: 88c2622c4
 last_audit_date: 2026-10-18
 overall: B            # all 23 SDK operations are backed by real state and verified through the SDK client in-package; B until the open items below close.

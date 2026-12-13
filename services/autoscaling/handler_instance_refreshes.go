@@ -76,23 +76,25 @@ func (h *Handler) handleDescribeInstanceRefreshes(vals url.Values) (any, error) 
 		}
 
 		members = append(members, xmlInstanceRefresh{
-			InstanceRefreshID:         r.InstanceRefreshID,
-			AutoScalingGroupName:      r.AutoScalingGroupName,
-			Status:                    r.Status,
-			StatusReason:              r.StatusReason,
-			StartTime:                 r.StartTime.UTC().Format(time.RFC3339),
-			EndTime:                   endTime,
-			Strategy:                  r.Strategy,
-			PercentageComplete:        r.PercentageComplete,
-			InstancesToUpdate:         r.InstancesToUpdate,
-			MinHealthyPercentage:      r.Preferences.MinHealthyPercentage,
-			MaxHealthyPercentage:      r.Preferences.MaxHealthyPercentage,
-			InstanceWarmup:            r.Preferences.InstanceWarmup,
-			SkipMatching:              r.Preferences.SkipMatching,
-			AutoRollback:              r.Preferences.AutoRollback,
-			ScaleInProtectedInstances: r.Preferences.ScaleInProtectedInstances,
-			StandbyInstances:          r.Preferences.StandbyInstances,
-			DesiredConfiguration:      toXMLDesiredConfiguration(r.DesiredConfiguration),
+			InstanceRefreshID:    r.InstanceRefreshID,
+			AutoScalingGroupName: r.AutoScalingGroupName,
+			Status:               r.Status,
+			StatusReason:         r.StatusReason,
+			StartTime:            r.StartTime.UTC().Format(time.RFC3339),
+			EndTime:              endTime,
+			Strategy:             r.Strategy,
+			PercentageComplete:   r.PercentageComplete,
+			InstancesToUpdate:    r.InstancesToUpdate,
+			Preferences: xmlRefreshPreferences{
+				MinHealthyPercentage:      r.Preferences.MinHealthyPercentage,
+				MaxHealthyPercentage:      r.Preferences.MaxHealthyPercentage,
+				InstanceWarmup:            r.Preferences.InstanceWarmup,
+				SkipMatching:              r.Preferences.SkipMatching,
+				AutoRollback:              r.Preferences.AutoRollback,
+				ScaleInProtectedInstances: r.Preferences.ScaleInProtectedInstances,
+				StandbyInstances:          r.Preferences.StandbyInstances,
+			},
+			DesiredConfiguration: toXMLDesiredConfiguration(r.DesiredConfiguration),
 		})
 	}
 
@@ -178,23 +180,27 @@ func (h *Handler) handleRollbackInstanceRefresh(vals url.Values) (any, error) {
 }
 
 type xmlInstanceRefresh struct {
-	DesiredConfiguration      *xmlDesiredConfiguration `xml:"DesiredConfiguration,omitempty"`
-	StandbyInstances          string                   `xml:"Preferences>StandbyInstances,omitempty"`
-	InstanceRefreshID         string                   `xml:"InstanceRefreshId"`
-	StatusReason              string                   `xml:"StatusReason,omitempty"`
-	StartTime                 string                   `xml:"StartTime"`
-	EndTime                   string                   `xml:"EndTime,omitempty"`
-	Strategy                  string                   `xml:"Strategy,omitempty"`
-	Status                    string                   `xml:"Status"`
-	ScaleInProtectedInstances string                   `xml:"Preferences>ScaleInProtectedInstances,omitempty"`
-	AutoScalingGroupName      string                   `xml:"AutoScalingGroupName"`
-	MaxHealthyPercentage      int32                    `xml:"Preferences>MaxHealthyPercentage,omitempty"`
-	InstanceWarmup            int32                    `xml:"Preferences>InstanceWarmup,omitempty"`
-	PercentageComplete        int32                    `xml:"PercentageComplete,omitempty"`
-	InstancesToUpdate         int32                    `xml:"InstancesToUpdate,omitempty"`
-	MinHealthyPercentage      int32                    `xml:"Preferences>MinHealthyPercentage,omitempty"`
-	SkipMatching              bool                     `xml:"Preferences>SkipMatching,omitempty"`
-	AutoRollback              bool                     `xml:"Preferences>AutoRollback,omitempty"`
+	DesiredConfiguration *xmlDesiredConfiguration `xml:"DesiredConfiguration,omitempty"`
+	InstanceRefreshID    string                   `xml:"InstanceRefreshId"`
+	StatusReason         string                   `xml:"StatusReason,omitempty"`
+	StartTime            string                   `xml:"StartTime"`
+	EndTime              string                   `xml:"EndTime,omitempty"`
+	Strategy             string                   `xml:"Strategy,omitempty"`
+	Status               string                   `xml:"Status"`
+	AutoScalingGroupName string                   `xml:"AutoScalingGroupName"`
+	Preferences          xmlRefreshPreferences    `xml:"Preferences"`
+	PercentageComplete   int32                    `xml:"PercentageComplete,omitempty"`
+	InstancesToUpdate    int32                    `xml:"InstancesToUpdate,omitempty"`
+}
+
+type xmlRefreshPreferences struct {
+	StandbyInstances          string `xml:"StandbyInstances,omitempty"`
+	ScaleInProtectedInstances string `xml:"ScaleInProtectedInstances,omitempty"`
+	MaxHealthyPercentage      int32  `xml:"MaxHealthyPercentage,omitempty"`
+	InstanceWarmup            int32  `xml:"InstanceWarmup,omitempty"`
+	MinHealthyPercentage      int32  `xml:"MinHealthyPercentage,omitempty"`
+	SkipMatching              bool   `xml:"SkipMatching,omitempty"`
+	AutoRollback              bool   `xml:"AutoRollback,omitempty"`
 }
 
 type xmlDesiredConfiguration struct {

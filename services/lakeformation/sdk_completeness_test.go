@@ -18,5 +18,17 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := lakeformation.NewInMemoryBackend()
 	h := lakeformation.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &lakeformationsdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &lakeformationsdk.Client{}, h.GetSupportedOperations(), []string{
+		"AnalyzeAccess",
+		"AttachRLSPolicy",
+		"CreateRLSPolicy",
+		"DeleteRLSPolicy",
+		"DetachRLSPolicy",
+		"GetGlueFunctionSessionContext",
+		"GetRLSPolicy",
+		"GetTemporaryGlueFunctionCredentials",
+		"ListRLSPolicies",
+		"ListRLSPolicyAttachments",
+		"UpdateRLSPolicy",
+	})
 }

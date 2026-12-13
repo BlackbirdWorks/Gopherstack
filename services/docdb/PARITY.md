@@ -1,6 +1,6 @@
 ---
 service: docdb
-sdk_module: aws-sdk-go-v2/service/docdb@v1.57.3
+sdk_module: aws-sdk-go-v2/service/docdb@v1.60.1
 last_audit_commit: 6279ba35a
 last_audit_date: 2026-10-12
 overall: A            # 2026-07-31 pass: 3 real feature gaps closed (GlobalCluster members, real events log, real pending-maintenance queue), 2 disguised no-op bugs fixed (ResetDBClusterParameterGroup, CreateEventSubscription arg-swap), 1 wire-field gap fixed (EventSubscription response), 2 cosmetic gaps closed
@@ -89,7 +89,8 @@ gaps: []
   # fabrication parity-principles #1 forbids, and omitempty makes a
   # present-but-always-empty field byte-identical on the wire to an absent
   # one, so modelling them as always-empty would also be zero-effect churn.
-items_still_open: []
+items_still_open:
+  - "service/docdb@v1.60.1 added 1 operation that is not implemented: DescribeServerlessV2PlatformVersions. New SDK surface, not yet modelled."
 structural_gaps:
   - "Docker engine (--docdb-engine=docker): one mongo container per cluster (3.6/4.0 map to mongo:4.4, 5.0 to mongo:5.0), TLS per the cluster `tls` parameter (default enabled; `DOCDB_TLS=false` turns TLS off engine-wide; see the 2026-10-20 note); the master user is a mongod root user, so SCRAM-SHA-1/SCRAM-SHA-256 are enforced by mongod itself; instances share the cluster container (one endpoint serves Endpoint, ReaderEndpoint and every instance), and restore-from-snapshot/PITR/persistence-restore relaunch an empty container with a random password because no data is carried."
   - "DBInstance PendingModifiedValues/StatusInfos, DBCluster PercentProgress and GlobalCluster FailoverState describe async windows this backend never has: every Modify/Failover/Restore applies synchronously."

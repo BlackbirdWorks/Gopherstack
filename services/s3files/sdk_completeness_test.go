@@ -13,5 +13,7 @@ func TestSDKCompleteness(t *testing.T) {
 	t.Parallel()
 
 	h := s3files.NewHandler(s3files.NewInMemoryBackend(testAccount, testRegion))
-	sdkcheck.CheckCompleteness(t, &s3filessdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &s3filessdk.Client{}, h.GetSupportedOperations(), []string{
+		"CreateMountSession",
+	})
 }

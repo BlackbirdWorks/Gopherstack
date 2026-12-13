@@ -1,6 +1,6 @@
 ---
 service: kafka
-sdk_module: aws-sdk-go-v2/service/kafka@v1.65.3
+sdk_module: aws-sdk-go-v2/service/kafka@v1.67.0
 last_audit_commit: 7480cad08
 last_audit_date: 2026-10-12
 overall: A            # topic/replicator field-name/shape gaps closed; two prior "ok" families had a real wire bug each, now fixed
@@ -116,6 +116,7 @@ gaps: []
   #     a best-effort placeholder; gopherstack has no cross-account VPC-connection
   #     ownership model to draw a different value from.
 items_still_open:
+  - "service/kafka@v1.67.0 added 9 operations that are not implemented: CreateAssessment, DeleteAssessment, DescribeAssessment, DescribeTopicReassignment, ListAssessmentFindings, ListAssessments, ListTopicReassignments, StartTopicReassignment, StopTopicReassignment. New SDK surface, not yet modelled."
   - "UpdateSecurity relaunches the docker broker as a fresh container: topics and messages written before the update are lost (BrokerRuntime in broker.go has no volume support, so there is no persistent log dir to carry across the relaunch)"
   - "IAM / resource-policy evaluation: ListGroups, DescribeCluster, DescribeLogDirs and transactional/ACL APIs are not gated by the per-API IAM check; a partially denied multi-topic request is rejected as a whole; denied AlterConfigs/CreatePartitions/DescribeConfigs/OffsetFetch/DescribeGroups/DeleteGroups requests close the connection instead of returning an authorization error; Metadata with a null topic list is not filtered"
 structural_gaps:

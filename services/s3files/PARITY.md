@@ -1,6 +1,6 @@
 ---
 service: s3files
-sdk_module: aws-sdk-go-v2/service/s3files@v1.8.3
+sdk_module: aws-sdk-go-v2/service/s3files@v1.12.0
 last_audit_commit: d52fe4ac6
 last_audit_date: 2026-10-18
 overall: B            # all 21 SDK operations are real and driven through the SDK client behind the production router; B until the open items close.
@@ -27,7 +27,8 @@ ops:
   UntagResource: {wire: ok, errors: ok, state: ok, persist: ok, note: "absent keys ignored"}
   UpdateMountTarget: {wire: ok, errors: ok, state: ok, persist: ok, note: "replaces security groups, 1 to 5 sg- IDs, also on the EC2 network interface"}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/s3files@v1.12.0 added 1 operation that is not implemented: CreateMountSession. New SDK surface, not yet modelled."
 structural_gaps:
   - "No NFS/file data plane: files are not served from or exported to the S3 bucket, and no import or expiration rule is ever evaluated."
 deferred: []

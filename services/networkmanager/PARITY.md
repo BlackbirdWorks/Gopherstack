@@ -96,7 +96,7 @@
 # "Implementation summary (this pass, 2026-08-06)" below for what was built and why the remaining
 # 3 ops are structural, not scoped-down.
 service: networkmanager
-sdk_module: aws-sdk-go-v2/service/networkmanager@v1.50.3   # go.mod's pinned version as of this pass
+sdk_module: aws-sdk-go-v2/service/networkmanager@v1.56.0   # go.mod's pinned version as of this pass
 # (the 2026-08-01 pre-implementation audit resolved v1.44.3 against @latest in a throwaway scratch
 # module; go.mod has since moved to v1.44.4, re-confirmed this pass by direct grep).
 last_audit_commit: b36537ddc
@@ -271,7 +271,8 @@ families:
   resource_policy: {status: ok, note: "3 ops, real JSON-document store with JSON-validity checking on Put"}
   tagging: {status: ok, note: "3 ops, standard ARN-keyed tag store shared across all 9 taggable resource kinds. STALE NOTE CORRECTED 2026-08-13 (gopherstack-jqh2 pass 2): this family's routing previously needed a MatchPriority workaround for a bedrockagent bug (see gaps: history below); that workaround was reverted in ef896bcf1 once bedrockagent's real bug was fixed -- handler.go now returns the plain service.PriorityPathVersioned, no custom priority constant. Re-verified via TestExtractOperation_SDKRouteTable."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/networkmanager@v1.56.0 added 37 operations that are not implemented: AssociateContextStore, AssociateNetworkScopePrincipal, CreateContextStore, CreateNetworkScope, CreateSseConnect, CreateSseConnectAttachment, CreateSseConnectTransitGatewayAttachment, DeleteContextStore, DeleteNetworkScope, DeleteSseConnect, DeleteSseConnectTransitGatewayAttachment, DisassociateContextStore, DisassociateNetworkScopePrincipal, GetContextStore, GetContextStoreAssociation, GetContextVersion, GetNetworkScope, GetSseConnect, GetSseConnectAttachment, GetSseConnectRoutes, GetSseConnectTransitGatewayAttachment, ListAttachmentNatConfigurations, ListContextChanges, ListContextStoreAssociations, ListContextStores, ListContexts, ListCoreNetworkDryRunRoutes, ListNetworkScopePrincipals, ListNetworkScopes, ListSSERegions, ListSseConnectTransitGatewayAttachments, ListSseConnects, StartCoreNetworkPolicyDryRun, UpdateAttachmentNatConfiguration, UpdateContextStore, UpdateNetworkScope, UpdateSseConnect. New SDK surface, not yet modelled."
 deferred: []
 leaks: {status: clean, note: "Handler.Reset()/InMemoryBackend.Close() wiring confirmed present (store.go: Close() calls b.work.Stop(), stopping the pkgs/worker.Group backing every scheduleAdvance/scheduleRemoval timer -- global network/site/device/link/connection/core-network/attachment/connect-peer/peering/policy-changeset state machines). `go test -race -count=1 ./services/networkmanager/...` run this pass: clean."}
 structural_gaps:

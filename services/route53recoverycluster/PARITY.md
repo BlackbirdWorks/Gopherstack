@@ -1,6 +1,6 @@
 ---
 service: route53recoverycluster
-sdk_module: aws-sdk-go-v2/service/route53recoverycluster@v1.36.4
+sdk_module: aws-sdk-go-v2/service/route53recoverycluster@v1.39.0
 last_audit_commit: 80b7bb8b3
 last_audit_date: 2026-10-14
 overall: A

@@ -18,7 +18,48 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := fsx.NewInMemoryBackend("000000000000", "us-east-1")
 	h := fsx.NewHandler(backend)
 
-	notImplemented := []string{}
+	notImplemented := []string{
+
+		"CreateClusterPeer",
+
+		"CreateSnapmirrorPolicy",
+
+		"CreateSnapmirrorRelationship",
+
+		"CreateSnapshotPolicy",
+
+		"CreateStorageVirtualMachinePeer",
+
+		"DeleteClusterPeer",
+
+		"DeleteSnapmirrorPolicy",
+
+		"DeleteSnapmirrorRelationship",
+
+		"DeleteSnapshotPolicy",
+
+		"DeleteStorageVirtualMachinePeer",
+
+		"DescribeClusterPeers",
+
+		"DescribeSnapmirrorPolicies",
+
+		"DescribeSnapmirrorRelationships",
+
+		"DescribeSnapshotPolicies",
+
+		"DescribeStorageVirtualMachinePeers",
+
+		"UpdateClusterPeer",
+
+		"UpdateSnapmirrorPolicy",
+
+		"UpdateSnapmirrorRelationship",
+
+		"UpdateSnapshotPolicy",
+
+		"UpdateStorageVirtualMachinePeer",
+	}
 
 	sdkcheck.CheckCompleteness(t, &fsxsdk.Client{}, h.GetSupportedOperations(), notImplemented)
 }

@@ -25,6 +25,7 @@ type CreateSecretInput struct {
 	Name                        *string
 	AddReplicaRegions           []types.ReplicaRegionType
 	ClientRequestToken          *string
+	CrossAccountPrimaryARN      *string
 	Description                 *string
 	ForceOverwriteReplicaSecret bool `json:",omitempty"`
 	KmsKeyId                    *string
@@ -70,6 +71,8 @@ type DescribeSecretInput struct {
 type DescribeSecretOutput struct {
 	ARN                            *string
 	CreatedDate                    *time.Time
+	CrossAccountPrimary            *types.CrossAccountPrimaryType
+	CrossAccountReplicas           []types.CrossAccountReplicaEntry
 	DeletedDate                    *time.Time
 	Description                    *string
 	ExternalSecretRotationMetadata []types.ExternalSecretRotationMetadataItem
@@ -117,12 +120,14 @@ func (c *Client) GetRandomPassword(ctx context.Context, in *GetRandomPasswordInp
 }
 
 type GetResourcePolicyInput struct {
-	SecretId *string
+	SecretId   *string
+	PolicyName *string
 }
 
 type GetResourcePolicyOutput struct {
 	ARN            *string
 	Name           *string
+	PolicyName     *string
 	ResourcePolicy *string
 }
 
@@ -194,11 +199,13 @@ type PutResourcePolicyInput struct {
 	ResourcePolicy    *string
 	SecretId          *string
 	BlockPublicPolicy *bool
+	PolicyName        *string
 }
 
 type PutResourcePolicyOutput struct {
-	ARN  *string
-	Name *string
+	ARN        *string
+	Name       *string
+	PolicyName *string
 }
 
 // PutResourcePolicy calls the PutResourcePolicy operation.

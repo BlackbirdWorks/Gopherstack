@@ -1,6 +1,6 @@
 ---
 service: route53recoveryreadiness
-sdk_module: aws-sdk-go-v2/service/route53recoveryreadiness@v1.34.4
+sdk_module: aws-sdk-go-v2/service/route53recoveryreadiness@v1.36.0
 last_audit_commit: 80b7bb8b3
 last_audit_date: 2026-10-14
 overall: A

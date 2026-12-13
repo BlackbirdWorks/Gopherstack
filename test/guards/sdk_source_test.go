@@ -174,8 +174,12 @@ var (
 	schemaKindRe   = regexp.MustCompile(
 		`(?m)^var (\w+) = smithy\.NewSchema\(smithy\.ShapeID\{[^}]*\}, smithy\.ShapeType(\w+),`,
 	)
-	schemaAWSJSON  = regexp.MustCompile(`protocol/awsjson"`)
-	schemaRESTJSON = regexp.MustCompile(`protocol/restjson"`)
+	staticMemberRe = regexp.MustCompile(
+		`(?m)^var \w+ = f\("(\w+)", &(\w+), (?:&\w+|nil), (&\w+|nil), k(\w), `,
+	)
+	staticJSONNameRe = regexp.MustCompile(`(?m)^var (\w+) = smithy\.TraitSet\{.*JSONName\{Name: "([^"]+)"`)
+	schemaAWSJSON    = regexp.MustCompile(`protocol/awsjson"`)
+	schemaRESTJSON   = regexp.MustCompile(`protocol/restjson"`)
 )
 
 // readSDKPackage returns the awsjson tag shapes (nil when the package has no
@@ -216,7 +220,63 @@ func readSDKPackage(dir string) (map[string]map[tagShape]bool, map[string]bool) 
 	return shapes, keys
 }
 
+type schemaMember struct {
+	name  string
+	shape tagShape
+}
+
+func staticSchemaMembers(text string) ([]schemaMember, []string) {
+	jsonNames := map[string]string{}
+
+	for _, m := range staticJSONNameRe.FindAllStringSubmatch(text, -1) {
+		jsonNames[m[1]] = m[2]
+	}
+
+	var (
+		members []schemaMember
+		wire    []string
+	)
+
+	for _, m := range staticMemberRe.FindAllStringSubmatch(text, -1) {
+		name, target, traits, kind := m[1], m[2], strings.TrimPrefix(m[3], "&"), m[4]
+		if target == "pUnit" {
+			continue
+		}
+
+		shape := shapeOther
+
+		switch kind {
+		case "L":
+			shape = shapeList
+		case "M":
+			shape = shapeMap
+		}
+
+		members = append(members, schemaMember{name: name, shape: shape})
+
+		if jn, ok := jsonNames[traits]; ok {
+			wire = append(wire, jn)
+		} else {
+			wire = append(wire, name)
+		}
+	}
+
+	return members, wire
+}
+
 func schemaShapesAndKeys(text string) (map[string]map[tagShape]bool, map[string]bool) {
+	if members, wire := staticSchemaMembers(text); len(members) > 0 {
+		shapes := map[string]map[tagShape]bool{}
+		keys := map[string]bool{}
+
+		for i, m := range members {
+			keys[wire[i]] = true
+			addTagShape(shapes, m.name, m.shape)
+		}
+
+		return shapes, keys
+	}
+
 	kinds := map[string]tagShape{}
 
 	for _, m := range schemaKindRe.FindAllStringSubmatch(text, -1) {
@@ -249,14 +309,22 @@ func schemaShapesAndKeys(text string) (map[string]map[tagShape]bool, map[string]
 			shape = shapeOther
 		}
 
-		if isTagKey(name) || shapes[name] == nil {
-			if shapes[name] == nil {
-				shapes[name] = map[tagShape]bool{}
-			}
-
-			shapes[name][shape] = true
-		}
+		addTagShape(shapes, name, shape)
 	}
 
 	return shapes, keys
+}
+
+func addTagShape(shapes map[string]map[tagShape]bool, name string, shape tagShape) {
+	if !strings.Contains(strings.ToLower(name), "tag") {
+		return
+	}
+
+	if isTagKey(name) || shapes[name] == nil {
+		if shapes[name] == nil {
+			shapes[name] = map[tagShape]bool{}
+		}
+
+		shapes[name][shape] = true
+	}
 }

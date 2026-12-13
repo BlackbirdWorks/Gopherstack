@@ -18,5 +18,10 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := cloudwatch.NewInMemoryBackend()
 	h := cloudwatch.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &cloudwatchsdk.Client{}, h.GetSupportedOperations(), nil)
+	sdkcheck.CheckCompleteness(t, &cloudwatchsdk.Client{}, h.GetSupportedOperations(), []string{
+		"DeleteMetricDataQueryDefinition",
+		"GetMetricDataQueryDefinition",
+		"ListMetricDataQueryDefinitions",
+		"PutMetricDataQueryDefinition",
+	})
 }

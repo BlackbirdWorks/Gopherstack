@@ -2,6 +2,10 @@
 // the table of AWS SDK operation schemas the Step Functions SDK integration
 // serves without linking the SDK service clients. Schemas packages no other
 // package links are encoded to sdkwire/models instead of being imported.
+//
+// Run it with `task sfn-schema-gen` after every aws-sdk-go-v2 bump; the task
+// also runs cmd/ccwiregen. A legacy service whose SDK now ships schemas is
+// served from them and its legacy model is deleted.
 package main
 
 import (
@@ -80,6 +84,7 @@ var (
 
 type op struct {
 	name, in, out, token string
+	skip                 []string
 }
 
 type svc struct {
@@ -128,16 +133,7 @@ type legacySvc struct {
 // legacyServices are served from models extracted from their pinned
 // (pre-schema) SDK clients.
 func legacyServices() map[string]legacyProtocol {
-	query := legacyProtocol{protoQuery, prefixQuery, "queryProtocol"}
-	json11 := legacyProtocol{protoJSON11, prefixJSON11, "awsjson11Protocol"}
-	restJSON := legacyProtocol{protoRestJSON, prefixRestJSON, "restjson1Protocol"}
-
 	return map[string]legacyProtocol{
-		"autoscaling": query, "cloudformation": query, "elasticache": query, "elasticloadbalancingv2": query,
-		"iam": query, "rds": query, "redshift": query, "ses": query, "sns": query, "sts": query,
-		"ssm": json11, "redshiftdata": json11, "rekognition": json11,
-		"ec2":       {protoEC2, prefixEC2, "ec2queryProtocol"},
-		"scheduler": restJSON, "efs": restJSON,
 		"route53": {protoRestXML, prefixRestXML, "restxmlProtocol"},
 	}
 }
@@ -153,7 +149,13 @@ func writeLegacyModels() []legacySvc {
 
 		dir := moduleDir(key)
 		if _, err := os.Stat(filepath.Join(dir, "schemas")); err == nil {
-			log.Fatalf("%s now has schemas; drop it from legacyServices", key)
+			warnf("%s now ships schemas; serving it from them and dropping its legacy model", key)
+
+			if rerr := os.Remove(filepath.Join(legacyDir, key+".json.gz")); rerr != nil && !os.IsNotExist(rerr) {
+				log.Fatal(rerr)
+			}
+
+			continue
 		}
 
 		model := extract(dir, proto.name, proto.prefix, protocolVersion(dir, proto))
@@ -270,6 +272,8 @@ func scan(key, dir string) (svc, map[string]string) {
 		s.signing = sm[1]
 	}
 
+	schemaSrc := readSchemas(dir)
+
 	files, _ := filepath.Glob(filepath.Join(dir, "api_op_*.go"))
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
@@ -284,7 +288,7 @@ func scan(key, dir string) (svc, map[string]string) {
 			log.Fatalf("%s: no op schema in %s", key, f)
 		}
 
-		o := op{name: om[1], in: om[2], out: om[3]}
+		o := op{name: om[1], in: om[2], out: om[3], skip: unserializedMembers(om[2], src, schemaSrc)}
 		if tm := reToken.FindStringSubmatch(src); tm != nil {
 			o.token = tm[1]
 		}
@@ -295,6 +299,47 @@ func scan(key, dir string) (svc, map[string]string) {
 	sort.Slice(s.ops, func(i, j int) bool { return s.ops[i].name < s.ops[j].name })
 
 	return s, map[string]string{m[1]: imports[m[1]]}
+}
+
+func readSchemas(dir string) string {
+	files, _ := filepath.Glob(filepath.Join(dir, "schemas", "*.go"))
+
+	var b strings.Builder
+
+	for _, f := range files {
+		b.WriteString(mustRead(f))
+	}
+
+	return b.String()
+}
+
+// unserializedMembers returns the input members the schema declares but the
+// generated serializer never writes (RDS SourceRegion, which only feeds the
+// presigner). Streaming payload members are written separately and kept.
+func unserializedMembers(in, opSrc, schemaSrc string) []string {
+	if in == nilRef || strings.Contains(opSrc, "EventStream") {
+		return nil
+	}
+
+	name := strings.TrimPrefix(in, "schemas.")
+	declared := regexp.MustCompile(`(?m)^var `+name+`_(\w+) = &`).FindAllStringSubmatch(schemaSrc, -1)
+
+	var skip []string
+
+	for _, d := range declared {
+		member := d[1]
+		if strings.Contains(opSrc, "schemas."+name+"_"+member+")") ||
+			strings.Contains(opSrc, "schemas."+name+"_"+member+",") ||
+			regexp.MustCompile(`\b`+member+` +io\.Reader\b`).MatchString(opSrc) {
+			continue
+		}
+
+		skip = append(skip, member)
+	}
+
+	sort.Strings(skip)
+
+	return skip
 }
 
 func mustRead(p string) string {
@@ -361,6 +406,10 @@ func write(svcs, modeled []svc, protoImports map[string]string, legacy []legacyS
 
 			if o.token != "" {
 				fmt.Fprintf(&b, ", Token: %q", o.token)
+			}
+
+			if len(o.skip) > 0 {
+				fmt.Fprintf(&b, ", Skip: %#v", o.skip)
 			}
 
 			b.WriteString("},\n")

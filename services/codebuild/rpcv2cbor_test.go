@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/sdktest"
+	"github.com/blackbirdworks/gopherstack/pkgs/testclient"
 	"github.com/blackbirdworks/gopherstack/services/codebuild"
 )
 
@@ -151,7 +152,7 @@ func TestRPCv2CBOR_JSONProtocolStillServed(t *testing.T) {
 			req.Header.Set("X-Amz-Target", tt.target)
 			req.Header.Set("Content-Type", "application/x-amz-json-1.1")
 
-			resp, err := http.DefaultClient.Do(req)
+			resp, err := testclient.New(t).Do(req)
 			require.NoError(t, err)
 
 			defer resp.Body.Close()

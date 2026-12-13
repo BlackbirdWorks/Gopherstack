@@ -51,6 +51,7 @@ type CreateDocumentInput struct {
 	Content        *string
 	Name           *string
 	Attachments    []types.AttachmentsSource
+	CloudProviders []types.CloudProvider
 	DisplayName    *string
 	DocumentFormat types.DocumentFormat `json:",omitempty"`
 	DocumentType   types.DocumentType   `json:",omitempty"`

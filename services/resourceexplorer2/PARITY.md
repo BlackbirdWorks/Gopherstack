@@ -1,6 +1,6 @@
 ---
 service: resourceexplorer2
-sdk_module: aws-sdk-go-v2/service/resourceexplorer2@v1.33.4
+sdk_module: aws-sdk-go-v2/service/resourceexplorer2@v1.34.1
 last_audit_commit: e1a1dfbea
 last_audit_date: 2026-10-18
 overall: B            # 29 of 32 SDK operations are backed by real state and verified through the SDK client; the three service-view and streaming-access operations are not implemented.

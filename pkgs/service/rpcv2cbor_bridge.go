@@ -65,21 +65,26 @@ func (b RPCv2CBORBridge) serve(c *echo.Context, next echo.HandlerFunc) error {
 	req := c.Request()
 	op := b.Operation(req)
 
-	raw, err := httputils.ReadBody(req)
-	if err != nil {
-		return WriteRPCv2CBORError(c, http.StatusInternalServerError, "InternalFailure", "internal server error")
-	}
+	raw, readErr := httputils.ReadBody(req)
 
-	jsonBody, err := rpcv2CBORToJSON(raw)
-	if err != nil {
-		return WriteRPCv2CBORError(c, http.StatusBadRequest, "SerializationException", err.Error())
+	var jsonBody []byte
+
+	if readErr == nil {
+		var convErr error
+
+		if jsonBody, convErr = rpcv2CBORToJSON(raw); convErr != nil {
+			return WriteRPCv2CBORError(c, http.StatusBadRequest, "SerializationException", convErr.Error())
+		}
 	}
 
 	req.Header.Set("X-Amz-Target", b.Name+"."+op)
 	req.Header.Set("Content-Type", jsonContentType)
-	req.Header.Del("Content-Length")
-	req.Body = io.NopCloser(bytes.NewReader(jsonBody))
-	req.ContentLength = int64(len(jsonBody))
+
+	if readErr == nil {
+		req.Header.Del("Content-Length")
+		req.Body = io.NopCloser(bytes.NewReader(jsonBody))
+		req.ContentLength = int64(len(jsonBody))
+	}
 
 	orig := c.Response()
 	buf := &bufferedResponse{header: http.Header{}}
@@ -169,10 +174,14 @@ func errorToCBOR(v any, header string) cbor.Value {
 		m["__type"] = header
 	}
 
-	if msg, has := m["Message"]; has {
-		if _, lower := m["message"]; !lower {
-			m["message"] = msg
-		}
+	msg, upper := m["Message"]
+	lowerMsg, lower := m["message"]
+
+	switch {
+	case upper && !lower:
+		m["message"] = msg
+	case lower && !upper:
+		m["Message"] = lowerMsg
 	}
 
 	return anyToUntypedCBOR(m)

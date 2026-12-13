@@ -18,5 +18,8 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := autoscaling.NewInMemoryBackend()
 	h := autoscaling.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &autoscalingsdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &autoscalingsdk.Client{}, h.GetSupportedOperations(), []string{
+		"DescribeAccountSettings",
+		"PutAccountSetting",
+	})
 }

@@ -1,6 +1,6 @@
 ---
 service: cur
-sdk_module: aws-sdk-go-v2/service/costandusagereportservice@v1.43.4
+sdk_module: aws-sdk-go-v2/service/costandusagereportservice@v1.44.0
 last_audit_commit: 4ae40e79e
 last_audit_date: 2026-10-18
 overall: B            # all 7 SDK operations are state-backed and SDK-driven in-package; B until a Docker integration test runs and the open items close.

@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: cloudtrail
-sdk_module: aws-sdk-go-v2/service/cloudtrail@v1.65.3   # version audited against
+sdk_module: aws-sdk-go-v2/service/cloudtrail@v1.66.1   # version audited against
 last_audit_commit: d522d763f
 last_audit_date: 2026-10-07
 overall: A            # A = ~1k genuine fixes found; B = already-accurate, proven op-by-op

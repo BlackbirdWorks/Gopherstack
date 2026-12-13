@@ -35,6 +35,7 @@ type wireELBv2CreateTargetGroupInput struct {
 	Port                       *int32
 	Protocol                   elbv2types.ProtocolEnum `json:",omitempty"`
 	ProtocolVersion            *string
+	QuicCidEncryptionEnabled   *bool
 	Tags                       []elbv2types.Tag
 	TargetControlPort          *int32
 	TargetType                 elbv2types.TargetTypeEnum `json:",omitempty"`

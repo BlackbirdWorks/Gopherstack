@@ -609,7 +609,68 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := iam.NewInMemoryBackend()
 	h := iam.NewHandler(backend)
 
-	notImplemented := []string{}
+	notImplemented := []string{
+
+		"CreateWorkloadIdentityProvider",
+
+		"CreateWorkloadIdentityProviderOutboundSigner",
+
+		"CreateWorkloadIdentityTemplate",
+
+		"DeleteWorkloadIdentityProvider",
+
+		"DeleteWorkloadIdentityProviderOutboundSigner",
+
+		"DeleteWorkloadIdentityProviderResourcePolicy",
+
+		"DeleteWorkloadIdentityTemplate",
+
+		"DeleteWorkloadIdentityTemplateAttestationPolicy",
+
+		"DisableOrganizationLevelResources",
+
+		"DisableWorkloadIdentityProviderOutboundSigner",
+
+		"EnableOrganizationLevelResources",
+
+		"EnableWorkloadIdentityProviderOutboundSigner",
+
+		"GetWorkloadIdentityProvider",
+
+		"GetWorkloadIdentityProviderDeletionStatus",
+
+		"GetWorkloadIdentityProviderResourcePolicy",
+
+		"GetWorkloadIdentityTemplate",
+
+		"GetWorkloadIdentityTemplateAttestationPolicy",
+
+		"ListWorkloadIdentityProviderOutboundSigners",
+
+		"ListWorkloadIdentityProviderTags",
+
+		"ListWorkloadIdentityProviders",
+
+		"ListWorkloadIdentityTemplateTags",
+
+		"ListWorkloadIdentityTemplates",
+
+		"PutWorkloadIdentityProviderResourcePolicy",
+
+		"PutWorkloadIdentityTemplateAttestationPolicy",
+
+		"TagWorkloadIdentityProvider",
+
+		"TagWorkloadIdentityTemplate",
+
+		"UntagWorkloadIdentityProvider",
+
+		"UntagWorkloadIdentityTemplate",
+
+		"UpdateOpenIDConnectProvider",
+
+		"UpdateWorkloadIdentityProviderOutboundSigner",
+	}
 	sdkcheck.CheckCompleteness(t, &iamsdk.Client{}, h.GetSupportedOperations(), notImplemented)
 }
 

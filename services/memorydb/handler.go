@@ -119,6 +119,10 @@ func (h *Handler) ChaosRegions() []string { return []string{h.Backend.Region()} 
 // RouteMatcher returns a function that matches MemoryDB JSON 1.1 API requests.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
+		if cborRoute().Matches(c.Request()) {
+			return true
+		}
+
 		target := c.Request().Header.Get("X-Amz-Target")
 
 		if strings.HasPrefix(target, memorydbTargetPrefix) {
@@ -134,6 +138,10 @@ func (h *Handler) MatchPriority() int { return memorydbMatchPriority }
 
 // ExtractOperation extracts the operation name from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	target := c.Request().Header.Get("X-Amz-Target")
 
 	if !strings.HasPrefix(target, memorydbTargetPrefix) {
@@ -174,7 +182,7 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 
 // Handler returns the Echo handler function for MemoryDB requests.
 func (h *Handler) Handler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		ctx := c.Request().Context()
 		log := logger.Load(ctx)
 
@@ -204,7 +212,7 @@ func (h *Handler) Handler() echo.HandlerFunc {
 		regionCtx := context.WithValue(ctx, regionContextKey{}, region)
 
 		return h.dispatch(regionCtx, c, op, body)
-	}
+	})
 }
 
 // dispatch routes to the appropriate handler based on the operation name.

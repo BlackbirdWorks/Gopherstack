@@ -1,6 +1,6 @@
 ---
 service: ecrpublic
-sdk_module: aws-sdk-go-v2/service/ecrpublic@v1.47.3
+sdk_module: aws-sdk-go-v2/service/ecrpublic@v1.49.0
 last_audit_commit: 5bb0d02ee
 last_audit_date: 2026-10-10
 overall: A            # A: SDK-driven test/integration suite TestIntegration_ECRPublic_RepositoryImageLifecycle (test/integration/ecrpublic_test.go) + every buildable gap closed; remaining divergences are structural_gaps.
@@ -36,7 +36,8 @@ families:
   Registry: {status: ok, note: "DescribeRegistries/Get+PutRegistryCatalogData/GetAuthorizationToken -- see items_still_open for the single-tenant and dummy-credential simplifications."}
   ImagesAndLayers: {status: ok, note: "BatchCheckLayerAvailability/InitiateLayerUpload/UploadLayerPart/CompleteLayerUpload/PutImage/BatchDeleteImage/DescribeImages/DescribeImageTags all mutate real in-memory state: layer bytes are buffered and SHA256-verified, PutImage verifies every layer/config digest a manifest references was actually uploaded first (and every child manifest of an OCI index was pushed), and BatchDeleteImage's by-tag vs by-digest semantics match AWS (by-tag removes only the binding; the image survives untagged)."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/ecrpublic@v1.49.0 added 19 operations that are not implemented: AssociateRepositories, CreatePremiumRepository, DeletePremiumRepository, DeletePremiumRepositoryPolicy, DescribeEntitledImageTags, DescribeEntitledImages, DescribeEntitledRepositories, DescribeImageScanFindings, DescribePremiumRepositories, DisassociateRepositories, GetDownloadUrlForPublisherReport, GetPremiumRepositoryCatalogData, GetPremiumRepositoryPolicy, ListPublisherReports, PutPremiumRepositoryCatalogData, PutPremiumRepositoryProducts, SetImageStatus, SetPremiumRepositoryPolicy, SetRepositoryState. New SDK surface, not yet modelled."
 structural_gaps:
   - "No Docker Registry v2 data plane: a docker push/pull addresses the repositoryUri host (public.ecr.aws/<alias>/<name>), which needs public DNS and TLS the emulator cannot own, and /v2/ on the emulator port is already claimed by services/ecr, whose embedded distribution registry is itself not coupled to its control-plane state. The layer/image control-plane ops are real (bytes buffered and SHA256-verified, manifests validated, tags tracked) but nothing serves blobs over /v2."
   - "GetAuthorizationToken returns a stable AWS:password credential: with no registry to authenticate against there is nothing for a docker login to be checked by (same convention as services/ecr)."

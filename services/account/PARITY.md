@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: account
-sdk_module: aws-sdk-go-v2/service/account@v1.42.2   # (now a real go.mod/go.sum
+sdk_module: aws-sdk-go-v2/service/account@v1.43.0   # (now a real go.mod/go.sum
   # dependency, added this pass via `go get` -- prior passes only fetched it
   # read-only into GOMODCACHE. Also added services/account/sdk_completeness_test.go,
   # which was entirely missing before this pass -- this service had zero

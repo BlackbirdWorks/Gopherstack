@@ -180,15 +180,18 @@ type xmlCustomDBEngineVersionAMI struct {
 }
 
 type createCustomDBEngineVersionResponse struct {
-	Image *xmlCustomDBEngineVersionAMI `xml:"CreateCustomDBEngineVersionResult>Image,omitempty"`
+	XMLName xml.Name                          `xml:"CreateCustomDBEngineVersionResponse"`
+	Xmlns   string                            `xml:"xmlns,attr"`
+	Result  createCustomDBEngineVersionResult `xml:"CreateCustomDBEngineVersionResult"`
+}
 
-	XMLName                    xml.Name `xml:"CreateCustomDBEngineVersionResponse"`
-	Xmlns                      string   `xml:"xmlns,attr"`
-	Engine                     string   `xml:"CreateCustomDBEngineVersionResult>Engine"`
-	EngineVersion              string   `xml:"CreateCustomDBEngineVersionResult>EngineVersion"`
-	DBEngineVersionArn         string   `xml:"CreateCustomDBEngineVersionResult>DBEngineVersionArn,omitempty"`
-	Status                     string   `xml:"CreateCustomDBEngineVersionResult>Status,omitempty"`
-	DBEngineVersionDescription string   `xml:"CreateCustomDBEngineVersionResult>DBEngineVersionDescription,omitempty"`
+type createCustomDBEngineVersionResult struct {
+	Image                      *xmlCustomDBEngineVersionAMI `xml:"Image,omitempty"`
+	Engine                     string                       `xml:"Engine"`
+	EngineVersion              string                       `xml:"EngineVersion"`
+	DBEngineVersionArn         string                       `xml:"DBEngineVersionArn,omitempty"`
+	Status                     string                       `xml:"Status,omitempty"`
+	DBEngineVersionDescription string                       `xml:"DBEngineVersionDescription,omitempty"`
 }
 
 type deleteCustomDBEngineVersionResponse struct {
@@ -222,15 +225,17 @@ func (h *Handler) handleCreateCustomDBEngineVersion(vals url.Values) (any, error
 	h.applyCreateTags(vals, cev.DBEngineVersionArn)
 
 	resp := &createCustomDBEngineVersionResponse{
-		Xmlns:                      rdsXMLNS,
-		Engine:                     cev.Engine,
-		EngineVersion:              cev.EngineVersion,
-		DBEngineVersionArn:         cev.DBEngineVersionArn,
-		Status:                     cev.Status,
-		DBEngineVersionDescription: cev.Description,
+		Xmlns: rdsXMLNS,
+		Result: createCustomDBEngineVersionResult{
+			Engine:                     cev.Engine,
+			EngineVersion:              cev.EngineVersion,
+			DBEngineVersionArn:         cev.DBEngineVersionArn,
+			Status:                     cev.Status,
+			DBEngineVersionDescription: cev.Description,
+		},
 	}
 	if cev.ImageID != "" {
-		resp.Image = &xmlCustomDBEngineVersionAMI{ImageID: cev.ImageID, Status: cev.Status}
+		resp.Result.Image = &xmlCustomDBEngineVersionAMI{ImageID: cev.ImageID, Status: cev.Status}
 	}
 
 	return resp, nil

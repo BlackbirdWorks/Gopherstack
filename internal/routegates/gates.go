@@ -7,7 +7,10 @@ import (
 	"github.com/blackbirdworks/gopherstack/pkgs/service"
 )
 
-const transcribeShape = "Transcribe"
+const (
+	transcribeShape = "Transcribe"
+	textractShape   = "Textract"
+)
 
 // namespaced returns prefix plus the form botocore clients send, which prepends "com.amazonaws.<ns>".
 func namespaced(ns, prefix string) []string {
@@ -103,13 +106,24 @@ func TargetGates() map[string][]string {
 // shape name; /service/<name>/operation/<Op> passes the service's target gate.
 func CBORGates() map[string]string {
 	return map[string]string{
+		"ACMPCA":                        "ACMPrivateCA",
 		"AppStream":                     "PhotonAdminProxyService",
+		"CloudHSMV2":                    "BaldrApiService",
 		"CodeBuild":                     "CodeBuild_20161006",
 		"CodeConnections":               "CodeConnections_20231201",
 		"CodeDeploy":                    "CodeDeploy_20141006",
 		"CodePipeline":                  "CodePipeline_20150709",
+		"Comprehend":                    "Comprehend_20171127",
 		"DataSync":                      "FmrsService",
+		"DirectConnect":                 "OvertureService",
+		"DirectoryService":              "DirectoryService_20150416",
 		"MarketplaceEntitlementService": "AWSMPEntitlementService",
+		"MemoryDB":                      "AmazonMemoryDB",
+		"ResourceGroupsTaggingAPI":      "ResourceGroupsTaggingAPI_20170126",
+		"ServiceCatalog":                "AWS242ServiceCatalogService",
+		"ServiceDiscovery":              "Route53AutoNaming_v20170314",
+		"Shield":                        "AWSShield_20160616",
+		"Textract":                      textractShape,
 		"Transcribe":                    transcribeShape,
 		"Translate":                     "AWSShineFrontendService_20170701",
 		"WorkSpaces":                    "WorkspacesService",

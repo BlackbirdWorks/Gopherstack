@@ -194,8 +194,9 @@ func (c *Client) ListAliases(ctx context.Context, in *ListAliasesInput) (*ListAl
 }
 
 type ListKeysInput struct {
-	Limit  *int32
-	Marker *string
+	Limit          *int32
+	Marker         *string
+	ResourceOwners []types.ResourceOwnerType
 }
 
 type ListKeysOutput struct {

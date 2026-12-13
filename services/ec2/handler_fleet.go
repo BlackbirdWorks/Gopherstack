@@ -98,14 +98,16 @@ type networkInsightsPathItem struct {
 
 func toFleetItem(f *Fleet, tags map[string]string) fleetItem {
 	item := fleetItem{
-		FleetID:                         f.FleetID,
-		FleetState:                      f.FleetState,
-		FleetType:                       f.FleetType,
-		TotalTargetCapacity:             f.TotalTargetCapacity,
-		OnDemandTargetCapacity:          f.OnDemandTargetCapacity,
-		SpotTargetCapacity:              f.SpotTargetCapacity,
-		TargetCapacityUnitType:          f.TargetCapacityUnitType,
-		DefaultTargetCapacityType:       f.DefaultTargetCapacityType,
+		FleetID:    f.FleetID,
+		FleetState: f.FleetState,
+		FleetType:  f.FleetType,
+		TargetCapacity: fleetTargetCapacityItem{
+			TotalTargetCapacity:       f.TotalTargetCapacity,
+			OnDemandTargetCapacity:    f.OnDemandTargetCapacity,
+			SpotTargetCapacity:        f.SpotTargetCapacity,
+			TargetCapacityUnitType:    f.TargetCapacityUnitType,
+			DefaultTargetCapacityType: f.DefaultTargetCapacityType,
+		},
 		ExcessCapacityTerminationPolicy: f.ExcessCapacityTerminationPolicy,
 		Errors:                          fleetErrorSet{Items: []fleetErrorItem{}},
 		Instances:                       fleetInstanceItemSet{Items: []fleetInstanceItem{}},

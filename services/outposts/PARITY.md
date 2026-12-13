@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: outposts
-sdk_module: aws-sdk-go-v2/service/outposts@v1.74.3   # go.mod's actual pin at this audit (unchanged)
+sdk_module: aws-sdk-go-v2/service/outposts@v1.75.0   # go.mod's actual pin at this audit (unchanged)
 last_audit_commit: 4049cb9ee # HEAD immediately before this 2026-09-06 pass's own fix commit
 last_audit_date: 2026-10-10
 # 2026-09-06 pass: two filed issues (gopherstack-vsmv, gopherstack-glw7), one real fix, one

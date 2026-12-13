@@ -892,8 +892,7 @@ func toXMLClusterWithTags(c *Cluster, tags map[string]string) xmlCluster {
 		ClusterIdentifier:                    c.ClusterIdentifier,
 		NodeType:                             c.NodeType,
 		ClusterType:                          c.ClusterType,
-		Endpoint:                             c.Endpoint,
-		EndpointPort:                         c.Port,
+		Endpoint:                             xmlClusterEndpoint{Address: c.Endpoint, Port: c.Port},
 		ClusterStatus:                        c.Status,
 		ClusterAvailabilityStatus:            "Available",
 		AvailabilityZoneRelocationStatus:     relocationStatus(c.AvailabilityZoneRelocation),
@@ -1102,12 +1101,17 @@ type redshiftErrorResponse struct {
 	Error   redshiftError `xml:"Error"`
 }
 
+type xmlClusterEndpoint struct {
+	Address string `xml:"Address"`
+	Port    int    `xml:"Port,omitempty"`
+}
+
 type xmlCluster struct {
 	ClusterSnapshotCopyStatus        *xmlClusterSnapshotCopyStatus `xml:"ClusterSnapshotCopyStatus,omitempty"`
 	AquaConfiguration                xmlAquaConfig                 `xml:"AquaConfiguration"`
 	ClusterSubnetGroupName           string                        `xml:"ClusterSubnetGroupName,omitempty"`
 	DefaultIamRoleArn                string                        `xml:"DefaultIamRoleArn,omitempty"`
-	Endpoint                         string                        `xml:"Endpoint>Address"`
+	Endpoint                         xmlClusterEndpoint            `xml:"Endpoint"`
 	ClusterStatus                    string                        `xml:"ClusterStatus"`
 	NodeType                         string                        `xml:"NodeType"`
 	ClusterAvailabilityStatus        string                        `xml:"ClusterAvailabilityStatus"`
@@ -1144,7 +1148,6 @@ type xmlCluster struct {
 	ClusterNodes                         xmlClusterNodes `xml:"ClusterNodes"`
 	ManualSnapshotRetentionPeriod        int             `xml:"ManualSnapshotRetentionPeriod"`
 	AutomatedSnapshotRetentionPeriod     int             `xml:"AutomatedSnapshotRetentionPeriod"`
-	EndpointPort                         int             `xml:"Endpoint>Port,omitempty"`
 	NumberOfNodes                        int             `xml:"NumberOfNodes,omitempty"`
 	EnhancedVpcRouting                   bool            `xml:"EnhancedVpcRouting"`
 	Encrypted                            bool            `xml:"Encrypted"`

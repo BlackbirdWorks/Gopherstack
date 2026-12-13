@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: elasticsearch
-sdk_module: aws-sdk-go-v2/service/elasticsearchservice@v1.51.3
+sdk_module: aws-sdk-go-v2/service/elasticsearchservice@v1.54.1
 last_audit_commit: 366fb4907                    # HEAD after the 2026-09-18 reqfielddiff tier-1 sweep (reserved-instance pagination)
 last_audit_date: 2026-10-10
 overall: A            # gopherstack-6flj pass (2026-08-15): the outbound cross-cluster-search-connection
@@ -80,6 +80,7 @@ ops:
   PurchaseReservedElasticsearchInstanceOffering: {wire: ok, errors: fixed, state: fixed, persist: ok, note: "FIXED (2026-09-04 pass) -- never validated ReservedElasticsearchInstanceOfferingId against the known offering; an unknown offering ID silently created a reservation with zero-value InstanceType/FixedPrice/UsagePrice/Duration and 200 OK instead of the modelled ResourceNotFoundException. See Notes."}
 gaps: []
 items_still_open:
+  - "service/elasticsearchservice@v1.54.1 added 1 operation that is not implemented: UpdateClone. New SDK surface, not yet modelled."
 structural_gaps:
   - "DescribeDomainAutoTunes MaxResults: auto-tune actions are produced by analysis of live cluster metrics; with no cluster there is no action history to page."
 deferred: []              # this pass's target deferred item (DescribeElasticsearchDomainConfig per-field OptionStatus) is now implemented; remaining edges tracked under gaps above

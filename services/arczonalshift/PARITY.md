@@ -1,6 +1,6 @@
 ---
 service: arczonalshift
-sdk_module: aws-sdk-go-v2/service/arczonalshift@v1.34.1
+sdk_module: aws-sdk-go-v2/service/arczonalshift@v1.35.1
 last_audit_commit: 80b7bb8b3
 last_audit_date: 2026-10-14
 overall: A

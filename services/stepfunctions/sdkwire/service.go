@@ -7,7 +7,7 @@
 // which load an embedded copy of the graph (models/) so the package's init
 // cost and ~4 MB of code stay out of the binary; the rest use models
 // extracted from their generated clients (legacy/). After an
-// SDK bump run `go run ./cmd/sfnschemagen` and then `go run ./cmd/ccwiregen`
+// SDK bump run `task sfn-schema-gen` and then `go run ./cmd/ccwiregen`
 // (the Cloud Control wire structs in internal/app) from the repo root; parity
 // tests in this package check every operation against the real clients.
 package sdkwire
@@ -27,6 +27,8 @@ type Op struct {
 	Token string
 	// Sanitize names input members the SDK cuts to their last "/" segment.
 	Sanitize []string
+	// Skip names input members the SDK's generated serializer never writes.
+	Skip []string
 }
 
 // Service describes one AWS service's wire protocol and operations.

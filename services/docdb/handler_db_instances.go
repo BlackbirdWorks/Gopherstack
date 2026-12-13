@@ -171,8 +171,7 @@ func toXMLInstance(inst *DBInstance) xmlDBInstance {
 		DBInstanceClass:              inst.DBInstanceClass,
 		Engine:                       inst.Engine,
 		DBInstanceStatus:             observedStatus(inst.DBInstanceStatus, inst.readyAt),
-		Endpoint:                     inst.Endpoint,
-		Port:                         inst.Port,
+		Endpoint:                     xmlInstanceEndpoint{Address: inst.Endpoint, Port: inst.Port},
 		DBInstanceArn:                inst.DBInstanceArn,
 		EngineVersion:                inst.EngineVersion,
 		AvailabilityZone:             inst.AvailabilityZone,
@@ -207,6 +206,11 @@ func toXMLCertificateDetails(caID string) *xmlCertificateDetails {
 	return &xmlCertificateDetails{CAIdentifier: caID, ValidTill: certificateValidTill(caID)}
 }
 
+type xmlInstanceEndpoint struct {
+	Address string `xml:"Address,omitempty"`
+	Port    int    `xml:"Port"`
+}
+
 type xmlDBInstance struct {
 	CertificateDetails           *xmlCertificateDetails `xml:"CertificateDetails,omitempty"`
 	DBInstanceIdentifier         string                 `xml:"DBInstanceIdentifier"`
@@ -214,7 +218,7 @@ type xmlDBInstance struct {
 	DBInstanceClass              string                 `xml:"DBInstanceClass"`
 	Engine                       string                 `xml:"Engine"`
 	DBInstanceStatus             string                 `xml:"DBInstanceStatus"`
-	Endpoint                     string                 `xml:"Endpoint>Address,omitempty"`
+	Endpoint                     xmlInstanceEndpoint    `xml:"Endpoint"`
 	DBInstanceArn                string                 `xml:"DBInstanceArn,omitempty"`
 	EngineVersion                string                 `xml:"EngineVersion,omitempty"`
 	AvailabilityZone             string                 `xml:"AvailabilityZone,omitempty"`
@@ -231,7 +235,6 @@ type xmlDBInstance struct {
 	PubliclyAccessible           bool                   `xml:"PubliclyAccessible"`
 	CopyTagsToSnapshot           bool                   `xml:"CopyTagsToSnapshot"`
 	PerformanceInsightsEnabled   bool                   `xml:"PerformanceInsightsEnabled"`
-	Port                         int                    `xml:"Endpoint>Port"`
 	PromotionTier                int                    `xml:"PromotionTier"`
 }
 

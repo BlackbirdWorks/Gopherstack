@@ -1,6 +1,6 @@
 ---
 service: bedrockagentcore
-sdk_module: aws-sdk-go-v2/service/bedrockagentcore@v1.50.3
+sdk_module: aws-sdk-go-v2/service/bedrockagentcore@v1.63.0
 last_audit_commit: 71065ec09
 last_audit_date: 2026-10-22
 overall: B            # 32 of 67 data-plane operations are served with real behavior; the rest (A/B tests, payments, evaluation runs, recommendations, harness invoke, memory extraction, browser automation) are not served.
@@ -45,6 +45,7 @@ families:
   Identity: {status: ok, note: "Workload access tokens (user tokens verified against the issuer JWKS), API keys read from Secrets Manager, OAuth2 client-credentials tokens fetched from the provider's token endpoint and the USER_FEDERATION three-legged flow."}
   Wire: {status: ok, note: "Routes, members, headers, epoch and date-time formats and error codes follow the pinned SDK serializers and deserializers."}
 items_still_open:
+  - "service/bedrockagentcore@v1.63.0 added 15 operations that are not implemented: AuthorizePaymentIntent, CancelPaymentIntent, CapturePaymentIntent, CreateBuyerApprovalUrl, CreatePaymentIntent, DeleteDatasetGeneration, GetAgentInsight, GetDatasetGeneration, GetPaymentIntent, InitiatePaymentIntent, InvokeWebSearch, ListAgentInsights, ListDatasetGenerations, StartDatasetGeneration, UpdateAgentInsight. New SDK surface, not yet modelled."
   - Unserved operations: AB tests, batch evaluation, payments, recommendations, InvokeHarness, IngestData, memory extraction jobs, SaveBrowserSessionProfile, InvokeBrowser and UpdateBrowserStream have no routes
   - Retrieval: RetrieveMemoryRecords ranks with lexical BM25 only, so records sharing no term with the query are not returned
   - "Runtimes: runtimes without a customJWTAuthorizer accept any caller and no IAM policy is evaluated"

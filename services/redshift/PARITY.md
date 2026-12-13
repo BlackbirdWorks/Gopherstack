@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: redshift
-sdk_module: aws-sdk-go-v2/service/redshift@v1.71.3
+sdk_module: aws-sdk-go-v2/service/redshift@v1.74.1
 sibling_sdk_modules: [aws-sdk-go-v2/service/redshiftserverless@v1.38.5]  # pinned in go.mod 2026-08-13, bd gopherstack-0w2p; see "Redshift Serverless" family row
 last_audit_commit: 68761ba3a
 last_audit_date: 2026-10-12  # 2026-10-01: serverless ScheduledActionResponse.NextInvocations computed from the {"at"|"cron"} union within StartTime/EndTime (disabled yields none); TestSDKRoundTrip_ServerlessScheduledActionNextInvocations.
@@ -92,7 +92,9 @@ structural_gaps:
   - "Serverless Workgroup.CrossAccountVpcs/PatchVersion/PendingTrackName/WorkgroupVersion and Endpoint.VpcEndpoints are unmodeled: they need a patch catalog, track-upgrade scheduler and real ENI allocation."
   - "CreateCluster.LoadSampleData has no SQL engine to load into; CreateCluster.AdditionalInfo and RestoreFromClusterSnapshot.AdditionalInfo are documented as Reserved."
   - "ModifyCluster.MaintenanceTrackName stays in PendingModifiedValues (as the SDK docs say): no maintenance window runs. ElasticIp is syntax-checked only (no EC2 elastic IP lookup) and MasterPasswordSecretArn is minted without a Secrets Manager secret."
-items_still_open: []
+items_still_open:
+  - "service/redshift@v1.74.1 added 1 operation that is not implemented: ModifyAccountAttributes. New SDK surface, not yet modelled."
+  - "service/redshiftserverless@v1.49.1 added 5 operations that are not implemented: CreateRoleAssociation, DeleteRoleAssociation, GetExpressConfiguration, ListRoleAssociations, UpdateExpressConfiguration. New SDK surface, not yet modelled."
 deferred: []      # all 17 prior deferred families field-diffed in the 2026-07-22 pass, see families above
 leaks: {status: clean, note: "reviewed reconciler.go: StartReconciler/StopReconciler use a WaitGroup + stop channel, idempotent, no per-cluster goroutines. New Qev2IdcApplication store.Table this pass introduces no goroutines/tickers -- registered through the existing store.Registry the same way every other table is (store_setup.go), snapshotted/restored generically via registry.SnapshotAll/RestoreAll, no bespoke persistence code added."}
 ---

@@ -1,6 +1,6 @@
 ---
 service: secretsmanager
-sdk_module: aws-sdk-go-v2/service/secretsmanager@v1.50.4
+sdk_module: aws-sdk-go-v2/service/secretsmanager@v1.52.1
 last_audit_commit: d522d763f  # 2026-09-19 leak-audit follow-up (gopherstack-1x2u0)
 last_audit_date: 2026-10-12
 overall: A            # 2026-08-30 pass: two real filter bugs found and fixed, both in the shared
@@ -80,7 +80,8 @@ families:
   persistence: {status: ok, note: "Snapshot/Restore round-trips all fields including json:\"-\" internal fields via secretSnapshot; Tags.Close() called on replace to avoid Prometheus registry leaks; rotation scheduler re-armed on restore when RotationEnabled"}
   concurrency-locking: {status: fixed, note: "see leaks — RLock-guarded reads were lazily mutating the coarse per-region maps; fixed with non-mutating *StoreRO accessors"}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/secretsmanager@v1.52.1 added 3 operations that are not implemented: AssociateCrossAccountReplica, DisassociateCrossAccountReplica, ListResourcePolicies. New SDK surface, not yet modelled."
 structural_gaps:
   - "PutSecretValueInput.RotationToken is a cross-account/assumed-role rotation identity token with no session or trust engine to validate it against."
 deferred:

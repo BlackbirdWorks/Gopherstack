@@ -162,6 +162,10 @@ func (h *Handler) ChaosRegions() []string { return []string{h.Backend.Region()} 
 // this service's exact X-Amz-Target prefix.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
+		if cborRoute().Matches(c.Request()) {
+			return true
+		}
+
 		target := c.Request().Header.Get("X-Amz-Target")
 
 		return strings.HasPrefix(target, directConnectTargetPrefix)
@@ -176,6 +180,10 @@ func (h *Handler) MatchPriority() int { return service.PriorityHeaderExact }
 
 // ExtractOperation extracts the operation name from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	return strings.TrimPrefix(c.Request().Header.Get("X-Amz-Target"), directConnectTargetPrefix)
 }
 
@@ -216,7 +224,7 @@ func extractFirstResourceByKeys(body map[string]jsontext.Value, keys ...string) 
 
 // Handler returns the Echo handler function for Direct Connect requests.
 func (h *Handler) Handler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		if !isGatewayOp(h.ExtractOperation(c)) {
 			if p := h.peers.Get(awsmeta.Region(c.Request().Context())); p != nil {
 				return p.Handler()(c)
@@ -235,7 +243,7 @@ func (h *Handler) Handler() echo.HandlerFunc {
 			},
 			h.handleError,
 		)
-	}
+	})
 }
 
 // dispatch routes action to its handler via the flat opTable() map, keeping

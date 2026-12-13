@@ -1,6 +1,6 @@
 ---
 service: elasticache
-sdk_module: aws-sdk-go-v2/service/elasticache@v1.63.2
+sdk_module: aws-sdk-go-v2/service/elasticache@v1.67.1
 last_audit_commit: 221e362fa                    # gopherstack-8haq fix commit
 last_audit_date: 2026-10-12  # 2026-10-07: replication groups own member clusters, node groups, endpoints and roles; Memcached node scaling; global datastore members
 overall: A            # 2026-09-08 (gopherstack-8haq, P1): xmlError/xmlResp return nil after a
@@ -248,7 +248,8 @@ gaps: []
   #    helpers. TestHandler_DescribeCacheClusters_MaxRecordsOutOfRange locks this. NOTE:
   #    this was flagged as a "cross-service concern" in the prior ledger -- it is now
   #    fixed for elasticache specifically; other services were not touched.
-items_still_open: []
+items_still_open:
+  - "service/elasticache@v1.67.1 added 2 operations that are not implemented: PrepareMigration, StopMigration. New SDK surface, not yet modelled."
 structural_gaps:
   - "CreateCacheCluster/CreateReplicationGroup SnapshotArns and CopySnapshot TargetBucket: S3 RDB import/export has no S3 wiring and miniredis has no RDB reader/writer; the ARNs are validated, nothing is imported or exported. SnapshotName restore is implemented with a private gzip/gob keyspace format (strings, hashes, lists, sets, sorted sets, streams, key and hash-field TTLs; HyperLogLog and stream consumer groups are not captured). Serverless snapshots stay metadata-only."
   - "CreateCacheCluster Port in embedded mode: listener ports come from the port allocator, a caller-chosen port cannot be guaranteed free on the host (honoured in pass-through modes)."

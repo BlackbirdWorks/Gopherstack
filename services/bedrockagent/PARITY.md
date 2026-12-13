@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: bedrockagent
-sdk_module: aws-sdk-go-v2/service/bedrockagent@v1.68.2   # version audited against
+sdk_module: aws-sdk-go-v2/service/bedrockagent@v1.72.0   # version audited against
 last_audit_commit: e33627d17
 last_audit_date: 2026-10-07
 overall: A            # RESTORED B->A (parity-5, 2026-07-31, follow-up pass): the routing
@@ -549,7 +549,8 @@ families:
     ConflictException, InternalServerException, ResourceNotFoundException,
     ServiceQuotaExceededException, ThrottlingException, ValidationException)."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/bedrockagent@v1.72.0 added 7 operations that are not implemented: CreateRetrievalInstruction, CreateRetrievalInstructionVersion, DeleteRetrievalInstruction, GetRetrievalInstruction, ListRetrievalInstructionVersions, ListRetrievalInstructions, UpdateRetrievalInstruction. New SDK surface, not yet modelled."
 structural_gaps:
   - "DeleteAgentActionGroup.SkipResourceInUseCheck has nothing to guard: action groups are DRAFT-only and aliases route to numbered versions holding their own copy, so no in-use reference can exist."
   - "FailureReasons/StatusReason on agents, aliases, knowledge bases, data sources and ingestion jobs: failures originate in external resources (Lambda, S3, vector stores, IAM) that an in-memory backend never contacts. Flow validations are modeled."

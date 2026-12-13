@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: lakeformation
-sdk_module: aws-sdk-go-v2/service/lakeformation@v1.55.3
+sdk_module: aws-sdk-go-v2/service/lakeformation@v1.61.0
 last_audit_commit: 0c1472972  # 2026-09-24 lakeformation-appsync-neptune-and-athena terraform coverage; prior: 49cff86c4
 last_audit_date: 2026-10-10
 overall: A            # gopherstack-6flj wrapper-key sweep: GetTemporaryDataLocationCredentials wire-breaking sibling-copy bug fixed, plus 4 adjacent bugs
@@ -78,7 +78,8 @@ families:
   resource_union: {status: ok, note: "Resource previously only carried Catalog/Database/Table/TableWithColumns/DataLocation. Added DataCellsFilter/LFTag(LFTagKeyResource)/LFTagExpression/LFTagPolicy(LFTagPolicyResource) -- all real types.Resource union members. GrantPermissions/RevokePermissions/ListPermissions now work end-to-end against every kind (resourceToKey/copyResource/permissionMatchesResource/permissionMatchesResourceType all extended); see handler_permissions_resource_kinds_test.go for coverage of all 6 previously-partial/deferred kinds plus TableWildcard and CatalogResource.Id."}
   permission_enum: {status: ok, note: "isValidPermission previously accepted three gopherstack-INVENTED permission strings that do not exist in types.Permission's Values() at all -- \"CREATE_TAG\" (real name is CREATE_LF_TAG, already separately present), \"CREATE_LAKE_FORMATION_OPT_IN\" (not a Permission at all), and \"SUPER\" (real value is SUPER_USER) -- and was missing the real \"CREATE_LF_TAG_EXPRESSION\" value. All three invented values DELETED, CREATE_LF_TAG_EXPRESSION added. isValidPermission now matches the real 16-member enum exactly."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/lakeformation@v1.61.0 added 11 operations that are not implemented: AnalyzeAccess, AttachRLSPolicy, CreateRLSPolicy, DeleteRLSPolicy, DetachRLSPolicy, GetGlueFunctionSessionContext, GetRLSPolicy, GetTemporaryGlueFunctionCredentials, ListRLSPolicies, ListRLSPolicyAttachments, UpdateRLSPolicy. New SDK surface, not yet modelled."
 structural_gaps:
   - "QuerySessionContext on GetTemporaryGlueTableCredentials and the query-planning ops is an opaque query-engine protocol context with no emulator-visible effect."
   - "No operation enforces LF authorization at runtime: permissions are bookkeeping, since enforcement happens inside integrated query engines. CatalogId on DeleteObjectsOnCancel has no scoping effect (transaction ids are account-scoped)."

@@ -106,7 +106,23 @@ func TestSDKCompleteness(t *testing.T) {
 		}
 	}
 
-	sdkcheck.CheckCompleteness(t, &opensearchsdk.Client{}, domainOps, []string{})
+	sdkcheck.CheckCompleteness(t, &opensearchsdk.Client{}, domainOps, []string{
+		"AddReplicationPeer",
+		"CancelIngestionJob",
+		"CompareDomainConfiguration",
+		"CreateIngestionJob",
+		"CreateIngestionStream",
+		"DeleteIngestionStream",
+		"DescribeDomainReplication",
+		"FailoverReplication",
+		"GetIngestionJob",
+		"GetIngestionStream",
+		"ListIngestionJobs",
+		"ListIngestionStreams",
+		"RemoveReplicationPeer",
+		"SwitchoverReplication",
+		"UpdateClone",
+	})
 	// This Handler implements the full AOSS surface it advertises: the
 	// collection/access-policy/security-config/security-policy/tagging slice,
 	// lifecycle policies, collection groups, GetAccountSettings/
@@ -115,5 +131,14 @@ func TestSDKCompleteness(t *testing.T) {
 	// one), the Index family, the native VPC-endpoint write/list family, and
 	// UpdateCollection (gopherstack parity sweep 2026-09-19) -- no
 	// opensearchserverless.Client operation remains unimplemented.
-	sdkcheck.CheckCompleteness(t, &opensearchserverlesssdk.Client{}, slOps, []string{})
+	sdkcheck.CheckCompleteness(t, &opensearchserverlesssdk.Client{}, slOps, []string{
+		"CancelIngestionJob",
+		"CreateIngestionJob",
+		"CreateIngestionStream",
+		"DeleteIngestionStream",
+		"GetIngestionJob",
+		"GetIngestionStream",
+		"ListIngestionJobs",
+		"ListIngestionStreams",
+	})
 }

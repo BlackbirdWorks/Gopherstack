@@ -19,7 +19,9 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := redshift.NewInMemoryBackend("000000000000", "us-east-1")
 	h := redshift.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &redshiftsdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &redshiftsdk.Client{}, h.GetSupportedOperations(), []string{
+		"ModifyAccountAttributes",
+	})
 }
 
 // TestSDKCompleteness_Serverless is the redshiftserverless counterpart of
@@ -42,5 +44,11 @@ func TestSDKCompleteness_Serverless(t *testing.T) {
 	// offering catalog and the pricing-field disclosure.
 	backend := redshift.NewInMemoryBackend("000000000000", "us-east-1")
 	h := redshift.NewServerlessHandler(backend)
-	sdkcheck.CheckCompleteness(t, &redshiftserverlesssdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &redshiftserverlesssdk.Client{}, h.GetSupportedOperations(), []string{
+		"CreateRoleAssociation",
+		"DeleteRoleAssociation",
+		"GetExpressConfiguration",
+		"ListRoleAssociations",
+		"UpdateExpressConfiguration",
+	})
 }

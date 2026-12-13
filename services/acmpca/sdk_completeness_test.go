@@ -18,5 +18,12 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := acmpca.NewInMemoryBackend("000000000000", "us-east-1")
 	h := acmpca.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &acmpcasdk.Client{}, h.GetSupportedOperations(), nil)
+	sdkcheck.CheckCompleteness(t, &acmpcasdk.Client{}, h.GetSupportedOperations(), []string{
+		"BatchCreateCertificateAuthorityReplica",
+		"CreateCertificateAuthorityAssociation",
+		"CreateCertificateAuthorityReplica",
+		"DeleteCertificateAuthorityAssociation",
+		"ListCertificateAuthorityAssociations",
+		"ListCertificateAuthorityReplicas",
+	})
 }

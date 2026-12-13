@@ -3,7 +3,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: firehose
-sdk_module: aws-sdk-go-v2/service/firehose@v1.52.3
+sdk_module: aws-sdk-go-v2/service/firehose@v1.53.0
 last_audit_commit: 49cff86c4
 last_audit_date: 2026-10-09
 overall: A            # all 10 real SDK destination-configuration types now implemented; remaining gaps are documented data-movement-mechanics simplifications, not wire-shape bugs.

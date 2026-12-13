@@ -1,6 +1,6 @@
 ---
 service: opensearch
-sdk_module: aws-sdk-go-v2/service/opensearch@v1.85.0
+sdk_module: aws-sdk-go-v2/service/opensearch@v1.91.0
 sibling_sdk_modules: [aws-sdk-go-v2/service/opensearchserverless@v1.34.4]  # AOSS ops this Handler also implements (serverlessOperations()); see families.serverless
 last_audit_commit: 0c1472972  # terraform-coverage pass: VPC-domain Endpoints[] wire fix, SAML Idp nesting fix; prior: 0fea9ecf1
 last_audit_date: 2026-10-12  # prior: 2026-09-19, gopherstack-dv4s: over-wide-response List census.
@@ -478,6 +478,8 @@ families:
       dated section below for the fix detail.
 gaps: []
 items_still_open:
+  - "service/opensearchserverless@v1.42.0 added 8 operations that are not implemented: CancelIngestionJob, CreateIngestionJob, CreateIngestionStream, DeleteIngestionStream, GetIngestionJob, GetIngestionStream, ListIngestionJobs, ListIngestionStreams. New SDK surface, not yet modelled."
+  - "service/opensearch@v1.91.0 added 15 operations that are not implemented: AddReplicationPeer, CancelIngestionJob, CompareDomainConfiguration, CreateIngestionJob, CreateIngestionStream, DeleteIngestionStream, DescribeDomainReplication, FailoverReplication, GetIngestionJob, GetIngestionStream, ListIngestionJobs, ListIngestionStreams, RemoveReplicationPeer, SwitchoverReplication, UpdateClone. New SDK surface, not yet modelled."
   - "FGAC enforcement on the built-in engine covers the routes it serves (doc index/get/delete, _search, _count, _bulk, index create/delete/get); DLS/FLS/masking apply to _search, _count and doc get only, and a bulk item denied for permissions is reported per item while a bulk request lacking cluster indices:data/write/bulk is rejected as a whole (gopherstack-49qct.92)."
   - "With OPENSEARCH_CUSTOM_BACKEND set, requests are proxied untouched and the upstream engine's own security plugin judges credentials; the emulated users/roles/mappings are not mirrored into it (gopherstack-49qct.92)."
   - "Security plugin tenants are stored and served by the REST API, but tenant_permissions are not enforced (no Dashboards), JWT/SAML/IAM-federation options are validated and stored but no JWT or SAML login is performed, and role-mapping hosts are not evaluated (gopherstack-49qct.92)."

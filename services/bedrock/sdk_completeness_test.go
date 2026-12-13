@@ -18,5 +18,31 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := bedrock.NewInMemoryBackend("000000000000", "us-east-1")
 	h := bedrock.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &bedrocksdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &bedrocksdk.Client{}, h.GetSupportedOperations(), []string{
+		"ArchiveProject",
+		"CreateProject",
+		"DeleteAccountDataRetentionStorage",
+		"DeleteOrganizationDataRetentionStorage",
+		"DeleteProjectDataRetentionStorage",
+		"GetAccountDataRetentionStorage",
+		"GetOrganizationDataRetentionStorage",
+		"GetProject",
+		"GetProjectDataRetentionStorage",
+		"GetTrustedAccessProgram",
+		"GetTrustedAccessProgramAccountEnrollment",
+		"GetTrustedAccessProgramOrganizationEnrollment",
+		"GetTrustedAccessProgramProjectEnrollment",
+		"ListProjects",
+		"ListTrustedAccessPrograms",
+		"PutAccountDataRetentionStorage",
+		"PutOrganizationDataRetentionStorage",
+		"PutProjectDataRetentionStorage",
+		"PutTrustedAccessProgramAccountEnrollment",
+		"PutTrustedAccessProgramOrganizationEnrollment",
+		"PutTrustedAccessProgramProjectEnrollment",
+		"StartTrustedAccessProgramAccountApplication",
+		"StartTrustedAccessProgramOrganizationApplication",
+		"StartTrustedAccessProgramProjectApplication",
+		"UpdateProject",
+	})
 }

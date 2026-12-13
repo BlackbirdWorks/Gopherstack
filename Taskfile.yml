@@ -481,6 +481,12 @@ tasks:
     cmds:
       - go run ./cmd/rpcv2cborgen
 
+  sfn-schema-gen:
+    desc: Regenerate the SDK wire tables derived from the pinned aws-sdk-go-v2 modules (Step Functions sdkwire registry, models and dispatch; Cloud Control wire structs); run after every SDK bump
+    cmds:
+      - go run ./cmd/sfnschemagen
+      - go run ./cmd/ccwiregen
+
   cfn-attrs-gen:
     desc: Regenerate services/cloudformation/cfn_attributes.json
     cmds:

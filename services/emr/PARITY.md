@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: emr
-sdk_module: aws-sdk-go-v2/service/emr@v1.70.3   # bumped from v1.64.0 pin; no new ops, field-diffed Cluster/MonitoringConfiguration/ListInstancesInput this pass
+sdk_module: aws-sdk-go-v2/service/emr@v1.73.1   # bumped from v1.64.0 pin; no new ops, field-diffed Cluster/MonitoringConfiguration/ListInstancesInput this pass
 last_audit_commit: 0c1472972  # terraform-coverage pass: InstanceTypeConfigs modeled (closes gopherstack-dqd8 item below); prior: d522d763f
 last_audit_date: 2026-10-10  # prior: 2026-09-19
 overall: A                # 2026-09-04 (gopherstack-s1m six-bug-pattern sweep): checked all nine named delete/
@@ -214,7 +214,8 @@ ops:
 families:
   error-mapping: {status: ok, note: "EMR's real error model has exactly two exception types (InvalidRequestException 400, InternalServerException 500) per aws-sdk-go-v2/service/emr/types/errors.go; the deserializeError switch matches __type against these two strings verbatim. Fixed handleError, which returned the non-existent 'ValidationException' for ErrInvalidParameter and 'InternalFailure' for the default/500 case -- neither would deserialize into a typed exception a real client checks with errors.As."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/emr@v1.73.1 added 2 operations that are not implemented: GetSystemTablesConfiguration, PutSystemTablesConfiguration. New SDK surface, not yet modelled."
 structural_gaps:
   - "CancelSteps.StepCancellationOption (reqfieldiff tier-1, 2026-09-18) is not read: it
     chooses SEND_INTERRUPT vs TERMINATE_PROCESS semantics for cancelling a RUNNING step, but

@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"bytes"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/httputils"
 	"github.com/blackbirdworks/gopherstack/pkgs/service"
 )
 
@@ -83,6 +85,8 @@ func TestRPCv2CBORBridge(t *testing.T) {
 
 			if tt.wantStatus != http.StatusOK {
 				assert.Equal(t, cbor.String("Boom"), m["__type"])
+				assert.Equal(t, cbor.String("bad"), m["message"])
+				assert.Equal(t, cbor.String("bad"), m["Message"])
 
 				return
 			}
@@ -92,4 +96,41 @@ func TestRPCv2CBORBridge(t *testing.T) {
 			assert.IsType(t, &cbor.Tag{}, m["CreationTime"])
 		})
 	}
+}
+
+type failingBody struct{}
+
+func (failingBody) Read([]byte) (int, error) { return 0, errBodyTooLarge }
+
+func (failingBody) Close() error { return nil }
+
+var errBodyTooLarge = errors.New("body too large")
+
+func TestRPCv2CBORBridgeUnreadableBodyReachesService(t *testing.T) {
+	t.Parallel()
+
+	bridge := service.RPCv2CBORBridge{Name: "Svc_1"}
+
+	h := bridge.Wrap(func(c *echo.Context) error {
+		_, err := httputils.ReadBody(c.Request())
+		require.Error(t, err)
+
+		return c.JSONBlob(
+			http.StatusInternalServerError,
+			[]byte(`{"__type":"InternalErrorException","message":"too big"}`),
+		)
+	})
+
+	req := httptest.NewRequest(http.MethodPost, "/service/Svc_1/operation/Echo", failingBody{})
+	rec := httptest.NewRecorder()
+
+	require.NoError(t, h(echo.New().NewContext(req, rec)))
+	assert.Equal(t, http.StatusInternalServerError, rec.Code)
+
+	out, err := cbor.Decode(rec.Body.Bytes())
+	require.NoError(t, err)
+
+	m, ok := out.(cbor.Map)
+	require.True(t, ok)
+	assert.Equal(t, cbor.String("InternalErrorException"), m["__type"])
 }

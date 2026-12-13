@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: acm
-sdk_module: aws-sdk-go-v2/service/acm@v1.50.4   # version audited against
+sdk_module: aws-sdk-go-v2/service/acm@v1.54.1   # version audited against
 last_audit_commit: 090ec574b
 last_audit_date: 2026-10-10
 overall: A            # A = genuine fix found (wire-shape bug); B = already-accurate, proven op-by-op
@@ -182,7 +182,8 @@ ops:
   UpdateAcmeDomainValidation: {wire: ok, errors: ok, state: ok, persist: ok, note: "only PrevalidationOptions is updatable on the real wire; regenerates the DNS ResourceRecord when supplied. 2026-10-07: an update restarts validation (VALIDATING, new ValidAt)."}
   DeleteAcmeDomainValidation: {wire: ok, errors: ok, state: ok, persist: ok}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/acm@v1.54.1 added 15 operations that are not implemented: DeleteMemberCertificate, DeleteMemberCertificateAuthority, GetInventoryConfiguration, GetInventoryInsights, ListInventoryFindings, ListInventoryRelatedResources, ListInventoryUsages, PutInventoryConfiguration, RenewMemberCertificate, RestoreMemberCertificateAuthority, RevokeMemberCertificate, RevokeMemberIssuedCertificate, SearchInventory, UpdateMemberCertificateAuthority, UpdateMemberCertificateOptions. New SDK surface, not yet modelled."
 structural_gaps:
   - "TagPolicyException is unwired: no Organizations tag-policy engine exists to trigger it."
   - "ACME accounts, AcmeAccountId/AcmeEndpointArn on certificates, and the matching SearchCertificates filter/sort members are never populated: no RFC 8555 ACME server exists."

@@ -21,7 +21,11 @@ func TestSDKCompleteness(t *testing.T) {
 	// Operations not yet implemented — member management, org configuration,
 	// CIS scanning, code security, SBOM export, findings reports, coverage,
 	// deep inspection, encryption keys, and usage/search operations.
-	notImplemented := []string{}
+	notImplemented := []string{
+		"GetOnDemandScanStatus",
+		"ListOnDemandScans",
+		"StartOnDemandScan",
+	}
 
 	sdkcheck.CheckCompleteness(t, &inspector2sdk.Client{}, h.GetSupportedOperations(), notImplemented)
 }

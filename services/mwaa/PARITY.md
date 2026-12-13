@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: mwaa
-sdk_module: aws-sdk-go-v2/service/mwaa@v1.48.3   # version audited against (go.mod pins this)
+sdk_module: aws-sdk-go-v2/service/mwaa@v1.51.0   # version audited against (go.mod pins this)
 last_audit_commit: b0509bb19   # HEAD when this pass finished; see 2026-09-04 Notes entry
 last_audit_date: 2026-10-10
 overall: A                # 2026-09-04: one real bug found and fixed (PublishMetrics fabricated

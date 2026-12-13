@@ -1,6 +1,6 @@
 ---
 service: efs
-sdk_module: aws-sdk-go-v2/service/efs@v1.49.4   # version audited against
+sdk_module: aws-sdk-go-v2/service/efs@v1.54.1   # version audited against
 last_audit_commit: d79e0612c
 last_audit_date: 2026-10-07
 overall: A            # gopherstack-wks5 (2026-08-30): field-identity request-parameter sweep found and
@@ -74,7 +74,8 @@ families:
   AccountPreferences: {status: ok}
 gaps: []
 # 2026-10-11: file systems are backed by host directories (SetStorageRoot; temp dir when unset) so Lambda can mount access points; DeleteFileSystem removes the directory.
-items_still_open: []
+items_still_open:
+  - "service/efs@v1.54.1 added 1 operation that is not implemented: CreateMountSession. New SDK surface, not yet modelled."
 deferred:
   - DescribeTags pagination (Marker/MaxItems) -- see gaps; capped at 50 tags/resource so unreachable in practice.
 leaks: {status: clean, note: "fixed 2026-09-24 (background-timer audit): CreateFileSystem's fsActivationDelay simulation used to spawn an untracked `go func(){ time.Sleep(...); ... }()` per call, unbounded by the backend's lifecycle -- a real (if test-only, since fsActivationDelay is 0 outside tests) pile-up/leak risk. Replaced with effectiveFileSystemState, a pure function computing creating->available lazily from CreationTime+fsActivationDelay: no goroutine or timer exists at all now. DescribeFileSystems and checkFileSystemAvailable (renamed to a *InMemoryBackend method so it can see fsActivationDelay) both resolve through it, so every read/gate sees the promoted state without mutating shared state under RLock. lazy_activation_test.go (testing/synctest) proves creating holds pre-deadline and available appears post-deadline. No new persisted fields."}

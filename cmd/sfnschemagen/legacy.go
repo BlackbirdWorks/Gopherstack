@@ -798,11 +798,14 @@ func (b *modelBuilder) addRestOps(dir string) {
 }
 
 var (
-	reXMLRoot   = regexp.MustCompile(`root := smithyxml\.StartElement\{\s*Name: smithyxml\.Name\{\s*Local: "([^"]+)"`)
-	reXMLNS     = regexp.MustCompile(`NewNamespaceAttribute\("", "([^"]+)"\)`)
-	reOutBind   = regexp.MustCompile(`^deserializeOpHttpBindings(\w+)Output$`)
-	reHeaderGet = regexp.MustCompile(`response\.Header\.Values\("([^"]+)"\)`)
-	reSanitize  = regexp.MustCompile(`case \*(\w+)Input:\s+if i\.(\w+) != nil \{\s+idx := strings\.LastIndex`)
+	reXMLRoot = regexp.MustCompile(
+		`root := smithyxml\.StartElement\{\s*Name: smithyxml\.Name\{\s*Local: "([^"]+)"`,
+	)
+	reXMLNS        = regexp.MustCompile(`NewNamespaceAttribute\("", "([^"]+)"\)`)
+	reOutBind      = regexp.MustCompile(`^deserializeOpHttpBindings(\w+)Output$`)
+	reHeaderGet    = regexp.MustCompile(`response\.Header\.Values\("([^"]+)"\)`)
+	reSanitizeCase = regexp.MustCompile(`case \*(\w+)Input:`)
+	reSanitizeID   = regexp.MustCompile(`if i\.(\w+) != nil \{\s+idx := strings\.LastIndex`)
 )
 
 // addRestOutBindings records the response headers a restXml operation reads
@@ -866,12 +869,27 @@ func (b *modelBuilder) addXMLRoots(dir string) {
 	}
 
 	client := mustRead(filepath.Join(dir, "api_client.go"))
-	for _, m := range reSanitize.FindAllStringSubmatch(client, -1) {
-		op := b.model.Ops[m[1]]
-		if op == nil {
-			fatalf("sanitizer for unknown operation %s", m[1])
+	cases := reSanitizeCase.FindAllStringSubmatchIndex(client, -1)
+	for i, c := range cases {
+		end := len(client)
+		if i+1 < len(cases) {
+			end = cases[i+1][0]
 		}
 
-		op.Sanitize = append(op.Sanitize, m[2])
+		ids := reSanitizeID.FindAllStringSubmatch(client[c[1]:end], -1)
+		if len(ids) == 0 {
+			continue
+		}
+
+		name := client[c[2]:c[3]]
+
+		op := b.model.Ops[name]
+		if op == nil {
+			fatalf("sanitizer for unknown operation %s", name)
+		}
+
+		for _, id := range ids {
+			op.Sanitize = append(op.Sanitize, id[1])
+		}
 	}
 }

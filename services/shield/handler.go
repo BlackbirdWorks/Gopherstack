@@ -160,6 +160,10 @@ func (h *Handler) ChaosRegions() []string { return []string{h.Backend.Region()} 
 // Requests are identified by the X-Amz-Target header prefix "AWSShield_20160616.".
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
+		if cborRoute().Matches(c.Request()) {
+			return true
+		}
+
 		return strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), shieldTargetPrefix)
 	}
 }
@@ -169,6 +173,10 @@ func (h *Handler) MatchPriority() int { return shieldMatchPriority }
 
 // ExtractOperation extracts the operation name from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	target := c.Request().Header.Get("X-Amz-Target")
 
 	return strings.TrimPrefix(target, shieldTargetPrefix)
@@ -181,7 +189,7 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 
 // Handler returns the Echo handler function for Shield requests.
 func (h *Handler) Handler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		ctx := c.Request().Context()
 		log := logger.Load(ctx)
 
@@ -204,7 +212,7 @@ func (h *Handler) Handler() echo.HandlerFunc {
 		}
 
 		return c.JSONBlob(http.StatusOK, result)
-	}
+	})
 }
 
 func (h *Handler) dispatch(ctx context.Context, op string, body []byte) ([]byte, error) {

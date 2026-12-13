@@ -1,6 +1,6 @@
 ---
 service: iam
-sdk_module: aws-sdk-go-v2/service/iam@v1.64.4   # version audited against (go.mod pin; was stale
+sdk_module: aws-sdk-go-v2/service/iam@v1.71.0   # version audited against (go.mod pin; was stale
   # at v1.55.0 -- SimulateCustomPolicy/SimulatePrincipalPolicy's response shape
   # changed in v1.57.0 (top-level results now aggregate across resources instead
   # of one entry per resource); policy simulation was already flagged as NOT
@@ -150,6 +150,7 @@ structural_gaps:
   - "Role templates: the pinned SDK has no Create/Put/List op, so AddRoleTemplateVersionInternal is the only seam; AWS publishes no per-property value registry, so property values are untyped."
   - "Access advisor Granularity=ACTION_LEVEL: needs real per-action usage tracking; emulating it would fabricate data."
 items_still_open:
+  - "service/iam@v1.71.0 added 30 operations that are not implemented: CreateWorkloadIdentityProvider, CreateWorkloadIdentityProviderOutboundSigner, CreateWorkloadIdentityTemplate, DeleteWorkloadIdentityProvider, DeleteWorkloadIdentityProviderOutboundSigner, DeleteWorkloadIdentityProviderResourcePolicy, DeleteWorkloadIdentityTemplate, DeleteWorkloadIdentityTemplateAttestationPolicy, DisableOrganizationLevelResources, DisableWorkloadIdentityProviderOutboundSigner, EnableOrganizationLevelResources, EnableWorkloadIdentityProviderOutboundSigner, GetWorkloadIdentityProvider, GetWorkloadIdentityProviderDeletionStatus, GetWorkloadIdentityProviderResourcePolicy, GetWorkloadIdentityTemplate, GetWorkloadIdentityTemplateAttestationPolicy, ListWorkloadIdentityProviderOutboundSigners, ListWorkloadIdentityProviderTags, ListWorkloadIdentityProviders, ListWorkloadIdentityTemplateTags, ListWorkloadIdentityTemplates, PutWorkloadIdentityProviderResourcePolicy, PutWorkloadIdentityTemplateAttestationPolicy, TagWorkloadIdentityProvider, TagWorkloadIdentityTemplate, UntagWorkloadIdentityProvider, UntagWorkloadIdentityTemplate, UpdateOpenIDConnectProvider, UpdateWorkloadIdentityProviderOutboundSigner. New SDK surface, not yet modelled."
   - "RCP owner for single-account backends: KMS and Secrets Manager hold one account's resources (backend accountID), so a key or secret named by ID/name belongs to the default (management) account and RCPs do not apply to it; RCPs apply when the request names a member-account ARN. SQS (per-account queue scopes), S3 (bucket creator) and STS (role ARN account) resolve real owners. SimulateCustomPolicy does not report OrganizationsDecisionDetail: it takes no principal, so there is no account whose SCPs apply (docs only describe SCP evaluation for principal simulations; unverified for CallerArn)."
   - "Member-account root: SCP/RCP restriction is proven at the middleware level; the emulator's STS GetSessionToken mints root sessions only for the default (management) account, so an SDK-driven member-root session cannot be created."
 ---

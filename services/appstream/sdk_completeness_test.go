@@ -18,7 +18,10 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := appstream.NewInMemoryBackend("000000000000", "us-east-1")
 	h := appstream.NewHandler(backend)
 
-	notImplemented := []string{}
+	notImplemented := []string{
+
+		"UpdateImageBuilder",
+	}
 
 	sdkcheck.CheckCompleteness(t, &appstreamsdk.Client{}, h.GetSupportedOperations(), notImplemented)
 }

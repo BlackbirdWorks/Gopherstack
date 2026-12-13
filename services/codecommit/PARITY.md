@@ -1,6 +1,6 @@
 ---
 service: codecommit
-sdk_module: aws-sdk-go-v2/service/codecommit@v1.43.3
+sdk_module: aws-sdk-go-v2/service/codecommit@v1.45.0
 last_audit_commit: 6c5c49416
 last_audit_date: 2026-10-10
 overall: A            # this pass (gopherstack-gvkf): the entire Comment family (8 ops — the 7

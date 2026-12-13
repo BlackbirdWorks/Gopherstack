@@ -1,6 +1,7 @@
 package ec2
 
 import (
+	"bytes"
 	"context"
 	"encoding/xml"
 	"errors"
@@ -473,7 +474,15 @@ func (h *Handler) Handler() echo.HandlerFunc {
 			return h.handleOpError(c, reqID, action, opErr)
 		}
 
+		if resp == nil {
+			resp = &voidResponse{Xmlns: ec2XMLNS, RequestID: reqID}
+		}
+
 		xmlBytes, marshalErr := marshalXML(resp)
+		if marshalErr == nil {
+			xmlBytes = withResponseRoot(xmlBytes, action+"Response")
+		}
+
 		if marshalErr != nil {
 			log.ErrorContext(
 				ctx,
@@ -1151,6 +1160,50 @@ func parseTagSpecification(vals url.Values, resourceType string) map[string]stri
 // marshalXML encodes the payload with the XML declaration header.
 func marshalXML(v any) ([]byte, error) {
 	return httputils.MarshalXML(v)
+}
+
+// voidResponse answers operations whose output has no members.
+type voidResponse struct {
+	XMLName   xml.Name `xml:"Response"`
+	Xmlns     string   `xml:"xmlns,attr"`
+	RequestID string   `xml:"requestId"`
+}
+
+// withResponseRoot renames the document's root element. The SDK's ec2query
+// deserializer reads <Action>Response only, so a shared response type never
+// decides the wire root.
+func withResponseRoot(doc []byte, root string) []byte {
+	declEnd := max(bytes.Index(doc, []byte("?>")), 0)
+
+	open := bytes.IndexByte(doc[declEnd:], '<')
+	if open < 0 {
+		return doc
+	}
+
+	open += declEnd + 1
+	nameEnd := open + bytes.IndexAny(doc[open:], " \t\r\n/>")
+
+	if nameEnd < open {
+		return doc
+	}
+
+	out := make([]byte, 0, len(doc)+len(root))
+	out = append(out, doc[:open]...)
+	out = append(out, root...)
+
+	rest := doc[nameEnd:]
+	closeTag := bytes.LastIndex(rest, []byte("</"))
+
+	if closeTag < 0 {
+		return append(out, rest...)
+	}
+
+	gt := closeTag + bytes.IndexByte(rest[closeTag:], '>')
+
+	out = append(out, rest[:closeTag+2]...)
+	out = append(out, root...)
+
+	return append(out, rest[gt:]...)
 }
 
 // newRequestID generates a unique request ID.

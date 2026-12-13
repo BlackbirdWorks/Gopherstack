@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: cloudcontrol
-sdk_module: aws-sdk-go-v2/service/cloudcontrol@v1.38.3
+sdk_module: aws-sdk-go-v2/service/cloudcontrol@v1.39.1
 last_audit_commit: d79e0612c
 last_audit_date: 2026-10-11
 overall: A            # wrapper-key/nested-shape sweep (2026-08-20): zero bugs found, real-SDK round-trip test added

@@ -12,5 +12,19 @@ import (
 func TestSDKCompleteness(t *testing.T) {
 	t.Parallel()
 	h := textract.NewHandler(nil)
-	sdkcheck.CheckCompleteness(t, &textractsdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &textractsdk.Client{}, h.GetSupportedOperations(), []string{
+		"CreateBlueprint",
+		"CreateBlueprintVersion",
+		"CreateProject",
+		"DeleteBlueprint",
+		"DeleteProject",
+		"GetBlueprint",
+		"GetDocumentInsights",
+		"GetProject",
+		"ListBlueprints",
+		"ListProjects",
+		"StartDocumentInsights",
+		"UpdateBlueprint",
+		"UpdateProject",
+	})
 }

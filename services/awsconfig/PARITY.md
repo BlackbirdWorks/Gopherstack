@@ -1,6 +1,6 @@
 ---
 service: awsconfig
-sdk_module: aws-sdk-go-v2/service/configservice@v1.74.4
+sdk_module: aws-sdk-go-v2/service/configservice@v1.77.1
 last_audit_commit: c02948310
 last_audit_date: 2026-10-07
 overall: A            # this pass: implemented the 5 ops the SDK bump (v1.61.2 -> v1.68.0)
