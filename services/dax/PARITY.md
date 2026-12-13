@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: dax
-sdk_module: aws-sdk-go-v2/service/dax@v1.38.6   # awsjson1.1 protocol, target prefix AmazonDAXV3.
+sdk_module: aws-sdk-go-v2/service/dax@v1.39.0   # awsjson1.1 protocol, target prefix AmazonDAXV3.
 last_audit_commit: 0b11fe635  # 2026-09-19 goroutine-launch fix (gopherstack-1x2u0 Part 2 follow-up); prior: d522d763f
 last_audit_date: 2026-10-10  # prior: 2026-09-19
 overall: A            # 2026-07-24: follow-up pass: closed all 3 previously-known gaps, killed both banned nolints
@@ -60,7 +60,7 @@ families:
   parameter-groups: {status: ok, note: "CreateParameterGroup/DescribeParameterGroups/UpdateParameterGroup/DeleteParameterGroup/DescribeParameters/DescribeDefaultParameters all real; UpdateParameterGroup correctly cascades pending-reboot + NodeIdsToReboot to dependent clusters; DescribeParameters now honors the request's Source filter (fixed 2026-07-24). ResetParameterGroup is NOT a real DAX op (see its ops-block note, corrected 2026-07-31) -- kept wired as internal test scaffolding only, unreachable by real clients."
   subnet-groups: {status: ok, note: "CreateSubnetGroup/DescribeSubnetGroups/UpdateSubnetGroup/DeleteSubnetGroup real; in-use protection (blocks delete while referenced by a cluster) verified. SupportedNetworkTypes now modeled (always [\"ipv4\"], fixed 2026-07-24, see Notes)."}
   events: {status: ok, note: "DescribeEvents ring buffer (1000 cap) is real; StartTime/EndTime/SourceName/SourceType filtering verified after fixing the epoch-seconds request-parsing bug."}
-  dataplane: {status: ok, note: "Binary DAX client protocol (services/dax/dataplane/) is exercised end to end with aws-dax-go and aws-dax-go-v2 (dataplane_*_test.go), covers the full item and transaction ops, typed errors, an opt-in write-through item cache (off by default, record-ttl-millis on a custom parameter group), per-operation IAM authorization under --enforce-iam/--iam-audit, and bounded decoding (nesting depth, declared counts). Verified against aws-dax-go's encoding, not aws-sdk-go-v2/service/dax."}
+  dataplane: {status: ok, note: "Binary DAX client protocol (services/dax/dataplane/) is exercised end to end with aws-dax-go-v2 (dataplane_*_test.go), covers the full item and transaction ops, typed errors, an opt-in write-through item cache (off by default, record-ttl-millis on a custom parameter group), per-operation IAM authorization under --enforce-iam/--iam-audit, and bounded decoding (nesting depth, declared counts). Verified against aws-dax-go's encoding, not aws-sdk-go-v2/service/dax."}
 gaps: []                  # known divergences NOT fixed — link bd issue ids; all 3 prior gaps closed this pass
 items_still_open: []
 structural_gaps:

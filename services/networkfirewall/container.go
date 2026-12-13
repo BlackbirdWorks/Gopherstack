@@ -80,7 +80,10 @@ type DeleteContainerAssociationOutput struct {
 }
 
 // ListContainerAssociationsInput is the ListContainerAssociations request.
-type ListContainerAssociationsInput = ListProxiesInput
+type ListContainerAssociationsInput struct {
+	MaxResults *int32 `json:"MaxResults"`
+	NextToken  string `json:"NextToken"`
+}
 
 // ContainerAssociationSummary is a ListContainerAssociations entry.
 type ContainerAssociationSummary struct {

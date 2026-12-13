@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: fsx
-sdk_module: aws-sdk-go-v2/service/fsx@v1.74.3   # version audited against
+sdk_module: aws-sdk-go-v2/service/fsx@v1.77.0   # version audited against
 last_audit_commit: 6bc42ba0b
 last_audit_date: 2026-10-10
 overall: A            # genuine wire-format + error-code bugs found and fixed
@@ -61,7 +61,8 @@ families:
   Misc: {wire: ok, errors: ok, state: ok, persist: n/a, note: "ReleaseFileSystemNfsV3Locks and StartMisconfiguredStateRecovery both validate FileSystemId existence against real state (not disguised no-ops) and echo the file system back; neither op has persisted side effects in real AWS beyond a transient Lifecycle flicker, which this synchronous emulator does not model (consistent with the immediate-AVAILABLE pattern used for every other resource in this service). GLOBAL FIX this pass: errValidation's wire code was 'ValidationError', which is not a real FSx exception (field-diffed against types/errors.go -- FSx's generic client-error type is BadRequest; there is no ValidationError type at all). Every op across every family that returns ErrValidation (CreateFileSystem, CreateSnapshot, CreateStorageVirtualMachine, CreateVolume, CreateAndAttachS3AccessPoint, CreateFileCache) now correctly returns BadRequest. Added ErrMissingFileSystemConfiguration (wire code MissingFileSystemConfiguration) for CreateFileSystem's new required-config-block validation."}
   Tags: {wire: ok, errors: ok, state: ok, persist: ok, note: "TagResource/UntagResource/ListTagsForResource error code fixed in a prior pass: unrecognized ARNs return the generic ResourceNotFound exception. ListTagsForResource already returned [] not null for empty tag sets."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/fsx@v1.77.0 added 20 operations that are not implemented: CreateClusterPeer, CreateSnapmirrorPolicy, CreateSnapmirrorRelationship, CreateSnapshotPolicy, CreateStorageVirtualMachinePeer, DeleteClusterPeer, DeleteSnapmirrorPolicy, DeleteSnapmirrorRelationship, DeleteSnapshotPolicy, DeleteStorageVirtualMachinePeer, DescribeClusterPeers, DescribeSnapmirrorPolicies, DescribeSnapmirrorRelationships, DescribeSnapshotPolicies, DescribeStorageVirtualMachinePeers, UpdateClusterPeer, UpdateSnapmirrorPolicy, UpdateSnapmirrorRelationship, UpdateSnapshotPolicy, UpdateStorageVirtualMachinePeer. New SDK surface, not yet modelled."
 structural_gaps:
   - "DescribeSnapshots.IncludeShared is not modeled: this backend is single-account, so no cross-account snapshot exists to differ on."
   - "ActiveDirectoryError and managed-AD ActiveDirectoryId validation need a real AD domain join and a Directory Service accessor; self-managed AD configuration is stored and returned (password never echoed)."

@@ -187,7 +187,7 @@ func (b *InMemoryBackend) runJob(j pipelineJob) {
 
 // retryDelay is min_retry_delay doubled per failed attempt and capped at max_retry_delay.
 func retryDelay(r *eventarcpb.Pipeline_RetryPolicy, failures int) time.Duration {
-	lo, hi := pipelineDefaultMin, pipelineDefaultMax
+	lo, hi := pipelineDefaultFloor, pipelineDefaultMax
 
 	if r.GetMinRetryDelay() != nil {
 		lo = r.GetMinRetryDelay().AsDuration()

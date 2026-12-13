@@ -573,9 +573,7 @@ type StorageBackend interface {
 
 	// Asset catalog operations: asset types, assets, attachments, and
 	// iterable form items (assets.go, search_assets.go).
-	PutAssetType(name string, forms map[string]AssetTypeFormReference) (*AssetType, error)
 	GetAssetType(id string) (*AssetType, error)
-	DeleteAssetType(id string) error
 	ListAssetTypes() []*AssetType
 	PutAsset(id, name, description, assetTypeID string, forms map[string]AssetFormEntry) (*Asset, error)
 	GetAsset(id string) (*Asset, error)

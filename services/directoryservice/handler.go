@@ -340,6 +340,10 @@ func (h *Handler) GetSupportedOperations() []string {
 // RouteMatcher returns a matcher that accepts DirectoryService requests by X-Amz-Target header.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
+		if cborRoute().Matches(c.Request()) {
+			return true
+		}
+
 		target := c.Request().Header.Get("X-Amz-Target")
 
 		return strings.HasPrefix(target, targetPrefix)
@@ -351,6 +355,10 @@ func (h *Handler) MatchPriority() int { return matchPriority }
 
 // ExtractOperation extracts the operation name from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	target := c.Request().Header.Get("X-Amz-Target")
 	op, _ := strings.CutPrefix(target, targetPrefix)
 
@@ -384,9 +392,9 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 
 // Handler returns the Echo handler function.
 func (h *Handler) Handler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		return h.doDispatch(c)
-	}
+	})
 }
 
 func (h *Handler) doDispatch(c *echo.Context) error {

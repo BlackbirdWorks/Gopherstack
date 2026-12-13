@@ -1,6 +1,6 @@
 ---
 service: athena
-sdk_module: aws-sdk-go-v2/service/athena@v1.66.3
+sdk_module: aws-sdk-go-v2/service/athena@v1.71.0
 last_audit_commit: 0c1472972  # 2026-09-23 lakeformation-appsync-neptune-and-athena terraform coverage; prior: d522d763f
 last_audit_date: 2026-10-11
 overall: A            # genuine wire-shape fixes found in a previously well-built, well-tested service
@@ -55,6 +55,7 @@ families:
   janitor/leaks: {status: clean, note: "worker.Group-based ticker with ctx cancellation; sweeps queryExecutions+queryResults, sessions, calculations under RLock-collect/Lock-delete with re-verification to avoid racing a concurrent revival. No goroutine leak risk found."}
 gaps: []
 items_still_open:
+  - "athena@v1.71.0 added operations that are not implemented (listed in sdk_completeness_test.go notImplemented): CreateSystemTableConfiguration, DeleteSystemTableConfiguration, GetSystemTableConfiguration, UpdateSystemTableConfiguration, ListSystemTableStatuses, and GetQueryResultStream (a raw Apache Arrow IPC stream of one query's results with Range/206/416 handling; the SDK documents neither the column type mapping nor batch sizes, and arrow-go is only an indirect dependency, so no encoder is wired)."
   - "Trino functions Athena v3 documents but the engine lacks (each fails 'Function not registered'): aggregates listagg, checksum, map_union, multimap_agg, approx_most_frequent, numeric_histogram, approx_set/merge, qdigest_agg, tdigest_agg, reduce_agg; arrays array_histogram, combinations, ngrams; vector/stat functions cosine_distance, cosine_similarity, dot_product, euclidean_distance, beta_cdf, normal_cdf, t_cdf, t_pdf, inverse_beta_cdf, inverse_normal_cdf, wilson_interval_lower/upper; width_bucket(x, bins array) overload; date/time at_timezone, with_timezone, timezone_hour, timezone_minute, current_timezone, now, localtimestamp, from_unixtime_nanos, from_iso8601_timestamp_nanos, human_readable_seconds; string/binary luhn_check, normalize, regexp_position, split_to_map, split_to_multimap, title_case, word_stem, soundex, to_base64url, from_base64url, hmac_md5/sha1/sha256/sha512, xxhash64, spooky_hash_v2_32/64, JSON json_array_contains, json_array_get, is_json_scalar; maps map_entries, map_from_entries, map_concat, multimap_from_entries; position(x IN y) and overlay(... PLACING ...) syntax."
   - "nan() cannot be a real DOUBLE: SQLite stores NaN as NULL, so nan() yields the text NaN (ColumnInfo varchar, not double) that is_nan/is_finite/is_infinite recognise; arithmetic on it and NaN results of skewness/kurtosis with zero variance surface as NULL."
   - "Aggregates over zero rows (bitwise_*_agg, skewness, kurtosis, regr_*) report ColumnInfo varchar, not bigint/double: result types are inferred from the first non-NULL value."
@@ -710,3 +711,17 @@ Injected projection: string columns only, filter required, IN list at most 1,000
 - Partition projection failures (INVALID_TABLE_PROPERTY/EXCEEDED_LIMIT for a missing injected filter, an injected IN list over 1,000 values, a non-string injected column, an oversized enumeration) are modeled; the docs state only that these queries fail.
 - Athena TIMESTAMP is millisecond precision (docs.aws.amazon.com/athena/latest/ug/data-types.html), so Iceberg and ORC/Parquet microsecond values are read and printed truncated to milliseconds.
 - ORC TIMESTAMP values are read as wall-clock time from the 2015-01-01 base and the writer timezone is not applied.
+
+### 2026-12-13: athena@v1.71.0 speaks restJson1
+
+The SDK moved from awsJson1.1 to restJson1. The route table (`ops.json`) is generated from the SDK's
+`schemas/schemas.go` by `task rest-ops-gen` (`cmd/restopsgen`); `TestOpsSpecCoversSDK` fails when it drifts.
+`rest.go` merges the JSON body, path labels and query members (typed from the schema: `MaxResults` integer,
+`RecursiveDeleteOption` boolean, `TagKeys` list) into the existing per-operation handler input and answers
+with status 200 and a JSON body; errors carry `X-Amzn-Errortype` plus `message`/`Message` (status 400 for
+every modeled client exception, 500 for InternalServerException; the only modeled non-400 status is the 416
+of the new stream operation). REST routes are claimed only for requests signed for `athena` or carrying the
+SDK `api/athena` user agent, so the generic `/tags/{ResourceARN}` and `/sessions` shapes never take other
+services' traffic; the router pre-filters on the path prefixes in `routegates.AltGates()["Athena"]`
+(`TestRoutesAreGated`). The awsJson1.1 path (`X-Amz-Target: AmazonAthena.<Op>`) still works for older SDKs
+and CLIs.

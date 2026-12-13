@@ -13,5 +13,8 @@ func TestSDKCompleteness(t *testing.T) {
 	t.Parallel()
 
 	h := kafkaconnect.NewHandler(kafkaconnect.NewInMemoryBackend())
-	sdkcheck.CheckCompleteness(t, &kafkaconnectsdk.Client{}, h.GetSupportedOperations(), nil)
+	sdkcheck.CheckCompleteness(t, &kafkaconnectsdk.Client{}, h.GetSupportedOperations(), []string{
+		"PauseConnector",
+		"ResumeConnector",
+	})
 }

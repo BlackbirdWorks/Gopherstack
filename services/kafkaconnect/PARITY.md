@@ -1,6 +1,6 @@
 ---
 service: kafkaconnect
-sdk_module: aws-sdk-go-v2/service/kafkaconnect@v1.39.3
+sdk_module: aws-sdk-go-v2/service/kafkaconnect@v1.43.0
 last_audit_commit: 5bb0d02ee
 last_audit_date: 2026-10-10
 overall: A            # A: SDK-driven test/integration suite TestIntegration_KafkaConnect_ConnectorLifecycle (test/integration/kafkaconnect_test.go) + every buildable gap closed; remaining divergences are structural_gaps.
@@ -32,6 +32,7 @@ families:
   Tags: {status: ok, note: "One generic tag family keyed by ARN across all three resource kinds, matching real AWS."}
 gaps: []
 items_still_open:
+  - "service/kafkaconnect@v1.43.0 added 2 operations that are not implemented: PauseConnector, ResumeConnector. New SDK surface, not yet modelled."
   - "IAM client authentication to the MSK cluster (kafkaClusterClientAuthentication IAM) is rejected as FAILED: the worker image does not bundle aws-msk-iam-auth"
 structural_gaps:
   - "Without --kafka-engine=docker there is no Kafka Connect runtime: connector tasks never run and connectors never reach FAILED. With the docker engine a single apache/kafka 3.9.1 Connect worker container runs per connector (kafkaConnectVersion is not mapped to an image); the StateDescription code `WORKER_FAILED` is ours, AWS does not publish its vocabulary."

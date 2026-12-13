@@ -1,6 +1,6 @@
 ---
 service: amp
-sdk_module: aws-sdk-go-v2/service/amp@v1.54.5
+sdk_module: aws-sdk-go-v2/service/amp@v1.56.0
 last_audit_commit: c1af87ba3
 last_audit_date: 2026-10-18
 overall: B            # all 43 SDK operations and the Prometheus remote-write and query data plane are real and verified through the SDK client and raw HTTP; B until the open items close.

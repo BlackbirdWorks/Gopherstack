@@ -893,5 +893,35 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := rds.NewInMemoryBackend("000000000000", "us-east-1")
 	t.Cleanup(backend.Close)
 	h := rds.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &rdssdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &rdssdk.Client{}, h.GetSupportedOperations(), []string{
+		"AddDBClusterToDBClusterGroup",
+		"CancelDBCapacityReservation",
+		"CreateBranch",
+		"CreateDBCapacityReservation",
+		"CreateDBClusterGroup",
+		"CreateDBClusterGroupSnapshot",
+		"CreateDataGroup",
+		"DeleteBranch",
+		"DeleteDBClusterGroup",
+		"DeleteDBClusterGroupAutomatedBackup",
+		"DeleteDBClusterGroupSnapshot",
+		"DeleteDataGroup",
+		"DescribeBranches",
+		"DescribeDBCapacityReservations",
+		"DescribeDBClusterGroupAutomatedBackupMembers",
+		"DescribeDBClusterGroupAutomatedBackups",
+		"DescribeDBClusterGroupSnapshots",
+		"DescribeDBClusterGroups",
+		"DescribeDBClusterSnapshotDataGroups",
+		"DescribeDataGroupRestoreWindows",
+		"DescribeDataGroups",
+		"ModifyDBCapacityReservation",
+		"ModifyDBClusterGroup",
+		"ModifyDataGroup",
+		"MoveDataGroup",
+		"RemoveDBClusterFromDBClusterGroup",
+		"RestoreDBClusterGroupFromSnapshot",
+		"RestoreDBClusterGroupToPointInTime",
+		"ResyncIntegration",
+	})
 }

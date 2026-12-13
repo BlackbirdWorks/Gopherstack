@@ -187,21 +187,6 @@ func TestDeleteAsset_NotFound(t *testing.T) {
 	require.ErrorAs(t, err, &ie, "DeleteAsset has no EntityNotFoundException case")
 }
 
-func TestDeleteAssetType_NotFound(t *testing.T) {
-	t.Parallel()
-
-	backend := glue.NewInMemoryBackend(testAccountID, testRegion)
-	client := newTestGlueClient(t, glue.NewHandler(backend))
-
-	_, err := client.DeleteAssetType(t.Context(), &gluesdk.DeleteAssetTypeInput{
-		Identifier: aws.String("missing"),
-	})
-	require.Error(t, err)
-
-	var ie *types.InvalidInputException
-	require.ErrorAs(t, err, &ie, "DeleteAssetType has no EntityNotFoundException case")
-}
-
 func TestDescribeConnectionType_NotFound(t *testing.T) {
 	t.Parallel()
 

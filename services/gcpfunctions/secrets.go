@@ -213,6 +213,7 @@ func (b *InMemoryBackend) secretVolume(project string, v *functionspb.SecretVolu
 		return "", fmt.Errorf("create secret volume: %w", err)
 	}
 
+	//nolint:gosec // G302: the secret volume is mounted into a container running as another uid
 	if err = os.Chmod(dir, secretDirPerm); err != nil {
 		return dir, fmt.Errorf("chmod secret volume: %w", err)
 	}

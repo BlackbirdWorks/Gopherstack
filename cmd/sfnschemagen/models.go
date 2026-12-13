@@ -40,20 +40,35 @@ func modeledProtocols() map[string]string {
 	}
 }
 
-var reShapeVar = regexp.MustCompile(`(?m)^var (\w+) = smithy\.NewSchema\(`)
+var (
+	reShapeVar    = regexp.MustCompile(`(?m)^var (s\w+) = s\(`)
+	reOldShapeVar = regexp.MustCompile(`(?m)^var (\w+) = smithy\.NewSchema\(`)
+)
 
+// shapeVars lists the pool entries for every shape variable of the schemas
+// package: &name for the static layout, name for the older NewSchema layout.
 func shapeVars(dir string) []string {
 	files, _ := filepath.Glob(filepath.Join(dir, "schemas", "*.go"))
 
 	var names []string
 
 	for _, f := range files {
-		for _, m := range reShapeVar.FindAllStringSubmatch(mustRead(f), -1) {
+		src := mustRead(f)
+
+		for _, m := range reShapeVar.FindAllStringSubmatch(src, -1) {
+			names = append(names, "&"+m[1])
+		}
+
+		for _, m := range reOldShapeVar.FindAllStringSubmatch(src, -1) {
 			names = append(names, m[1])
 		}
 	}
 
 	sort.Strings(names)
+
+	if len(names) == 0 {
+		fatalf("%s: no shape variables found; the schemas package layout changed", dir)
+	}
 
 	return names
 }
@@ -181,6 +196,12 @@ func modeledLines(svcs []svc) string {
 		proto, ok := modeledProtocols()[s.protoAlias+"."+s.protoCtor]
 		if !ok {
 			fatalf("%s: no modeled protocol for %s.%s", s.key, s.protoAlias, s.protoCtor)
+		}
+
+		for _, o := range s.ops {
+			if len(o.skip) > 0 {
+				fatalf("%s: modeled services cannot skip unserialized members (%s %v)", s.key, o.name, o.skip)
+			}
 		}
 
 		if s.acceptJSON {

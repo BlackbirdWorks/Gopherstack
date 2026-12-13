@@ -1,6 +1,6 @@
 ---
 service: globalaccelerator
-sdk_module: aws-sdk-go-v2/service/globalaccelerator@v1.45.3
+sdk_module: aws-sdk-go-v2/service/globalaccelerator@v1.46.0
 last_audit_commit: 0f1a634b0
 last_audit_date: 2026-10-17
 overall: B            # all 56 SDK operations are backed by real state and verified through the real SDK client in-package; B until the Docker integration test (test/integration/globalaccelerator_test.go) has run in CI and the open items below close.

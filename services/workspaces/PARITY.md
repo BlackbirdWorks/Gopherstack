@@ -1,5 +1,5 @@
 service: workspaces
-sdk_module: aws-sdk-go-v2/service/workspaces@v1.81.4
+sdk_module: aws-sdk-go-v2/service/workspaces@v1.89.0
 last_audit_commit: 7c8077891728
 last_audit_date: 2026-10-10
 # 2026-09-07 (gopherstack-s3v4): CreateWorkspaces stored WorkspaceProperties verbatim: no default
@@ -223,6 +223,7 @@ gaps: []
   # into another region's image table.
 
 items_still_open:
+  - "workspaces@v1.89.0 added 37 agentic/model/enforced-policy operations that are not implemented: AssociateAccountModels, AssociateAgentEnforcedPolicy, AssociateWorkspaceAgenticConnectors, AssociateWorkspaceAgenticContexts, AssociateWorkspaceEnforcedPolicy, AssociateWorkspaceModels, BatchGetAgentEnforcedPolicy, BatchGetAgentRuntime, BatchGetAgenticConnector, BatchGetAgenticContextMetadata, BatchGetAgenticPersonaConfiguration, BatchGetModel, BatchGetWorkspaceEnforcedPolicy, CreateAgentEnforcedPolicy, CreateAgenticContext, CreateAgenticPersonaConfiguration, CreateWorkspaceEnforcedPolicy, DeleteAgentEnforcedPolicy, DeleteAgenticContext, DeleteAgenticPersonaConfiguration, DeleteWorkspaceEnforcedPolicy, DisassociateAccountModels, DisassociateWorkspaceAgenticConnectors, DisassociateWorkspaceAgenticContexts, DisassociateWorkspaceModels, GetAgenticAccountSetup, GetAgenticContext, GetAgenticWorkspaceConfiguration, ListAccountModels, ListAgentEnforcedPolicies, ListAgenticConnectors, ListAgenticContexts, ListAgenticPersonaConfigurations, ListSupportedModels, ListWorkspaceEnforcedPolicies, StartAgenticAccountSetup, UpdateAgenticConnectorActivationStatus."
   - "RegisterWorkspaceDirectory EnableSelfService is accepted but not applied: API_RegisterWorkspaceDirectory says only 'whether self-service capabilities are enabled'; the admin guide lists the self-service toggles (restart, volume size, compute type, running mode, rebuild, remember-me, diagnostic uploads) without stating which EnableSelfService=true turns on."
 structural_gaps:
   - "DescribeApplications ComputeTypeNames/LicenseType/OperatingSystemNames/Owner filters match nothing: the application catalog is a read-only AWS/partner list with no create path, so b.applications is permanently empty (filter values are enum-validated)."

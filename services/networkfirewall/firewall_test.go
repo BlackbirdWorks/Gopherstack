@@ -248,7 +248,7 @@ func TestFirewall_Lifecycle(t *testing.T) {
 
 			_, err = f.client.CreateFirewall(t.Context(), &sdk.CreateFirewallInput{
 				FirewallName: aws.String("other"), FirewallPolicyArn: aws.String(polARN),
-				NatGatewayMappings: []types.NatGatewayMapping{{NatGatewayId: aws.String("nat-1")}},
+				NatGatewayCreateMappings: []types.NatGatewayCreateMapping{{SubnetId: aws.String("subnet-x")}},
 			})
 			assert.Equal(t, "InvalidRequestException", errCode(t, err))
 

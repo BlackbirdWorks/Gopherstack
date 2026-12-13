@@ -1,10 +1,11 @@
 ---
-items_still_open: []
+items_still_open:
+  - "service/sesv2@v1.81.0 added 1 operation that is not implemented: PutAccountDeliveryAttributes. New SDK surface, not yet modelled."
 structural_gaps:
   - "GetDeliverabilityTestReport OverallPlacement (required output) is never emitted: its Inbox/Spam/Dkim/Spf percentages are results of real seed-mailbox placement tests across ISPs, which this backend cannot run; synthesizing them would be fabricated data."
   - "SendEmail/SendBulkEmail sending-authorization policy evaluation for identity ARNs of OTHER accounts, and FeedbackForwardingEmailAddress bounce/complaint feedback: there is no second account whose identity policies could be evaluated and no real delivery to bounce. EndpointId and same-account identity ARNs are validated (TestSendEmail_EndpointAndIdentityARNs)."
 service: sesv2
-sdk_module: aws-sdk-go-v2/service/sesv2@v1.79.0   # version audited against (bumped from v1.60.1; 2 new ops appeared: PutAccountPricingAttributes, PutTenantSuppressionAttributes)
+sdk_module: aws-sdk-go-v2/service/sesv2@v1.81.0   # version audited against (bumped from v1.60.1; 2 new ops appeared: PutAccountPricingAttributes, PutTenantSuppressionAttributes)
 last_audit_commit: ed6ef1a53                      # HEAD after the 2026-09-18 invented-field census (acceptguard)
 last_audit_date: 2026-10-12
 overall: A            # route-matcher rewrite + wire-shape DTOs; this pass implemented the 2 new v1.66.0 ops and fixed a previously-mis-graded GetAccount wire-shape bug found while wiring PutAccountPricingAttributes in (see "This pass (2026-07-25)")

@@ -1,6 +1,6 @@
 ---
 service: oam
-sdk_module: aws-sdk-go-v2/service/oam@v1.31.4
+sdk_module: aws-sdk-go-v2/service/oam@v1.33.1
 last_audit_commit: 64eb45859
 last_audit_date: 2026-10-18
 overall: B            # all 15 SDK operations are backed by real state and driven through the real SDK client in-package; B until the open items below close.

@@ -167,6 +167,7 @@ func materialize(data []byte, rt *runtimeSpec) (string, error) {
 		return "", fmt.Errorf("create source dir: %w", err)
 	}
 
+	//nolint:gosec // G302: the function source is mounted into the function container (another uid)
 	if err = os.Chmod(dir, dirMode); err != nil {
 		removeDir(dir)
 

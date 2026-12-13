@@ -4,7 +4,9 @@ package sdkcheck
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"sort"
 	"testing"
 
@@ -22,6 +24,11 @@ func buildSDKMethodSet(sdkClientPtr any) map[string]bool {
 	}
 
 	return methods
+}
+
+// SDKMethods returns the sorted API operation names of sdkClientPtr.
+func SDKMethods(sdkClientPtr any) []string {
+	return slices.Sorted(maps.Keys(buildSDKMethodSet(sdkClientPtr)))
 }
 
 // buildSet returns a deduplicated set from slice, also returning any duplicates found.

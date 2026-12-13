@@ -2,7 +2,7 @@ package networkfirewall
 
 import "github.com/blackbirdworks/gopherstack/pkgs/tags"
 
-// Wire shapes mirror aws-sdk-go-v2/service/networkfirewall@v1.76.1 types (awsjson1.0, PascalCase members).
+// Wire shapes mirror aws-sdk-go-v2/service/networkfirewall@v1.83.0 types (awsjson1.0, PascalCase members).
 
 // Tag is a key/value resource tag.
 type Tag = tags.KV
@@ -24,9 +24,11 @@ type AvailabilityZoneMapping struct {
 	AvailabilityZone string `json:"AvailabilityZone"`
 }
 
-// NatGatewayMapping is a NAT gateway reference.
-type NatGatewayMapping struct {
-	NatGatewayID string `json:"NatGatewayId,omitempty"`
+// NatGatewayCreateMapping is one NAT gateway a proxy mode firewall asks Network Firewall to create.
+type NatGatewayCreateMapping struct {
+	SubnetID      string   `json:"SubnetId"`
+	AllocationIDs []string `json:"AllocationIds,omitempty"`
+	PrivateIPs    []string `json:"PrivateIps,omitempty"`
 }
 
 // ListenerProperty is a proxy listener.
@@ -62,13 +64,11 @@ type Firewall struct {
 	AvailabilityZoneMappings         []AvailabilityZoneMapping `json:"AvailabilityZoneMappings,omitempty"`
 	EnabledAnalysisTypes             []string                  `json:"EnabledAnalysisTypes,omitempty"`
 	SubnetMappings                   []SubnetMapping           `json:"SubnetMappings"`
-	NatGatewayMappings               []NatGatewayMapping       `json:"NatGatewayMappings,omitempty"`
 	Tags                             []Tag                     `json:"Tags,omitempty"`
 	DeleteProtection                 bool                      `json:"DeleteProtection"`
 	SubnetChangeProtection           bool                      `json:"SubnetChangeProtection"`
 	FirewallPolicyChangeProtection   bool                      `json:"FirewallPolicyChangeProtection"`
 	AvailabilityZoneChangeProtection bool                      `json:"AvailabilityZoneChangeProtection"`
-	NoSourcePreservation             bool                      `json:"NoSourcePreservation,omitempty"`
 }
 
 // Attachment is a firewall endpoint attachment.
@@ -85,18 +85,10 @@ type PerObjectStatus struct {
 	UpdateToken string `json:"UpdateToken,omitempty"`
 }
 
-// NatGatewayAttachment is the attachment of a proxy mode firewall to a NAT gateway.
-type NatGatewayAttachment struct {
-	NatGatewayID  string `json:"NatGatewayId"`
-	Status        string `json:"Status"`
-	StatusMessage string `json:"StatusMessage,omitempty"`
-}
-
 // SyncState is the per-zone sync state.
 type SyncState struct {
-	Attachment            *Attachment                `json:"Attachment,omitempty"`
-	Config                map[string]PerObjectStatus `json:"Config,omitempty"`
-	NatGatewayAttachments []NatGatewayAttachment     `json:"NatGatewayAttachments,omitempty"`
+	Attachment *Attachment                `json:"Attachment,omitempty"`
+	Config     map[string]PerObjectStatus `json:"Config,omitempty"`
 }
 
 // IPSetMetadata is the resolved size of one IP set reference.

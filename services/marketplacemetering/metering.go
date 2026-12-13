@@ -2,6 +2,7 @@ package marketplacemetering
 
 import (
 	"context"
+	"math/big"
 	"regexp"
 	"slices"
 	"strings"
@@ -15,13 +16,14 @@ var tagTextPattern = regexp.MustCompile(`^[a-zA-Z0-9+ \-=._:\\/@]+$`)
 
 // MeterUsageInput is the MeterUsage request.
 type MeterUsageInput struct {
-	Timestamp        *awstime.EpochTime `json:"Timestamp,omitempty"`
-	UsageQuantity    *int32             `json:"UsageQuantity,omitempty"`
-	DryRun           *bool              `json:"DryRun,omitempty"`
-	ProductCode      string             `json:"ProductCode"`
-	UsageDimension   string             `json:"UsageDimension"`
-	ClientToken      string             `json:"ClientToken,omitempty"`
-	UsageAllocations []UsageAllocation  `json:"UsageAllocations,omitempty"`
+	Timestamp              *awstime.EpochTime `json:"Timestamp,omitempty"`
+	UsageQuantity          *int32             `json:"UsageQuantity,omitempty"`
+	UsageQuantityAsDecimal *string            `json:"UsageQuantityAsDecimal,omitempty"`
+	DryRun                 *bool              `json:"DryRun,omitempty"`
+	ProductCode            string             `json:"ProductCode"`
+	UsageDimension         string             `json:"UsageDimension"`
+	ClientToken            string             `json:"ClientToken,omitempty"`
+	UsageAllocations       []UsageAllocation  `json:"UsageAllocations,omitempty"`
 }
 
 // MeterUsageOutput is the MeterUsage response.
@@ -61,8 +63,79 @@ func tagSetKey(tags []Tag) string {
 	return strings.Join(parts, "&")
 }
 
+// resolveQuantity merges the whole-number and decimal quantity fields; asDecimal reports which one was sent.
+func resolveQuantity(whole *int32, dec *string, field string) (Decimal, bool, error) {
+	switch {
+	case whole != nil && dec != nil:
+		return "", false, fail(ErrValidation, "%s and %sAsDecimal can't both be specified", field, field)
+	case dec != nil:
+		q, ok := parseDecimal(*dec)
+		if !ok {
+			return "", true, fail(ErrValidation, "%sAsDecimal must be a non-negative decimal number", field)
+		}
+
+		return q, true, nil
+	case whole != nil:
+		if *whole < 0 {
+			return "", false, fail(ErrValidation, "%s must not be negative", field)
+		}
+
+		return decimalOfInt(*whole), false, nil
+	}
+
+	return "0", false, nil
+}
+
+// allocationQuantity returns the amount of one allocation, which must use the quantity kind of its request.
+func allocationQuantity(a *UsageAllocation, asDecimal bool) (*big.Rat, error) {
+	if (a.AllocatedUsageQuantity == nil) == (a.AllocatedUsageQuantityAsDecimal == nil) {
+		return nil, fail(
+			ErrInvalidUsageAllocations,
+			"each usage allocation must specify exactly one of AllocatedUsageQuantity or AllocatedUsageQuantityAsDecimal",
+		)
+	}
+
+	if asDecimal != (a.AllocatedUsageQuantityAsDecimal != nil) {
+		return nil, fail(
+			ErrInvalidUsageAllocations,
+			"allocations must use AllocatedUsageQuantityAsDecimal with a decimal quantity and AllocatedUsageQuantity otherwise",
+		)
+	}
+
+	if a.AllocatedUsageQuantity != nil {
+		if *a.AllocatedUsageQuantity < 0 {
+			return nil, fail(ErrInvalidUsageAllocations, "AllocatedUsageQuantity must not be negative")
+		}
+
+		return decimalOfInt(*a.AllocatedUsageQuantity).rat(), nil
+	}
+
+	q, ok := parseDecimal(*a.AllocatedUsageQuantityAsDecimal)
+	if !ok {
+		return nil, fail(ErrValidation, "AllocatedUsageQuantityAsDecimal must be a non-negative decimal number")
+	}
+
+	return q.rat(), nil
+}
+
+// allocationTotal sums the allocations after checking that each one has a valid amount of the right kind.
+func allocationTotal(allocs []UsageAllocation, asDecimal bool) (*big.Rat, error) {
+	sum := new(big.Rat)
+
+	for i := range allocs {
+		q, err := allocationQuantity(&allocs[i], asDecimal)
+		if err != nil {
+			return nil, err
+		}
+
+		sum.Add(sum, q)
+	}
+
+	return sum, nil
+}
+
 // validateAllocations checks that allocations add up to quantity and carry unique, valid tag sets.
-func validateAllocations(allocs []UsageAllocation, quantity int32) error {
+func validateAllocations(allocs []UsageAllocation, quantity Decimal, asDecimal bool) error {
 	if len(allocs) == 0 {
 		return nil
 	}
@@ -71,21 +144,20 @@ func validateAllocations(allocs []UsageAllocation, quantity int32) error {
 		return fail(ErrInvalidUsageAllocations, "at most %d usage allocations are allowed", maxAllocations)
 	}
 
-	var sum int64
+	sum, err := allocationTotal(allocs, asDecimal)
+	if err != nil {
+		return err
+	}
 
 	seen := map[string]bool{}
 
 	for _, a := range allocs {
-		if a.AllocatedUsageQuantity < 0 {
-			return fail(ErrInvalidUsageAllocations, "AllocatedUsageQuantity must not be negative")
-		}
-
 		if len(a.Tags) > maxAllocationTags {
 			return fail(ErrInvalidTag, "a usage allocation can have at most %d tags", maxAllocationTags)
 		}
 
 		for _, t := range a.Tags {
-			if err := validateTag(t); err != nil {
+			if err = validateTag(t); err != nil {
 				return err
 			}
 		}
@@ -96,12 +168,14 @@ func validateAllocations(allocs []UsageAllocation, quantity int32) error {
 		}
 
 		seen[key] = true
-		sum += int64(a.AllocatedUsageQuantity)
 	}
 
-	if sum != int64(quantity) {
-		return fail(ErrInvalidUsageAllocations,
-			"the usage allocations add up to %d but UsageQuantity is %d", sum, quantity)
+	if sum.Cmp(quantity.rat()) != 0 {
+		return fail(
+			ErrInvalidUsageAllocations,
+			"the usage allocations do not add up to the usage quantity %s",
+			quantity,
+		)
 	}
 
 	return nil
@@ -128,30 +202,25 @@ func (p *Product) hasDimension(name string) bool {
 func validDimension(name string) bool { return name != "" && len(name) <= maxDimensionLen }
 
 // validateMeterUsage checks the request without touching state and returns the effective quantity.
-func validateMeterUsage(in *MeterUsageInput) (int32, error) {
+func validateMeterUsage(in *MeterUsageInput) (Decimal, error) {
 	if !validProductCode(in.ProductCode) {
-		return 0, fail(ErrInvalidProductCode, "ProductCode is not valid")
+		return "", fail(ErrInvalidProductCode, "ProductCode is not valid")
 	}
 
 	if !validDimension(in.UsageDimension) {
-		return 0, fail(ErrInvalidUsageDimension, "UsageDimension must be 1-%d characters", maxDimensionLen)
+		return "", fail(ErrInvalidUsageDimension, "UsageDimension must be 1-%d characters", maxDimensionLen)
 	}
 
 	if in.Timestamp == nil || in.Timestamp.IsZero() {
-		return 0, fail(ErrValidation, "Timestamp is required")
+		return "", fail(ErrValidation, "Timestamp is required")
 	}
 
-	var quantity int32
-
-	if in.UsageQuantity != nil {
-		quantity = *in.UsageQuantity
+	quantity, asDecimal, err := resolveQuantity(in.UsageQuantity, in.UsageQuantityAsDecimal, "UsageQuantity")
+	if err != nil {
+		return "", err
 	}
 
-	if quantity < 0 {
-		return 0, fail(ErrValidation, "UsageQuantity must not be negative")
-	}
-
-	return quantity, validateAllocations(in.UsageAllocations, quantity)
+	return quantity, validateAllocations(in.UsageAllocations, quantity, asDecimal)
 }
 
 // checkEntitledLocked verifies the dimension and, for declared products, the caller's subscription.
@@ -203,7 +272,7 @@ func (b *InMemoryBackend) MeterUsage(ctx context.Context, in *MeterUsageInput) (
 	if old, dup := b.usage.Get(key); dup {
 		if old.Quantity != quantity {
 			return nil, fail(ErrDuplicateRequest,
-				"usage for this dimension and timestamp was already metered with quantity %d", old.Quantity)
+				"usage for this dimension and timestamp was already metered with quantity %s", old.Quantity)
 		}
 
 		return &MeterUsageOutput{MeteringRecordID: old.ID}, nil
@@ -247,6 +316,10 @@ func (b *InMemoryBackend) BatchMeterUsage(in *BatchMeterUsageInput) (*BatchMeter
 		if r.LicenseArn == "" && !validProductCode(in.ProductCode) {
 			return nil, fail(ErrInvalidProductCode, "record %d has no LicenseArn and the request has no ProductCode", i)
 		}
+
+		if err := checkRecordQuantity(r); err != nil {
+			return nil, err
+		}
 	}
 
 	b.mu.Lock("BatchMeterUsage")
@@ -273,6 +346,23 @@ func (b *InMemoryBackend) BatchMeterUsage(in *BatchMeterUsageInput) (*BatchMeter
 	}
 
 	return out, nil
+}
+
+// checkRecordQuantity applies the checks that fail the whole BatchMeterUsage request: both quantity kinds, a
+// malformed decimal, and allocations of the wrong kind. A negative whole quantity leaves the record unprocessed.
+func checkRecordQuantity(r *UsageRecord) error {
+	if r.Quantity != nil && *r.Quantity < 0 && r.QuantityAsDecimal == nil {
+		return nil
+	}
+
+	_, asDecimal, err := resolveQuantity(r.Quantity, r.QuantityAsDecimal, "Quantity")
+	if err != nil {
+		return err
+	}
+
+	_, err = allocationTotal(r.UsageAllocations, asDecimal)
+
+	return err
 }
 
 type batchTarget struct {
@@ -322,13 +412,9 @@ func (b *InMemoryBackend) batchDuplicateLocked(productCode, customer string, r *
 func (b *InMemoryBackend) meterRecordLocked(productCode string, r UsageRecord) (UsageRecordResult, bool) {
 	rec := r
 
-	var quantity int32
-	if r.Quantity != nil {
-		quantity = *r.Quantity
-	}
-
-	if !validDimension(r.Dimension) || r.Timestamp == nil || r.Timestamp.IsZero() || quantity < 0 ||
-		b.checkWindow(r.Timestamp.Time) != nil || validateAllocations(r.UsageAllocations, quantity) != nil {
+	quantity, asDecimal, err := resolveQuantity(r.Quantity, r.QuantityAsDecimal, "Quantity")
+	if err != nil || !validDimension(r.Dimension) || r.Timestamp == nil || r.Timestamp.IsZero() ||
+		b.checkWindow(r.Timestamp.Time) != nil || validateAllocations(r.UsageAllocations, quantity, asDecimal) != nil {
 		return UsageRecordResult{}, false
 	}
 

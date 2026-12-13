@@ -29,7 +29,7 @@ func streamEnv(t *testing.T) (*env, *bigtable.Table, btpb.BigtableClient) {
 	e.createInstance(t, instance)
 
 	conf := tableConf("t", "cf")
-	conf.ChangeStreamRetention = bigtable.ChangeStreamRetention(48 * time.Hour)
+	conf.changeStream = 48 * time.Hour
 	require.NoError(t, e.ac.CreateTableFromConf(t.Context(), conf))
 
 	return e, e.client(t).Open("t"), btpb.NewBigtableClient(e.conn)
@@ -289,8 +289,8 @@ func TestGenerateInitialChangeStreamPartitions(t *testing.T) {
 	e.createInstance(t, instance)
 
 	conf := tableConf("t", "cf")
-	conf.ChangeStreamRetention = bigtable.ChangeStreamRetention(48 * time.Hour)
-	conf.SplitKeys = []string{"g", "p"}
+	conf.changeStream = 48 * time.Hour
+	conf.splits = []string{"g", "p"}
 	require.NoError(t, e.ac.CreateTableFromConf(t.Context(), conf))
 
 	s, err := btpb.NewBigtableClient(e.conn).GenerateInitialChangeStreamPartitions(t.Context(),

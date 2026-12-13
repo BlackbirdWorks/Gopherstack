@@ -13,13 +13,12 @@ import (
 	"testing"
 	"time"
 
-	daxgo "github.com/aws/aws-dax-go/dax"
+	daxv2 "github.com/aws/aws-dax-go-v2/dax"
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/credentials"
 	v2dynamodb "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	v2types "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
-	"github.com/aws/aws-sdk-go/aws/awserr"                  //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
-	v1creds "github.com/aws/aws-sdk-go/aws/credentials"     //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
-	v1dynamodb "github.com/aws/aws-sdk-go/service/dynamodb" //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
+	"github.com/aws/smithy-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -27,64 +26,40 @@ import (
 	"github.com/blackbirdworks/gopherstack/services/dax/dataplane"
 )
 
-// The tests below drive TransactWriteItems with expressions, so they must not
-// run in parallel (aws-dax-go's ANTLR caches are not goroutine-safe).
-
 func TestDataPlaneTransactionCanceledReasons(t *testing.T) {
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
+	t.Parallel()
 
 	bigVersion := "9007199254740993"
-
-	_, err := client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item: map[string]*v1dynamodb.AttributeValue{
-			"pk":      {S: new("tc#item")},
-			"version": {S: &bigVersion},
-		},
-	})
-	require.NoError(t, err)
-
-	_, err = client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("tc#guard")}, "state": {S: new("locked")},
-		},
-	})
-	require.NoError(t, err)
 
 	tests := []struct {
 		name        string
 		wantMessage string
-		items       []*v1dynamodb.TransactWriteItem
+		items       []v2types.TransactWriteItem
 		wantCodes   []string
 	}{
 		{
 			name: "condition check fails",
-			items: []*v1dynamodb.TransactWriteItem{
-				{ConditionCheck: &v1dynamodb.ConditionCheck{
-					TableName:                 new(integrationTable),
-					Key:                       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("tc#guard")}},
-					ConditionExpression:       new("#s = :open"),
-					ExpressionAttributeNames:  map[string]*string{"#s": new("state")},
-					ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{":open": {S: new("open")}},
+			items: []v2types.TransactWriteItem{
+				{ConditionCheck: &v2types.ConditionCheck{
+					TableName:                 aws.String(integrationTable),
+					Key:                       pkKey("tc#guard"),
+					ConditionExpression:       aws.String("#s = :open"),
+					ExpressionAttributeNames:  map[string]string{"#s": "state"},
+					ExpressionAttributeValues: map[string]v2types.AttributeValue{":open": v2Str("open")},
 				}},
-				{Put: &v1dynamodb.Put{
-					TableName: new(integrationTable),
-					Item:      map[string]*v1dynamodb.AttributeValue{"pk": {S: new("tc#new")}},
-				}},
+				{Put: &v2types.Put{TableName: aws.String(integrationTable), Item: pkKey("tc#new")}},
 			},
 			wantCodes: []string{"ConditionalCheckFailed", "None"},
 		},
 		{
 			name: "update add on string operand",
-			items: []*v1dynamodb.TransactWriteItem{
-				{Update: &v1dynamodb.Update{
-					TableName:                 new(integrationTable),
-					Key:                       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("tc#item")}},
-					UpdateExpression:          new("ADD #v :one"),
-					ExpressionAttributeNames:  map[string]*string{"#v": new("version")},
-					ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{":one": {N: new("1")}},
+			items: []v2types.TransactWriteItem{
+				{Update: &v2types.Update{
+					TableName:                 aws.String(integrationTable),
+					Key:                       pkKey("tc#item"),
+					UpdateExpression:          aws.String("ADD #v :one"),
+					ExpressionAttributeNames:  map[string]string{"#v": "version"},
+					ExpressionAttributeValues: map[string]v2types.AttributeValue{":one": v2Num("1")},
 				}},
 			},
 			wantCodes:   []string{"ValidationError"},
@@ -94,79 +69,123 @@ func TestDataPlaneTransactionCanceledReasons(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, werr := client.TransactWriteItems(&v1dynamodb.TransactWriteItemsInput{TransactItems: tt.items})
+			t.Parallel()
 
-			var tce *v1dynamodb.TransactionCanceledException
+			client := newDaxV2Client(t, newDataPlaneFixture(t))
+			putItem(t, client, integrationTable, map[string]v2types.AttributeValue{
+				"pk": v2Str("tc#item"), "version": v2Str(bigVersion),
+			})
+			putItem(t, client, integrationTable, map[string]v2types.AttributeValue{
+				"pk": v2Str("tc#guard"), "state": v2Str("locked"),
+			})
+
+			_, werr := client.TransactWriteItems(
+				t.Context(),
+				&v2dynamodb.TransactWriteItemsInput{TransactItems: tt.items},
+			)
+
+			var tce *v2types.TransactionCanceledException
 			require.ErrorAs(t, werr, &tce)
 			require.Len(t, tce.CancellationReasons, len(tt.wantCodes))
 
 			for i, want := range tt.wantCodes {
-				assert.Equal(t, want, *tce.CancellationReasons[i].Code)
+				assert.Equal(t, want, aws.ToString(tce.CancellationReasons[i].Code))
 			}
 
 			if tt.wantMessage != "" {
-				require.NotNil(t, tce.CancellationReasons[0].Message)
-				assert.Equal(t, tt.wantMessage, *tce.CancellationReasons[0].Message)
+				assert.Equal(t, tt.wantMessage, aws.ToString(tce.CancellationReasons[0].Message))
 			}
+
+			got, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+				TableName: aws.String(integrationTable), Key: pkKey("tc#item"),
+			})
+			require.NoError(t, err)
+			assert.Equal(t, bigVersion, attrString(t, got.Item, "version"))
+
+			got, err = client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+				TableName: aws.String(integrationTable), Key: pkKey("tc#new"),
+			})
+			require.NoError(t, err)
+			assert.Empty(t, got.Item)
 		})
 	}
-
-	got, err := client.GetItem(&v1dynamodb.GetItemInput{
-		TableName: new(integrationTable),
-		Key:       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("tc#item")}},
-	})
-	require.NoError(t, err)
-	assert.Equal(t, bigVersion, *got.Item["version"].S)
-
-	got, err = client.GetItem(&v1dynamodb.GetItemInput{
-		TableName: new(integrationTable),
-		Key:       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("tc#new")}},
-	})
-	require.NoError(t, err)
-	assert.Empty(t, got.Item)
 }
 
 func TestDataPlaneTypedBackendErrors(t *testing.T) {
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
+	t.Parallel()
 
-	_, err := client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item:      map[string]*v1dynamodb.AttributeValue{"pk": {S: new("typed")}},
-	})
-	require.NoError(t, err)
+	tests := []struct {
+		run  func(t *testing.T, c *daxv2.Dax) error
+		want func(t *testing.T, err error)
+		name string
+	}{
+		{
+			name: "put condition failed",
+			run: func(t *testing.T, c *daxv2.Dax) error {
+				t.Helper()
 
-	t.Run("conditional check failed", func(t *testing.T) {
-		_, perr := client.PutItem(&v1dynamodb.PutItemInput{
-			TableName:           new(integrationTable),
-			Item:                map[string]*v1dynamodb.AttributeValue{"pk": {S: new("typed")}},
-			ConditionExpression: new("attribute_not_exists(pk)"),
+				_, err := c.PutItem(t.Context(), &v2dynamodb.PutItemInput{
+					TableName: aws.String(integrationTable), Item: pkKey("typed"),
+					ConditionExpression: aws.String("attribute_not_exists(pk)"),
+				})
+
+				return err
+			},
+			want: func(t *testing.T, err error) {
+				t.Helper()
+
+				var ccf *v2types.ConditionalCheckFailedException
+				require.ErrorAs(t, err, &ccf)
+			},
+		},
+		{
+			name: "delete condition failed",
+			run: func(t *testing.T, c *daxv2.Dax) error {
+				t.Helper()
+
+				_, err := c.DeleteItem(t.Context(), &v2dynamodb.DeleteItemInput{
+					TableName: aws.String(integrationTable), Key: pkKey("typed"),
+					ConditionExpression: aws.String("attribute_not_exists(pk)"),
+				})
+
+				return err
+			},
+			want: func(t *testing.T, err error) {
+				t.Helper()
+
+				var ccf *v2types.ConditionalCheckFailedException
+				require.ErrorAs(t, err, &ccf)
+			},
+		},
+		{
+			name: "resource not found",
+			run: func(t *testing.T, c *daxv2.Dax) error {
+				t.Helper()
+
+				_, err := c.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+					TableName: aws.String("no-such-table"), Key: pkKey("x"),
+				})
+
+				return err
+			},
+			want: func(t *testing.T, err error) {
+				t.Helper()
+
+				var rnf *v2types.ResourceNotFoundException
+				require.ErrorAs(t, err, &rnf)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := newDaxV2Client(t, newDataPlaneFixture(t))
+			putItem(t, client, integrationTable, pkKey("typed"))
+			tt.want(t, tt.run(t, client))
 		})
-
-		var ccf *v1dynamodb.ConditionalCheckFailedException
-		assert.ErrorAs(t, perr, &ccf)
-	})
-
-	t.Run("delete conditional check failed", func(t *testing.T) {
-		_, derr := client.DeleteItem(&v1dynamodb.DeleteItemInput{
-			TableName:           new(integrationTable),
-			Key:                 map[string]*v1dynamodb.AttributeValue{"pk": {S: new("typed")}},
-			ConditionExpression: new("attribute_not_exists(pk)"),
-		})
-
-		var ccf *v1dynamodb.ConditionalCheckFailedException
-		assert.ErrorAs(t, derr, &ccf)
-	})
-
-	t.Run("resource not found", func(t *testing.T) {
-		_, gerr := client.GetItem(&v1dynamodb.GetItemInput{
-			TableName: new("no-such-table"),
-			Key:       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("x")}},
-		})
-
-		var rnf *v1dynamodb.ResourceNotFoundException
-		assert.ErrorAs(t, gerr, &rnf)
-	})
+	}
 }
 
 // fakeAuthorizer grants each access key a fixed set of dax actions ("dax:*" grants all).
@@ -184,18 +203,18 @@ func (f *fakeAuthorizer) Allows(_ context.Context, c dataplane.Credentials, acti
 	return slices.Contains(f.grants[c.AccessKeyID], action) || slices.Contains(f.grants[c.AccessKeyID], "dax:*")
 }
 
-func newDaxClientWithKey(t *testing.T, endpoint, accessKey string) *daxgo.Dax {
+func newDaxClientWithKey(t *testing.T, endpoint, accessKey string) *daxv2.Dax {
 	t.Helper()
 
-	cfg := daxgo.DefaultConfig()
-	cfg.HostPorts = []string{endpoint}
-	cfg.Region = "us-east-1"
-	cfg.Credentials = v1creds.NewStaticCredentials(accessKey, "SECRET", "")
+	cfg := daxv2.NewConfig(aws.Config{
+		Region:      "us-east-1",
+		Credentials: credentials.NewStaticCredentialsProvider(accessKey, "SECRET", ""),
+	}, endpoint)
 	cfg.RequestTimeout = 5 * time.Second
 	cfg.WriteRetries = 0
 	cfg.ReadRetries = 0
 
-	client, err := daxgo.New(cfg)
+	client, err := daxv2.New(cfg)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = client.Close() })
 
@@ -228,6 +247,8 @@ func newAuthzFixture(t *testing.T, withCluster bool, authz dax.ResourceAuthorize
 }
 
 func TestDataPlaneAuthorization(t *testing.T) {
+	t.Parallel()
+
 	grants := map[string][]string{
 		"READER": {"dax:GetItem"},
 		"ADMIN":  {"dax:*"},
@@ -252,6 +273,8 @@ func TestDataPlaneAuthorization(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			fake := &fakeAuthorizer{grants: grants}
 
 			var authz dax.ResourceAuthorizer = fake
@@ -263,17 +286,15 @@ func TestDataPlaneAuthorization(t *testing.T) {
 			client := newDaxClientWithKey(t, endpoint, tt.key)
 
 			put := func() error {
-				_, err := client.PutItem(&v1dynamodb.PutItemInput{
-					TableName: new(integrationTable),
-					Item:      map[string]*v1dynamodb.AttributeValue{"pk": {S: new("authz")}},
+				_, err := client.PutItem(t.Context(), &v2dynamodb.PutItemInput{
+					TableName: aws.String(integrationTable), Item: pkKey("authz"),
 				})
 
 				return err
 			}
 			get := func() error {
-				_, err := client.GetItem(&v1dynamodb.GetItemInput{
-					TableName: new(integrationTable),
-					Key:       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("authz")}},
+				_, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+					TableName: aws.String(integrationTable), Key: pkKey("authz"),
 				})
 
 				return err
@@ -303,116 +324,109 @@ func assertAccess(t *testing.T, err error, want bool, op string) {
 		return
 	}
 
-	var ae awserr.Error
+	var ae smithy.APIError
 
 	require.ErrorAs(t, err, &ae, op)
-	assert.Contains(t, ae.Message(), "AccessDeniedException", op)
+	assert.Contains(t, ae.ErrorMessage()+ae.ErrorCode(), "AccessDeniedException", op)
 }
 
 func TestDataPlaneTableDroppedUnderClient(t *testing.T) {
-	handler, endpoint := newAuthzFixture(t, false, nil)
-	client := newDaxClient(t, endpoint)
-	db := handler.DataPlaneBackend()
+	t.Parallel()
 
-	const other = "dax-other"
-
-	_, err := db.CreateTable(context.Background(), &v2dynamodb.CreateTableInput{
-		TableName: aws.String(other),
-		KeySchema: []v2types.KeySchemaElement{
-			{AttributeName: aws.String("pk"), KeyType: v2types.KeyTypeHash},
-		},
-		AttributeDefinitions: []v2types.AttributeDefinition{
-			{AttributeName: aws.String("pk"), AttributeType: v2types.ScalarAttributeTypeS},
-		},
-		BillingMode: v2types.BillingModePayPerRequest,
-	})
-	require.NoError(t, err)
-
-	key := map[string]*v1dynamodb.AttributeValue{"pk": {S: new("k")}}
-	_, err = client.PutItem(&v1dynamodb.PutItemInput{TableName: new(integrationTable), Item: key})
-	require.NoError(t, err)
-
-	_, err = client.GetItem(&v1dynamodb.GetItemInput{TableName: new(integrationTable), Key: key})
-	require.NoError(t, err)
-
-	_, err = db.DeleteTable(context.Background(), &v2dynamodb.DeleteTableInput{TableName: aws.String(integrationTable)})
-	require.NoError(t, err)
+	key := pkKey("k")
+	tbl := aws.String(integrationTable)
 
 	tests := []struct {
-		call func() error
+		call func(t *testing.T, c *daxv2.Dax) error
 		name string
 	}{
-		{name: "get", call: func() error {
-			_, e := client.GetItem(&v1dynamodb.GetItemInput{TableName: new(integrationTable), Key: key})
+		{name: "get", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.GetItem(t.Context(), &v2dynamodb.GetItemInput{TableName: tbl, Key: key})
 
 			return e
 		}},
-		{name: "put", call: func() error {
-			_, e := client.PutItem(&v1dynamodb.PutItemInput{TableName: new(integrationTable), Item: key})
+		{name: "put", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.PutItem(t.Context(), &v2dynamodb.PutItemInput{TableName: tbl, Item: key})
 
 			return e
 		}},
-		{name: "delete", call: func() error {
-			_, e := client.DeleteItem(&v1dynamodb.DeleteItemInput{TableName: new(integrationTable), Key: key})
+		{name: "delete", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.DeleteItem(t.Context(), &v2dynamodb.DeleteItemInput{TableName: tbl, Key: key})
 
 			return e
 		}},
-		{name: "query", call: func() error {
-			_, e := client.Query(&v1dynamodb.QueryInput{
-				TableName:                 new(integrationTable),
-				KeyConditionExpression:    new("pk = :p"),
-				ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{":p": {S: new("k")}},
+		{name: "query", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.Query(t.Context(), &v2dynamodb.QueryInput{
+				TableName:                 tbl,
+				KeyConditionExpression:    aws.String("pk = :p"),
+				ExpressionAttributeValues: map[string]v2types.AttributeValue{":p": v2Str("k")},
 			})
 
 			return e
 		}},
-		{name: "scan", call: func() error {
-			_, e := client.Scan(&v1dynamodb.ScanInput{TableName: new(integrationTable)})
+		{name: "scan", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.Scan(t.Context(), &v2dynamodb.ScanInput{TableName: tbl})
 
 			return e
 		}},
-		{name: "update", call: func() error {
-			_, e := client.UpdateItem(&v1dynamodb.UpdateItemInput{
-				TableName:                 new(integrationTable),
+		{name: "update", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.UpdateItem(t.Context(), &v2dynamodb.UpdateItemInput{
+				TableName:                 tbl,
 				Key:                       key,
-				UpdateExpression:          new("SET a = :v"),
-				ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{":v": {S: new("x")}},
+				UpdateExpression:          aws.String("SET a = :v"),
+				ExpressionAttributeValues: map[string]v2types.AttributeValue{":v": v2Str("x")},
 			})
 
 			return e
 		}},
-		{name: "batch get", call: func() error {
-			_, e := client.BatchGetItem(&v1dynamodb.BatchGetItemInput{
-				RequestItems: map[string]*v1dynamodb.KeysAndAttributes{
-					integrationTable: {Keys: []map[string]*v1dynamodb.AttributeValue{key}},
+		{name: "batch get", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.BatchGetItem(t.Context(), &v2dynamodb.BatchGetItemInput{
+				RequestItems: map[string]v2types.KeysAndAttributes{
+					integrationTable: {Keys: []map[string]v2types.AttributeValue{key}},
 				},
 			})
 
 			return e
 		}},
-		{name: "batch write", call: func() error {
-			_, e := client.BatchWriteItem(&v1dynamodb.BatchWriteItemInput{
-				RequestItems: map[string][]*v1dynamodb.WriteRequest{
-					integrationTable: {{PutRequest: &v1dynamodb.PutRequest{Item: key}}},
+		{name: "batch write", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.BatchWriteItem(t.Context(), &v2dynamodb.BatchWriteItemInput{
+				RequestItems: map[string][]v2types.WriteRequest{
+					integrationTable: {{PutRequest: &v2types.PutRequest{Item: key}}},
 				},
 			})
 
 			return e
 		}},
-		{name: "transact write", call: func() error {
-			_, e := client.TransactWriteItems(&v1dynamodb.TransactWriteItemsInput{
-				TransactItems: []*v1dynamodb.TransactWriteItem{
-					{Put: &v1dynamodb.Put{TableName: new(integrationTable), Item: key}},
-				},
+		{name: "transact write", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.TransactWriteItems(t.Context(), &v2dynamodb.TransactWriteItemsInput{
+				TransactItems: []v2types.TransactWriteItem{{Put: &v2types.Put{TableName: tbl, Item: key}}},
 			})
 
 			return e
 		}},
-		{name: "transact get", call: func() error {
-			_, e := client.TransactGetItems(&v1dynamodb.TransactGetItemsInput{
-				TransactItems: []*v1dynamodb.TransactGetItem{
-					{Get: &v1dynamodb.Get{TableName: new(integrationTable), Key: key}},
-				},
+		{name: "transact get", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.TransactGetItems(t.Context(), &v2dynamodb.TransactGetItemsInput{
+				TransactItems: []v2types.TransactGetItem{{Get: &v2types.Get{TableName: tbl, Key: key}}},
 			})
 
 			return e
@@ -421,16 +435,46 @@ func TestDataPlaneTableDroppedUnderClient(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var rnf *v1dynamodb.ResourceNotFoundException
-			require.ErrorAs(t, tt.call(), &rnf)
+			t.Parallel()
 
-			otherKey := map[string]*v1dynamodb.AttributeValue{"pk": {S: new("alive")}}
-			_, perr := client.PutItem(&v1dynamodb.PutItemInput{TableName: new(other), Item: otherKey})
-			require.NoError(t, perr)
+			handler, endpoint := newAuthzFixture(t, false, nil)
+			client := newDaxV2Client(t, endpoint)
+			db := handler.DataPlaneBackend()
 
-			got, gerr := client.GetItem(&v1dynamodb.GetItemInput{TableName: new(other), Key: otherKey})
+			const other = "dax-other"
+
+			_, err := db.CreateTable(context.Background(), &v2dynamodb.CreateTableInput{
+				TableName: aws.String(other),
+				KeySchema: []v2types.KeySchemaElement{
+					{AttributeName: aws.String("pk"), KeyType: v2types.KeyTypeHash},
+				},
+				AttributeDefinitions: []v2types.AttributeDefinition{
+					{AttributeName: aws.String("pk"), AttributeType: v2types.ScalarAttributeTypeS},
+				},
+				BillingMode: v2types.BillingModePayPerRequest,
+			})
+			require.NoError(t, err)
+
+			putItem(t, client, integrationTable, key)
+
+			_, err = client.GetItem(t.Context(), &v2dynamodb.GetItemInput{TableName: tbl, Key: key})
+			require.NoError(t, err)
+
+			_, err = db.DeleteTable(
+				context.Background(), &v2dynamodb.DeleteTableInput{TableName: aws.String(integrationTable)},
+			)
+			require.NoError(t, err)
+
+			var rnf *v2types.ResourceNotFoundException
+			require.ErrorAs(t, tt.call(t, client), &rnf)
+
+			putItem(t, client, other, pkKey("alive"))
+
+			got, gerr := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+				TableName: aws.String(other), Key: pkKey("alive"),
+			})
 			require.NoError(t, gerr)
-			assert.Equal(t, "alive", *got.Item["pk"].S)
+			assert.Equal(t, "alive", attrString(t, got.Item, "pk"))
 		})
 	}
 }
@@ -456,16 +500,17 @@ func enableItemCache(t *testing.T, h *dax.Handler) {
 }
 
 func TestDataPlaneCacheDroppedWithRecreatedTable(t *testing.T) {
+	t.Parallel()
+
 	handler, endpoint := newAuthzFixture(t, false, nil)
 	enableItemCache(t, handler)
-	client := newDaxClient(t, endpoint)
+	client := newDaxV2Client(t, endpoint)
 	db := handler.DataPlaneBackend()
-	key := map[string]*v1dynamodb.AttributeValue{"pk": {S: new("stale")}}
+	key := pkKey("stale")
 
-	_, err := client.PutItem(&v1dynamodb.PutItemInput{TableName: new(integrationTable), Item: key})
-	require.NoError(t, err)
+	putItem(t, client, integrationTable, key)
 
-	got, err := client.GetItem(&v1dynamodb.GetItemInput{TableName: new(integrationTable), Key: key})
+	got, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{TableName: aws.String(integrationTable), Key: key})
 	require.NoError(t, err)
 	require.NotEmpty(t, got.Item)
 
@@ -473,14 +518,16 @@ func TestDataPlaneCacheDroppedWithRecreatedTable(t *testing.T) {
 	require.NoError(t, err)
 	createIntegrationTable(t, db)
 
-	got, err = client.GetItem(&v1dynamodb.GetItemInput{TableName: new(integrationTable), Key: key})
+	got, err = client.GetItem(t.Context(), &v2dynamodb.GetItemInput{TableName: aws.String(integrationTable), Key: key})
 	require.NoError(t, err)
 	assert.Empty(t, got.Item)
 }
 
 func TestDataPlaneCacheKeysDoNotCollide(t *testing.T) {
+	t.Parallel()
+
 	handler, endpoint := newAuthzFixture(t, false, nil)
-	client := newDaxClient(t, endpoint)
+	client := newDaxV2Client(t, endpoint)
 
 	_, err := handler.DataPlaneBackend().CreateTable(context.Background(), &v2dynamodb.CreateTableInput{
 		TableName: aws.String("collide"),
@@ -496,98 +543,117 @@ func TestDataPlaneCacheKeysDoNotCollide(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	keyA := map[string]*v1dynamodb.AttributeValue{"pk": {S: new("a")}, "sk": {S: new("x|sk=y")}}
-	keyB := map[string]*v1dynamodb.AttributeValue{"pk": {S: new("a|sk=x")}, "sk": {S: new("y")}}
+	keys := map[string]map[string]v2types.AttributeValue{
+		"A": {"pk": v2Str("a"), "sk": v2Str("x|sk=y")},
+		"B": {"pk": v2Str("a|sk=x"), "sk": v2Str("y")},
+	}
 
-	for who, key := range map[string]map[string]*v1dynamodb.AttributeValue{"A": keyA, "B": keyB} {
-		item := map[string]*v1dynamodb.AttributeValue{"who": {S: new(who)}}
+	for who, key := range keys {
+		item := map[string]v2types.AttributeValue{"who": v2Str(who)}
 		maps.Copy(item, key)
-
-		_, err = client.PutItem(&v1dynamodb.PutItemInput{TableName: new("collide"), Item: item})
-		require.NoError(t, err)
+		putItem(t, client, "collide", item)
 	}
 
 	for range 2 {
-		for who, key := range map[string]map[string]*v1dynamodb.AttributeValue{"A": keyA, "B": keyB} {
-			got, gerr := client.GetItem(&v1dynamodb.GetItemInput{TableName: new("collide"), Key: key})
+		for who, key := range keys {
+			got, gerr := client.GetItem(
+				t.Context(),
+				&v2dynamodb.GetItemInput{TableName: aws.String("collide"), Key: key},
+			)
 			require.NoError(t, gerr)
 			require.NotEmpty(t, got.Item)
-			assert.Equal(t, who, *got.Item["who"].S)
+			assert.Equal(t, who, attrString(t, got.Item, "who"))
 		}
 	}
 }
 
 func TestDataPlaneAuthorizationPerOperation(t *testing.T) {
+	t.Parallel()
+
 	const (
 		reader  = "grant:read"
 		other   = "grant:other"
 		itemKey = "perop"
 	)
 
-	key := map[string]*v1dynamodb.AttributeValue{"pk": {S: new(itemKey)}}
-	tbl := new(integrationTable)
+	key := pkKey(itemKey)
+	tbl := aws.String(integrationTable)
 
-	type op struct {
-		call   func(c *daxgo.Dax) error
+	ops := []struct {
+		call   func(t *testing.T, c *daxv2.Dax) error
 		name   string
 		action string
-	}
+	}{
+		{name: "query", action: "dax:Query", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
 
-	ops := []op{
-		{name: "query", action: "dax:Query", call: func(c *daxgo.Dax) error {
-			_, e := c.Query(&v1dynamodb.QueryInput{
-				TableName: tbl, KeyConditionExpression: new("pk = :p"),
-				ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{":p": {S: new(itemKey)}},
+			_, e := c.Query(t.Context(), &v2dynamodb.QueryInput{
+				TableName: tbl, KeyConditionExpression: aws.String("pk = :p"),
+				ExpressionAttributeValues: map[string]v2types.AttributeValue{":p": v2Str(itemKey)},
 			})
 
 			return e
 		}},
-		{name: "scan", action: "dax:Scan", call: func(c *daxgo.Dax) error {
-			_, e := c.Scan(&v1dynamodb.ScanInput{TableName: tbl})
+		{name: "scan", action: "dax:Scan", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.Scan(t.Context(), &v2dynamodb.ScanInput{TableName: tbl})
 
 			return e
 		}},
-		{name: "update", action: "dax:UpdateItem", call: func(c *daxgo.Dax) error {
-			_, e := c.UpdateItem(&v1dynamodb.UpdateItemInput{
-				TableName: tbl, Key: key, UpdateExpression: new("SET v = :v"),
-				ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{":v": {S: new("1")}},
+		{name: "update", action: "dax:UpdateItem", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.UpdateItem(t.Context(), &v2dynamodb.UpdateItemInput{
+				TableName: tbl, Key: key, UpdateExpression: aws.String("SET v = :v"),
+				ExpressionAttributeValues: map[string]v2types.AttributeValue{":v": v2Str("1")},
 			})
 
 			return e
 		}},
-		{name: "delete", action: "dax:DeleteItem", call: func(c *daxgo.Dax) error {
-			_, e := c.DeleteItem(&v1dynamodb.DeleteItemInput{TableName: tbl, Key: map[string]*v1dynamodb.AttributeValue{
-				"pk": {S: new("victim")},
-			}})
+		{name: "delete", action: "dax:DeleteItem", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.DeleteItem(t.Context(), &v2dynamodb.DeleteItemInput{TableName: tbl, Key: pkKey("victim")})
 
 			return e
 		}},
-		{name: "batch get", action: "dax:BatchGetItem", call: func(c *daxgo.Dax) error {
-			_, e := c.BatchGetItem(&v1dynamodb.BatchGetItemInput{RequestItems: map[string]*v1dynamodb.KeysAndAttributes{
-				integrationTable: {Keys: []map[string]*v1dynamodb.AttributeValue{key}},
-			}})
+		{name: "batch get", action: "dax:BatchGetItem", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
 
-			return e
-		}},
-		{name: "batch write", action: "dax:BatchWriteItem", call: func(c *daxgo.Dax) error {
-			_, e := c.BatchWriteItem(&v1dynamodb.BatchWriteItemInput{
-				RequestItems: map[string][]*v1dynamodb.WriteRequest{
-					integrationTable: {{PutRequest: &v1dynamodb.PutRequest{Item: key}}},
+			_, e := c.BatchGetItem(t.Context(), &v2dynamodb.BatchGetItemInput{
+				RequestItems: map[string]v2types.KeysAndAttributes{
+					integrationTable: {Keys: []map[string]v2types.AttributeValue{key}},
 				},
 			})
 
 			return e
 		}},
-		{name: "transact get", action: "dax:GetItem", call: func(c *daxgo.Dax) error {
-			_, e := c.TransactGetItems(&v1dynamodb.TransactGetItemsInput{TransactItems: []*v1dynamodb.TransactGetItem{
-				{Get: &v1dynamodb.Get{TableName: tbl, Key: key}},
-			}})
+		{name: "batch write", action: "dax:BatchWriteItem", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.BatchWriteItem(t.Context(), &v2dynamodb.BatchWriteItemInput{
+				RequestItems: map[string][]v2types.WriteRequest{
+					integrationTable: {{PutRequest: &v2types.PutRequest{Item: key}}},
+				},
+			})
 
 			return e
 		}},
-		{name: "transact write", action: "dax:PutItem", call: func(c *daxgo.Dax) error {
-			_, e := c.TransactWriteItems(&v1dynamodb.TransactWriteItemsInput{
-				TransactItems: []*v1dynamodb.TransactWriteItem{{Put: &v1dynamodb.Put{TableName: tbl, Item: key}}},
+		{name: "transact get", action: "dax:GetItem", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.TransactGetItems(t.Context(), &v2dynamodb.TransactGetItemsInput{
+				TransactItems: []v2types.TransactGetItem{{Get: &v2types.Get{TableName: tbl, Key: key}}},
+			})
+
+			return e
+		}},
+		{name: "transact write", action: "dax:PutItem", call: func(t *testing.T, c *daxv2.Dax) error {
+			t.Helper()
+
+			_, e := c.TransactWriteItems(t.Context(), &v2dynamodb.TransactWriteItemsInput{
+				TransactItems: []v2types.TransactWriteItem{{Put: &v2types.Put{TableName: tbl, Item: key}}},
 			})
 
 			return e
@@ -596,30 +662,28 @@ func TestDataPlaneAuthorizationPerOperation(t *testing.T) {
 
 	for _, tt := range ops {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			grants := map[string][]string{reader: {tt.action}, other: {"dax:ConditionCheckItem"}}
 			_, endpoint := newAuthzFixture(t, true, &fakeAuthorizer{grants: grants})
 
-			assertAccess(t, tt.call(newDaxClientWithKey(t, endpoint, other)), false, tt.name+" denied")
-			assertAccess(t, tt.call(newDaxClientWithKey(t, endpoint, reader)), true, tt.name+" allowed")
+			assertAccess(t, tt.call(t, newDaxClientWithKey(t, endpoint, other)), false, tt.name+" denied")
+			assertAccess(t, tt.call(t, newDaxClientWithKey(t, endpoint, reader)), true, tt.name+" allowed")
 		})
 	}
 }
 
 func TestDataPlaneTransactWriteDeniedPerItem(t *testing.T) {
+	t.Parallel()
+
 	grants := map[string][]string{"PUTTER": {"dax:PutItem"}}
 	handler, endpoint := newAuthzFixture(t, true, &fakeAuthorizer{grants: grants})
 	client := newDaxClientWithKey(t, endpoint, "PUTTER")
 
-	_, err := client.TransactWriteItems(&v1dynamodb.TransactWriteItemsInput{
-		TransactItems: []*v1dynamodb.TransactWriteItem{
-			{Put: &v1dynamodb.Put{
-				TableName: new(integrationTable),
-				Item:      map[string]*v1dynamodb.AttributeValue{"pk": {S: new("txn-put")}},
-			}},
-			{Delete: &v1dynamodb.Delete{
-				TableName: new(integrationTable),
-				Key:       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("txn-del")}},
-			}},
+	_, err := client.TransactWriteItems(t.Context(), &v2dynamodb.TransactWriteItemsInput{
+		TransactItems: []v2types.TransactWriteItem{
+			{Put: &v2types.Put{TableName: aws.String(integrationTable), Item: pkKey("txn-put")}},
+			{Delete: &v2types.Delete{TableName: aws.String(integrationTable), Key: pkKey("txn-del")}},
 		},
 	})
 	assertAccess(t, err, false, "transact write")
@@ -633,45 +697,45 @@ func TestDataPlaneTransactWriteDeniedPerItem(t *testing.T) {
 }
 
 func TestDataPlaneCacheHitStillAuthorized(t *testing.T) {
+	t.Parallel()
+
 	grants := map[string][]string{"ADMIN": {"dax:*"}, "WRITER": {"dax:PutItem"}}
 	handler, endpoint := newAuthzFixture(t, true, &fakeAuthorizer{grants: grants})
 	enableItemCache(t, handler)
 	admin := newDaxClientWithKey(t, endpoint, "ADMIN")
 	writer := newDaxClientWithKey(t, endpoint, "WRITER")
-	key := map[string]*v1dynamodb.AttributeValue{"pk": {S: new("cached")}}
+	tbl := aws.String(integrationTable)
 
-	_, err := admin.PutItem(&v1dynamodb.PutItemInput{TableName: new(integrationTable), Item: key})
-	require.NoError(t, err)
+	putItem(t, admin, integrationTable, pkKey("cached"))
 
 	for range 2 {
-		got, gerr := admin.GetItem(&v1dynamodb.GetItemInput{TableName: new(integrationTable), Key: key})
+		got, gerr := admin.GetItem(t.Context(), &v2dynamodb.GetItemInput{TableName: tbl, Key: pkKey("cached")})
 		require.NoError(t, gerr)
 		require.NotEmpty(t, got.Item)
 	}
 
-	_, err = writer.GetItem(&v1dynamodb.GetItemInput{TableName: new(integrationTable), Key: key})
+	_, err := writer.GetItem(t.Context(), &v2dynamodb.GetItemInput{TableName: tbl, Key: pkKey("cached")})
 	assertAccess(t, err, false, "cached get by principal without dax:GetItem")
 
-	missing := map[string]*v1dynamodb.AttributeValue{"pk": {S: new("absent")}}
-
 	for range 2 {
-		got, gerr := admin.GetItem(&v1dynamodb.GetItemInput{TableName: new(integrationTable), Key: missing})
+		got, gerr := admin.GetItem(t.Context(), &v2dynamodb.GetItemInput{TableName: tbl, Key: pkKey("absent")})
 		require.NoError(t, gerr)
 		require.Empty(t, got.Item)
 	}
 
-	_, err = writer.GetItem(&v1dynamodb.GetItemInput{TableName: new(integrationTable), Key: missing})
+	_, err = writer.GetItem(t.Context(), &v2dynamodb.GetItemInput{TableName: tbl, Key: pkKey("absent")})
 	assertAccess(t, err, false, "negative cache hit by principal without dax:GetItem")
 }
 
 func TestDataPlaneAdmitProbeDenied(t *testing.T) {
+	t.Parallel()
+
 	grants := map[string][]string{"NOBODY": {}}
 	_, endpoint := newAuthzFixture(t, true, &fakeAuthorizer{grants: grants})
 	client := newDaxClientWithKey(t, endpoint, "NOBODY")
 
-	_, err := client.GetItem(&v1dynamodb.GetItemInput{
-		TableName: new("no-such-table"),
-		Key:       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("x")}},
+	_, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+		TableName: aws.String("no-such-table"), Key: pkKey("x"),
 	})
 	assertAccess(t, err, false, "probe of a nonexistent table")
 }
@@ -693,6 +757,8 @@ func (c *credsAuthorizer) Allows(_ context.Context, cr dataplane.Credentials, _,
 }
 
 func TestDataPlaneConnectionWithoutAuthorizeConnection(t *testing.T) {
+	t.Parallel()
+
 	const (
 		methodDefineKeySchema = -742646399
 		methodGetItem         = 263244906
@@ -710,6 +776,8 @@ func TestDataPlaneConnectionWithoutAuthorizeConnection(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			authz := &credsAuthorizer{allow: tt.allow}
 			_, endpoint := newAuthzFixture(t, true, authz)
 

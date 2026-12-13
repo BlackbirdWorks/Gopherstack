@@ -192,10 +192,12 @@ func (b *InMemoryBackend) prepare(ex *execEnv, g *batchpb.TaskGroup) error {
 
 	for i, v := range vols {
 		p := filepath.Join(dir, fmt.Sprintf("vol%d", i))
+		//nolint:gosec // G301: bind-mounted into the batch container (another uid)
 		if err = os.MkdirAll(p, scratchMode); err != nil {
 			return fmt.Errorf("create volume dir: %w", err)
 		}
 
+		//nolint:gosec // G302: bind-mounted into the batch container (another uid)
 		if err = os.Chmod(p, scratchMode|0o022); err != nil {
 			return fmt.Errorf("chmod volume dir: %w", err)
 		}
@@ -210,6 +212,7 @@ func (b *InMemoryBackend) prepare(ex *execEnv, g *batchpb.TaskGroup) error {
 		}
 
 		ex.hosts = filepath.Join(dir, "hosts")
+		//nolint:gosec // G306: bind-mounted into the batch container (another uid)
 		if err = os.WriteFile(ex.hosts, []byte(sb.String()), hostsMode); err != nil {
 			return fmt.Errorf("write hosts file: %w", err)
 		}

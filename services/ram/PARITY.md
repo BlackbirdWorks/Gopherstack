@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: ram
-sdk_module: aws-sdk-go-v2/service/ram@v1.45.3   # version audited against
+sdk_module: aws-sdk-go-v2/service/ram@v1.47.1   # version audited against
 last_audit_commit: f78c3b7c7  # 2026-09-24 terminal invitation unbounded-growth fix; prior: 2332c3128
 last_audit_date: 2026-10-10
 # 2026-10-10 realism pass: allowExternalPrincipals now defaults true when omitted (SDK doc); resourceOwner,
@@ -108,7 +108,8 @@ families:
 gaps: []
 structural_gaps:
   - "CreateResourceShare/AssociateResourceShare Sources are stored and echoed only: they constrain which source accounts a service principal may access shared resources from, and no service evaluates a share at request time (see the gopherstack-q91e section)."
-items_still_open: []
+items_still_open:
+  - "service/ram@v1.47.1 added 1 operation that is not implemented: UpdatePermission. New SDK surface, not yet modelled."
 deferred:
   - "DISCLOSED not fixed (2026-08-19 sweep, out of scope per sweep charter -- Layer 3 never-emitted members are only fixed if incidental): Resource never emits resourceGroupArn (deserializers.go's awsRestjson1_deserializeDocumentResource); ResourceShareInvitation never emits receiverArn or resourceShareAssociations (deserializers.go's awsRestjson1_deserializeDocumentResourceShareInvitation). None of these surfaced incidentally while fixing the 3 genuine bugs this session, so left alone per the sweep's Layer-3-out-of-scope rule."
   - "ResourceShareStatus never reaches PENDING/FAILED/DELETING and ResourceShareAssociationStatus never reaches ASSOCIATING/FAILED/DISASSOCIATING/SUSPENDED/SUSPENDING/RESTORING: each needs async backend processing or Organizations SCP state this backend cannot represent, and invalid ARNs surface synchronously as MalformedArnException."

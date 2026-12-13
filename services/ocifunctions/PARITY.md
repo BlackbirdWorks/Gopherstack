@@ -1,6 +1,6 @@
 ---
 service: ocifunctions
-sdk_module: github.com/oracle/oci-go-sdk/v65@v65.126.2   # go.mod dependency (test-only): drives every operation in the service tests
+sdk_module: github.com/oracle/oci-go-sdk/v65@v65.133.0   # go.mod dependency (test-only): drives every operation in the service tests
 last_audit_commit: bfe657153
 last_audit_date: 2026-10-25
 overall: B

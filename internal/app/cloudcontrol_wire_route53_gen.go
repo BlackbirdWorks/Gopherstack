@@ -38,11 +38,13 @@ func (c *wireR53) ChangeTagsForResource(ctx context.Context, in *wireR53ChangeTa
 }
 
 type wireR53CreateHostedZoneInput struct {
-	CallerReference  *string
-	Name             *string
-	DelegationSetId  *string
-	HostedZoneConfig *r53types.HostedZoneConfig
-	VPC              *r53types.VPC
+	CallerReference         *string
+	Name                    *string
+	ChangeGuardrails        []r53types.ChangeGuardrail
+	DelegationSetId         *string
+	EnablePublicDNSFallback *bool
+	HostedZoneConfig        *r53types.HostedZoneConfig
+	VPC                     *r53types.VPC
 }
 
 type wireR53CreateHostedZoneOutput struct {
@@ -184,7 +186,10 @@ func (c *wireR53) UpdateHostedZoneComment(ctx context.Context, in *wireR53Update
 
 type wireR53UpdateHostedZoneFeaturesInput struct {
 	HostedZoneId              *string
+	ChangeGuardrails          []r53types.ChangeGuardrail
+	DryRun                    bool
 	EnableAcceleratedRecovery *bool
+	EnablePublicDNSFallback   *bool
 }
 
 type wireR53UpdateHostedZoneFeaturesOutput struct {

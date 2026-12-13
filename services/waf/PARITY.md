@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: waf
-sdk_module: aws-sdk-go-v2/service/waf@v1.38.3   # WAF Classic (legacy WAF/WAF Regional), distinct from wafv2
+sdk_module: aws-sdk-go-v2/service/waf@v1.41.0   # WAF Classic (legacy WAF/WAF Regional), distinct from wafv2
 last_audit_commit: 1ecd57d33
 last_audit_date: 2026-10-10
 overall: A            # 2026-08-29 (cursor-population sweep): all 16 List ops declare a real NextMarker

@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	// DefaultRetryMin is Eventarc's default minimum redelivery backoff.
-	DefaultRetryMin = 10 * time.Second
+	// DefaultRetryFloor is Eventarc's default minimum redelivery backoff.
+	DefaultRetryFloor = 10 * time.Second
 	// DefaultRetryMax is Eventarc's default maximum redelivery backoff.
 	DefaultRetryMax = 600 * time.Second
 	// DefaultRetention is how long Eventarc keeps retrying an event by default.

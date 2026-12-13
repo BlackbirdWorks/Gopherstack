@@ -69,6 +69,7 @@ func extractEntry(f *zip.File, dir string) error {
 	}
 
 	if f.FileInfo().IsDir() {
+		//nolint:gosec // G301: the extracted app is mounted into the Functions host container (another uid)
 		return os.MkdirAll(target, dirMode)
 	}
 
@@ -76,6 +77,7 @@ func extractEntry(f *zip.File, dir string) error {
 		return nil
 	}
 
+	//nolint:gosec // G301: the extracted app is mounted into the Functions host container (another uid)
 	if err := os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
 		return fmt.Errorf("create directory: %w", err)
 	}

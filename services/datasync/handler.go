@@ -123,7 +123,8 @@ func (h *Handler) GetSupportedOperations() []string {
 // RouteMatcher returns a function that matches DataSync API requests.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
-		return strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), datasyncTargetPrefix)
+		return cborRoute().Matches(c.Request()) ||
+			strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), datasyncTargetPrefix)
 	}
 }
 
@@ -132,6 +133,10 @@ func (h *Handler) MatchPriority() int { return matchPriority }
 
 // ExtractOperation extracts the operation name from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	target := c.Request().Header.Get("X-Amz-Target")
 
 	return strings.TrimPrefix(target, datasyncTargetPrefix)
@@ -142,7 +147,7 @@ func (h *Handler) ExtractResource(_ *echo.Context) string { return "" }
 
 // Handler returns the Echo handler function for DataSync requests.
 func (h *Handler) Handler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		if p := h.peers.Get(awsmeta.Region(c.Request().Context())); p != nil {
 			return p.Handler()(c)
 		}
@@ -154,7 +159,7 @@ func (h *Handler) Handler() echo.HandlerFunc {
 			h.dispatch,
 			h.handleError,
 		)
-	}
+	})
 }
 
 func (h *Handler) buildOps() map[string]service.JSONOpFunc {

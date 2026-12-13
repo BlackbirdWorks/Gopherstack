@@ -16,7 +16,12 @@ smithy-go is pinned to a patched fork via `replace` in go.mod (#719); drop it on
 | Wire-shape confidence | `go test -race -run TestSDKCompleteness ./services/<svc>/...` plus that service's roundtrip tests |
 | Shared type in `pkgs/` changed | add `go build ./...` to the above — catches breaks in every consumer |
 | Anything touching persistence/snapshot | run that service's `persistence_test.go` explicitly |
+| An SDK module bumped in go.mod | `task check-pins` (PARITY.md `sdk_module` pins vs go.mod), then `task docs` |
+| `ui/` or any package-lock changed | `npm --prefix ui ci`, `npm --prefix ui run lint`, `NODE_OPTIONS=--max-old-space-size=8192 npm --prefix ui run check` (= `task ui-lint ui-check`) |
 | Full gate before push | `task lint` → `task test` → `task build-linux` → `task integration-test`, in that order |
+
+A whole-tree `go test ./...` on the `win` WSL2 box (24 cores) fails with `bind: address already in use`: ephemeral
+port exhaustion at 24-way package parallelism. Lower `-p` there; otherwise CI's unit shards are the first full-tree run.
 
 ## Iterative fix loops
 

@@ -147,6 +147,7 @@ func extractBinary(f *zip.File, binaryName string) (string, error) {
 		return "", fmt.Errorf("closing tofu binary file: %w", err)
 	}
 
+	//nolint:gosec // G302: the downloaded tofu binary needs the exec bit
 	if err = os.Chmod(destPath, executableMode); err != nil {
 		return "", fmt.Errorf("making tofu binary executable: %w", err)
 	}

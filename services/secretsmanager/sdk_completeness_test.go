@@ -19,5 +19,9 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := secretsmanager.NewInMemoryBackend()
 	t.Cleanup(backend.StopRotationScheduler)
 	h := secretsmanager.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &secretsmanagersdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &secretsmanagersdk.Client{}, h.GetSupportedOperations(), []string{
+		"AssociateCrossAccountReplica",
+		"DisassociateCrossAccountReplica",
+		"ListResourcePolicies",
+	})
 }

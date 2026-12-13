@@ -22,26 +22,38 @@ type createClusterReq struct {
 	MaintenanceSchedule      *maintenanceIn    `json:"maintenanceSchedule"`
 	AllocatedStorage         *int32            `json:"allocatedStorage"`
 	Port                     *int32            `json:"port"`
-	Name                     string            `json:"name"`
-	Username                 string            `json:"username"`
-	Password                 string            `json:"password"`
+	DeploymentConfiguration  deploymentIn      `json:"deploymentConfiguration"`
+	DBInstanceType           string            `json:"dbInstanceType"`
+	NetworkType              string            `json:"networkType"`
 	Organization             string            `json:"organization"`
 	Bucket                   string            `json:"bucket"`
-	DBInstanceType           string            `json:"dbInstanceType"`
+	Username                 string            `json:"username"`
 	DBStorageType            string            `json:"dbStorageType"`
 	DeploymentType           string            `json:"deploymentType"`
-	NetworkType              string            `json:"networkType"`
+	Password                 string            `json:"password"`
 	FailoverMode             string            `json:"failoverMode"`
 	KMSKeyID                 string            `json:"kmsKeyId"`
 	DBParameterGroupID       string            `json:"dbParameterGroupIdentifier"`
-	VpcSubnetIDs             []string          `json:"vpcSubnetIds"`
+	Name                     string            `json:"name"`
 	VpcSecurityGroupIDs      []string          `json:"vpcSecurityGroupIds"`
 	DBBackupConfigurations   []backupConfigIn  `json:"dbBackupConfigurations"`
+	VpcSubnetIDs             []string          `json:"vpcSubnetIds"`
 	PubliclyAccessible       bool              `json:"publiclyAccessible"`
 }
 
 func (h *Handler) createDBCluster(ctx context.Context, in *createClusterReq) (*clusterStatusResp, error) {
+	var topology *DeploymentConfig
+
+	if in.DeploymentConfiguration != nil {
+		var err error
+
+		if topology, err = deployment(in.DeploymentConfiguration); err != nil {
+			return nil, err
+		}
+	}
+
 	id, st, err := h.Backend.CreateDBCluster(ctx, ClusterInput{
+		Deployment:       topology,
 		Tags:             in.Tags,
 		LogDelivery:      logDelivery(in.LogDeliveryConfiguration),
 		Maintenance:      maintenance(in.MaintenanceSchedule),
@@ -98,6 +110,7 @@ type updateClusterReq struct {
 	MaintenanceSchedule      *maintenanceIn    `json:"maintenanceSchedule"`
 	Port                     *int32            `json:"port"`
 	DBBackupConfigurations   *[]backupConfigIn `json:"dbBackupConfigurations"`
+	DeploymentConfiguration  deploymentIn      `json:"deploymentConfiguration"`
 	DBClusterID              string            `json:"dbClusterId"`
 	DBInstanceType           string            `json:"dbInstanceType"`
 	DBParameterGroupID       string            `json:"dbParameterGroupIdentifier"`
@@ -109,6 +122,15 @@ func (h *Handler) updateDBCluster(ctx context.Context, in *updateClusterReq) (*c
 		LogDelivery: logDelivery(in.LogDeliveryConfiguration), Maintenance: maintenance(in.MaintenanceSchedule),
 		Port: in.Port, DBInstanceType: in.DBInstanceType, ParameterGroupID: in.DBParameterGroupID,
 		FailoverMode: in.FailoverMode,
+	}
+
+	if in.DeploymentConfiguration != nil {
+		topology, err := deployment(in.DeploymentConfiguration)
+		if err != nil {
+			return nil, err
+		}
+
+		u.Deployment = topology
 	}
 
 	if in.DBBackupConfigurations != nil {

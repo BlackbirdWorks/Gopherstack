@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: detective
-sdk_module: aws-sdk-go-v2/service/detective@v1.47.3   # version audited against
+sdk_module: aws-sdk-go-v2/service/detective@v1.48.0   # version audited against
 last_audit_commit: ed6ef1a53
 last_audit_date: 2026-10-10
 overall: A            # A = genuine fixes found; B = already-accurate, proven op-by-op

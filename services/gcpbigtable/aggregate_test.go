@@ -13,10 +13,25 @@ import (
 	"google.golang.org/grpc/codes"
 )
 
-func aggFamily(a bigtable.Aggregator) bigtable.Family {
-	return bigtable.Family{ValueType: bigtable.AggregateType{
-		Input: bigtable.Int64Type{Encoding: bigtable.BigEndianBytesEncoding{}}, Aggregator: a,
-	}}
+func aggFamily(a any) *adminpb.ColumnFamily {
+	agg := &adminpb.Type_Aggregate{InputType: &adminpb.Type{Kind: &adminpb.Type_Int64Type{
+		Int64Type: &adminpb.Type_Int64{Encoding: &adminpb.Type_Int64_Encoding{
+			Encoding: &adminpb.Type_Int64_Encoding_BigEndianBytes_{
+				BigEndianBytes: &adminpb.Type_Int64_Encoding_BigEndianBytes{},
+			},
+		}},
+	}}}
+
+	switch a.(type) {
+	case *adminpb.Type_Aggregate_Sum:
+		agg.Aggregator = &adminpb.Type_Aggregate_Sum_{Sum: &adminpb.Type_Aggregate_Sum{}}
+	case *adminpb.Type_Aggregate_Max:
+		agg.Aggregator = &adminpb.Type_Aggregate_Max_{Max: &adminpb.Type_Aggregate_Max{}}
+	case *adminpb.Type_Aggregate_Min:
+		agg.Aggregator = &adminpb.Type_Aggregate_Min_{Min: &adminpb.Type_Aggregate_Min{}}
+	}
+
+	return &adminpb.ColumnFamily{ValueType: &adminpb.Type{Kind: &adminpb.Type_AggregateType{AggregateType: agg}}}
 }
 
 func be(v int64) []byte {
@@ -31,8 +46,8 @@ func (e *env) aggTable(t *testing.T) *bigtable.Table {
 
 	tbl := e.seeded(t, "t", "plain")
 
-	for name, a := range map[string]bigtable.Aggregator{
-		"sum": bigtable.SumAggregator{}, "max": bigtable.MaxAggregator{}, "min": bigtable.MinAggregator{},
+	for name, a := range map[string]any{
+		"sum": &adminpb.Type_Aggregate_Sum{}, "max": &adminpb.Type_Aggregate_Max{}, "min": &adminpb.Type_Aggregate_Min{},
 	} {
 		require.NoError(t, e.ac.CreateColumnFamilyWithConfig(t.Context(), "t", name, aggFamily(a)))
 	}
@@ -299,8 +314,6 @@ func TestAggregateFamilyImmutable(t *testing.T) {
 	e := newEnv(t)
 	e.aggTable(t)
 
-	err := e.ac.UpdateFamily(t.Context(), "t", "plain", bigtable.Family{ValueType: bigtable.AggregateType{
-		Input: bigtable.Int64Type{Encoding: bigtable.BigEndianBytesEncoding{}}, Aggregator: bigtable.SumAggregator{},
-	}})
+	err := e.ac.UpdateFamily(t.Context(), "t", "plain", aggFamily(&adminpb.Type_Aggregate_Sum{}), "value_type")
 	assert.Equal(t, codes.InvalidArgument, code(err), "a plain family cannot become an aggregate")
 }

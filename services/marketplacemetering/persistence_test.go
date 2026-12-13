@@ -26,7 +26,7 @@ func TestSnapshotRestoreRoundTrip(t *testing.T) {
 
 	rec, err := src.client.MeterUsage(t.Context(), &sdk.MeterUsageInput{
 		ProductCode: aws.String("persisted"), UsageDimension: aws.String("Users"),
-		Timestamp: aws.Time(src.now().Add(-time.Minute)), UsageQuantity: new(int32(2)),
+		Timestamp: aws.Time(src.now().Add(-time.Minute)), UsageQuantityAsDecimal: aws.String("2"),
 	})
 	require.NoError(t, err)
 
@@ -42,10 +42,16 @@ func TestSnapshotRestoreRoundTrip(t *testing.T) {
 
 	dup, err := dst.client.BatchMeterUsage(t.Context(), &sdk.BatchMeterUsageInput{
 		ProductCode: aws.String("persisted"),
-		UsageRecords: []types.UsageRecord{{
-			Dimension: aws.String("Users"), Timestamp: aws.Time(got[0].Timestamp.Time), Quantity: new(int32(2)),
-			CustomerAWSAccountId: aws.String(testAccount),
-		}},
+		UsageRecords: []types.UsageRecord{
+			{
+				Dimension: aws.String(
+					"Users",
+				),
+				Timestamp:            aws.Time(got[0].Timestamp.Time),
+				QuantityAsDecimal:    aws.String("2"),
+				CustomerAWSAccountId: aws.String(testAccount),
+			},
+		},
 	})
 	require.NoError(t, err)
 	require.Len(t, dup.Results, 1)
@@ -75,11 +81,30 @@ func TestSnapshotRestoreLicenses(t *testing.T) {
 
 	out, err := dst.client.BatchMeterUsage(t.Context(), &sdk.BatchMeterUsageInput{
 		UsageRecords: []types.UsageRecord{{
-			Dimension: aws.String("Users"), Quantity: new(int32(1)), Timestamp: aws.Time(dst.now()),
+			Dimension: aws.String("Users"), QuantityAsDecimal: aws.String("1"), Timestamp: aws.Time(dst.now()),
 			LicenseArn: aws.String(lic.Arn),
 		}},
 	})
 	require.NoError(t, err)
 	require.Len(t, out.Results, 1)
 	assert.Equal(t, types.UsageRecordResultStatusSuccess, out.Results[0].Status)
+}
+
+func TestRestoreSnapshotWithNumericQuantity(t *testing.T) {
+	t.Parallel()
+
+	snap := `{"version":1,"accountID":"` + testAccount + `","region":"us-east-1","tables":{"usage":[
+		{"timestamp":1700000000,"recordedAt":1700000001,"id":"rec-1","productCode":"legacy",
+		"customerIdentifier":"c1","customerAwsAccountId":"` + testAccount + `","dimension":"Users",
+		"operation":"MeterUsage","quantity":7,"allocations":[{"AllocatedUsageQuantity":3}]}]}}`
+
+	f := newFixture(t)
+	require.NoError(t, f.handler.Restore(t.Context(), []byte(snap)))
+
+	got := f.backend.UsageRecords("legacy")
+	require.Len(t, got, 1)
+	assert.Equal(t, "rec-1", got[0].ID)
+	assert.Equal(t, "7", got[0].Quantity.String())
+	require.Len(t, got[0].Allocations, 1)
+	assert.Equal(t, int32(3), aws.ToInt32(got[0].Allocations[0].AllocatedUsageQuantity))
 }

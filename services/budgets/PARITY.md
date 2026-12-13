@@ -1,6 +1,6 @@
 ---
 service: budgets
-sdk_module: aws-sdk-go-v2/service/budgets@v1.53.1
+sdk_module: aws-sdk-go-v2/service/budgets@v1.55.0
 last_audit_commit: 4ae40e79e
 last_audit_date: 2026-10-18
 overall: B            # all 26 SDK operations are backed by real state and exercised through the real SDK client; B until the open items below close.
@@ -39,6 +39,7 @@ families:
   Tags: {status: ok, note: "Budgets and budget actions are taggable; unknown ARNs return NotFoundException."}
 gaps: []
 items_still_open:
+  - "service/budgets@v1.55.0 added 2 operations that are not implemented: DescribeBudgetSpend, DescribeBudgetSpendForPrincipal. New SDK surface, not yet modelled."
   - CalculatedSpend: metering other services means editing their backends and ce Accrue (services/ce/spend.go:60), out of scope for this pass; spend is metered from emulated resources only for EC2 instances, EBS volumes, S3 storage and requests, Lambda and DynamoDB on-demand units; every other service contributes the 90-day synthetic seed catalogue
   - CalculatedSpend: RI_UTILIZATION and RI_COVERAGE are computed from EC2 reservations, but nothing seeds EC2 ReservedInstancesOfferings (services/ec2/reserved_instances.go:112) so no reservation can be purchased through the API (seeding the catalogue is an EC2 backend change); SAVINGS_PLANS_UTILIZATION and SAVINGS_PLANS_COVERAGE report 0 PERCENTAGE because no Savings Plans service exists
   - Alerting: topic policies granting budgets.amazonaws.com are not checked (evaluating a resource policy is IAM policy evaluation, out of scope); evaluator cadence is 1 minute versus the documented up to three updates a day 8 to 12 hours apart (cost-management userguide budgets-managing-costs), kept so alarms fire inside a test run

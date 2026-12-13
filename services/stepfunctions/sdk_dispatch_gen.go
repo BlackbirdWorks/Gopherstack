@@ -153,6 +153,10 @@ func s3Ops() map[string]sdkOpCall {
 			c, _ := client.(*xs3.Client)
 			return invokeTyped(ctx, c.GetBucketCors, params)
 		},
+		"getBucketDefaultStorageClass": func(ctx context.Context, client any, params any) (any, error) {
+			c, _ := client.(*xs3.Client)
+			return invokeTyped(ctx, c.GetBucketDefaultStorageClass, params)
+		},
 		"getBucketEncryption": func(ctx context.Context, client any, params any) (any, error) {
 			c, _ := client.(*xs3.Client)
 			return invokeTyped(ctx, c.GetBucketEncryption, params)
@@ -261,6 +265,10 @@ func s3Ops() map[string]sdkOpCall {
 			c, _ := client.(*xs3.Client)
 			return invokeTyped(ctx, c.GetObjectTorrent, params)
 		},
+		"getPart": func(ctx context.Context, client any, params any) (any, error) {
+			c, _ := client.(*xs3.Client)
+			return invokeTyped(ctx, c.GetPart, params)
+		},
 		"getPublicAccessBlock": func(ctx context.Context, client any, params any) (any, error) {
 			c, _ := client.(*xs3.Client)
 			return invokeTyped(ctx, c.GetPublicAccessBlock, params)
@@ -340,6 +348,10 @@ func s3Ops() map[string]sdkOpCall {
 		"putBucketCors": func(ctx context.Context, client any, params any) (any, error) {
 			c, _ := client.(*xs3.Client)
 			return invokeTyped(ctx, c.PutBucketCors, params)
+		},
+		"putBucketDefaultStorageClass": func(ctx context.Context, client any, params any) (any, error) {
+			c, _ := client.(*xs3.Client)
+			return invokeTyped(ctx, c.PutBucketDefaultStorageClass, params)
 		},
 		"putBucketEncryption": func(ctx context.Context, client any, params any) (any, error) {
 			c, _ := client.(*xs3.Client)

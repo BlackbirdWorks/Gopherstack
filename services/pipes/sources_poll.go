@@ -8,6 +8,7 @@ import (
 
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
+	"github.com/blackbirdworks/gopherstack/pkgs/shardlineage"
 )
 
 // millisToSeconds converts Unix milliseconds to a float64 second timestamp.
@@ -37,7 +38,12 @@ func shardIteratorKey(p *Pipe, shardID string) string {
 // are no longer in the currently-polled RUNNING set, so a stopped or deleted
 // pipe's iterator state does not grow the cache unboundedly.
 func (r *Runner) sweepStaleShardIterators(runningARNs map[string]struct{}) {
-	for _, key := range r.shardIterators.Keys() {
+	r.sweepStaleShardKeys(r.shardIterators.Keys(), r.shardIterators.Delete, runningARNs)
+	r.sweepStaleShardKeys(r.finishedShards.Keys(), r.finishedShards.Delete, runningARNs)
+}
+
+func (r *Runner) sweepStaleShardKeys(keys []string, del func(string), runningARNs map[string]struct{}) {
+	for _, key := range keys {
 		// The pipe ARN itself contains colons, so the pipe ARN portion of the
 		// "<pipeARN>:<shardID>" key is everything before the trailing segment
 		// appended by shardIteratorKey.
@@ -48,9 +54,32 @@ func (r *Runner) sweepStaleShardIterators(runningARNs map[string]struct{}) {
 		pipeARN := before
 
 		if _, active := runningARNs[pipeARN]; !active {
-			r.shardIterators.Delete(key)
+			del(key)
 		}
 	}
+}
+
+// storeNextIterator records the shard's next iterator; an empty one means the shard is closed and
+// drained, so it is finished and never polled again.
+func (r *Runner) storeNextIterator(iterKey, nextIt string) {
+	if nextIt == "" {
+		r.shardIterators.Delete(iterKey)
+		r.finishedShards.Set(iterKey, struct{}{})
+
+		return
+	}
+
+	r.shardIterators.Set(iterKey, nextIt)
+}
+
+func (r *Runner) shardFinished(iterKey string) bool {
+	_, ok := r.finishedShards.Get(iterKey)
+
+	return ok
+}
+
+func (r *Runner) parentDone(p *Pipe) func(string) bool {
+	return func(shardID string) bool { return r.shardFinished(shardIteratorKey(p, shardID)) }
 }
 
 // kinesisStartingPosition returns the configured Kinesis StartingPosition for
@@ -98,13 +127,34 @@ func (r *Runner) pollKinesisPipe(ctx context.Context, p *Pipe) {
 	batchSize := p.effectiveBatchSize()
 	startingPosition := kinesisStartingPosition(p)
 
+	var parents map[string][]string
+
+	if lr, ok := r.kinesisReader.(PipeKinesisShardLineageReader); ok {
+		if parents, err = lr.KinesisShardParents(p.Source); err != nil {
+			logger.Load(ctx).WarnContext(ctx, "pipes: failed to read Kinesis shard lineage",
+				"pipe", p.Name, "source", p.Source, "error", err)
+
+			return
+		}
+	}
+
+	listed := shardlineage.Listed(shardIDs)
+
 	for _, shardID := range shardIDs {
+		if !shardlineage.Ready(parents[shardID], listed, r.parentDone(p)) {
+			continue
+		}
+
 		r.pollKinesisShard(ctx, p, shardID, startingPosition, batchSize)
 	}
 }
 
 func (r *Runner) pollKinesisShard(ctx context.Context, p *Pipe, shardID, startingPosition string, batchSize int) {
 	iterKey := shardIteratorKey(p, shardID)
+
+	if r.shardFinished(iterKey) {
+		return
+	}
 
 	it, exists := r.shardIterators.Get(iterKey)
 	if !exists {
@@ -138,7 +188,7 @@ func (r *Runner) pollKinesisShard(ctx context.Context, p *Pipe, shardID, startin
 	// only on invoke success would let one poison record wedge the shard
 	// forever, and there is no per-record DLQ/redrive granularity to fall
 	// back on for a stream-shaped source.
-	r.shardIterators.Set(iterKey, nextIt)
+	r.storeNextIterator(iterKey, nextIt)
 
 	if len(records) == 0 {
 		return
@@ -177,13 +227,34 @@ func (r *Runner) pollDynamoDBStreamPipe(ctx context.Context, p *Pipe) {
 	batchSize := p.effectiveBatchSize()
 	startingPosition := dynamoDBStartingPosition(p)
 
+	var parents map[string]string
+
+	if lr, ok := r.ddbStreamsReader.(PipeDynamoDBShardLineageReader); ok {
+		if parents, err = lr.StreamShardParents(p.Source); err != nil {
+			logger.Load(ctx).WarnContext(ctx, "pipes: failed to read DynamoDB shard lineage",
+				"pipe", p.Name, "source", p.Source, "error", err)
+
+			return
+		}
+	}
+
+	listed := shardlineage.Listed(shardIDs)
+
 	for _, shardID := range shardIDs {
+		if parent, ok := parents[shardID]; ok && !shardlineage.Ready([]string{parent}, listed, r.parentDone(p)) {
+			continue
+		}
+
 		r.pollDynamoDBShard(ctx, p, shardID, startingPosition, batchSize)
 	}
 }
 
 func (r *Runner) pollDynamoDBShard(ctx context.Context, p *Pipe, shardID, startingPosition string, batchSize int) {
 	iterKey := shardIteratorKey(p, shardID)
+
+	if r.shardFinished(iterKey) {
+		return
+	}
 
 	it, exists := r.shardIterators.Get(iterKey)
 	if !exists {
@@ -208,7 +279,7 @@ func (r *Runner) pollDynamoDBShard(ctx context.Context, p *Pipe, shardID, starti
 	}
 
 	// See pollKinesisShard for why the iterator advances unconditionally.
-	r.shardIterators.Set(iterKey, nextIt)
+	r.storeNextIterator(iterKey, nextIt)
 
 	if len(records) == 0 {
 		return

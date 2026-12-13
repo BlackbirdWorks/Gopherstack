@@ -112,16 +112,20 @@ type fleetItem struct {
 	ExcessCapacityTerminationPolicy string `xml:"excessCapacityTerminationPolicy,omitempty"`
 	ValidFrom                       string `xml:"validFrom,omitempty"`
 	ValidUntil                      string `xml:"validUntil,omitempty"`
-	DefaultTargetCapacityType       string `xml:"targetCapacitySpecification>defaultTargetCapacityType,omitempty"`
-	TargetCapacityUnitType          string `xml:"targetCapacitySpecification>targetCapacityUnitType,omitempty"`
 	// Errors/Instances are valid only for fleets of type instant (ec2@v1.319.1
 	// types/types.go:6646, FleetData.Errors/Instances doc comments).
-	Errors                 fleetErrorSet        `xml:"errorSet"`
-	Instances              fleetInstanceItemSet `xml:"fleetInstanceSet"`
-	TagSet                 []simpleTagItem      `xml:"tagSet>item"`
-	TotalTargetCapacity    int                  `xml:"targetCapacitySpecification>totalTargetCapacity"`
-	OnDemandTargetCapacity int                  `xml:"targetCapacitySpecification>onDemandTargetCapacity,omitempty"`
-	SpotTargetCapacity     int                  `xml:"targetCapacitySpecification>spotTargetCapacity,omitempty"`
+	Errors         fleetErrorSet           `xml:"errorSet"`
+	Instances      fleetInstanceItemSet    `xml:"fleetInstanceSet"`
+	TagSet         []simpleTagItem         `xml:"tagSet>item"`
+	TargetCapacity fleetTargetCapacityItem `xml:"targetCapacitySpecification"`
+}
+
+type fleetTargetCapacityItem struct {
+	DefaultTargetCapacityType string `xml:"defaultTargetCapacityType,omitempty"`
+	TargetCapacityUnitType    string `xml:"targetCapacityUnitType,omitempty"`
+	TotalTargetCapacity       int    `xml:"totalTargetCapacity"`
+	OnDemandTargetCapacity    int    `xml:"onDemandTargetCapacity,omitempty"`
+	SpotTargetCapacity        int    `xml:"spotTargetCapacity,omitempty"`
 }
 
 type fleetErrorItem struct {

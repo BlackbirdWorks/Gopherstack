@@ -7,6 +7,11 @@ import (
 	"github.com/blackbirdworks/gopherstack/pkgs/service"
 )
 
+const (
+	transcribeShape = "Transcribe"
+	textractShape   = "Textract"
+)
+
 // namespaced returns prefix plus the form botocore clients send, which prepends "com.amazonaws.<ns>".
 func namespaced(ns, prefix string) []string {
 	return []string{prefix, "com.amazonaws." + ns + prefix}
@@ -24,7 +29,6 @@ func TargetGates() map[string][]string {
 		"AppRunner":                     {"AppRunner."},
 		"AppStream":                     {"PhotonAdminProxyService."},
 		"ApplicationAutoscaling":        {"AnyScaleFrontendService."},
-		"Athena":                        {"AmazonAthena"},
 		"Budgets":                       {"AWSBudgetServiceGateway."},
 		"Ce":                            {"AWSInsightsIndexService."},
 		"CloudControl":                  {"CloudApiService."},
@@ -101,10 +105,28 @@ func TargetGates() map[string][]string {
 // shape name; /service/<name>/operation/<Op> passes the service's target gate.
 func CBORGates() map[string]string {
 	return map[string]string{
+		"ACMPCA":                        "ACMPrivateCA",
 		"AppStream":                     "PhotonAdminProxyService",
+		"CloudHSMV2":                    "BaldrApiService",
+		"CodeBuild":                     "CodeBuild_20161006",
 		"CodeConnections":               "CodeConnections_20231201",
+		"CodeDeploy":                    "CodeDeploy_20141006",
+		"CodePipeline":                  "CodePipeline_20150709",
+		"Comprehend":                    "Comprehend_20171127",
+		"DataSync":                      "FmrsService",
+		"DirectConnect":                 "OvertureService",
+		"DirectoryService":              "DirectoryService_20150416",
 		"MarketplaceEntitlementService": "AWSMPEntitlementService",
+		"MemoryDB":                      "AmazonMemoryDB",
+		"NetworkFirewall":               "NetworkFirewall_20201112",
+		"ResourceGroupsTaggingAPI":      "ResourceGroupsTaggingAPI_20170126",
+		"ServiceCatalog":                "AWS242ServiceCatalogService",
+		"ServiceDiscovery":              "Route53AutoNaming_v20170314",
+		"Shield":                        "AWSShield_20160616",
+		"Textract":                      textractShape,
+		"Transcribe":                    transcribeShape,
 		"Translate":                     "AWSShineFrontendService_20170701",
+		"WorkSpaces":                    "WorkspacesService",
 	}
 }
 
@@ -131,7 +153,19 @@ const formContentType = "application/x-www-form-urlencoded"
 // OR-gate; TestRouteAltGatesHold proves each matcher returns false whenever its gate rejects.
 func AltGates() map[string]service.AltGate {
 	return map[string]service.AltGate{
-		"MemoryDB": {Target: []string{"AmazonMemoryDB."}, Scope: []string{"memorydb"}},
+		"Athena": {
+			Target: []string{"AmazonAthena"},
+			Path: []string{
+				"/application-dpu-sizes", "/batch-get-named-queries", "/batch-get-query-executions", "/calculations",
+				"/capacity-reservations", "/data-catalogs", "/engine-versions", "/named-queries", "/notebooks",
+				"/query-executions", "/resource-dashboard/", "/sessions", "/system-tables", "/tags/", "/workgroups",
+			},
+		},
+		"MemoryDB": {
+			Target: []string{"AmazonMemoryDB."},
+			Path:   []string{"/service/AmazonMemoryDB/"},
+			Scope:  []string{"memorydb"},
+		},
 		"Route53RecoveryCluster": {
 			Target: []string{"ToggleCustomerAPI."}, Scope: []string{"route53-recovery-cluster"},
 		},

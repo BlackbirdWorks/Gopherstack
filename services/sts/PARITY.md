@@ -1,6 +1,6 @@
 ---
 service: sts
-sdk_module: aws-sdk-go-v2/service/sts@v1.51.4   # version audited against (pinned in go.mod)
+sdk_module: aws-sdk-go-v2/service/sts@v1.56.1   # version audited against (pinned in go.mod)
 last_audit_commit: 0c0472570  # 2026-09-24 PGO perf sweep (debounced session-eviction sweep)
 last_audit_date: 2026-10-11
 overall: A                # 2026-08-29: errcodeaudit ERROR-path sweep. 2 confident findings
@@ -39,7 +39,8 @@ families:
   session-tag-validation: {status: ok, note: "key/value length, charset, aws: reserved prefix, case-insensitive dup detection, MaxTagCount=50, transitive-tag merge on role chaining — verified correct; AssumeRoleWithSAML's TransitiveTagKeys (assertion-derived, previously never wired to the session at all) is now also propagated, closing a related chaining gap"}
   locking: {status: ok, note: "InMemoryBackend.mu is *lockmetrics.RWMutex (New(\"sts\")) per pkgs-catalog.md; every new lock path added this pass (GetWebIdentityToken/AssumeRoot CallerSession lookups, and this pass's checkOutboundWebIdentityFederationEnabled) reuses the existing LookupSession/RLock accessors — no new raw sync.Mutex, no lock ordering changes"}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/sts@v1.56.1 added 4 operations that are not implemented: GetCertificate, GetScopedCredentials, GetTrustBundles, IssueWorkloadIdentityContext. New SDK surface, not yet modelled."
 structural_gaps:
   - "JWTPayloadSizeExceededException has no numeric threshold in the SDK doc strings, validators or any AWS page checked (gopherstack-yewt); without a documented limit it cannot be enforced."
 deferred:

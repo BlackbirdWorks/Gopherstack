@@ -107,12 +107,18 @@ func (b *InMemoryBackend) snapshotLocked(sc scope, resourceID string) (*DBBackup
 		return nil, conflict("DB cluster %s is %s", resourceID, st)
 	}
 
-	cfg := *c.Config
+	var cfg *ClusterConfig
+
+	if c.Config != nil {
+		v := *c.Config
+		cfg = &v
+	}
 
 	return &DBBackup{
 		ResourceID: c.ID, ResourceType: resCluster, EngineType: c.EngineType, FailoverMode: c.FailoverMode,
-		Username: c.Username, Organization: c.Organization, Bucket: c.Bucket, ClusterConfig: &cfg,
-		Placement: clonePlacement(c.Placement), SourceID: b.primaryIDLocked(c.ID), Token: c.Token,
+		Username: c.Username, Organization: c.Organization, Bucket: c.Bucket, ClusterConfig: cfg,
+		Deployment: c.Deployment.clone(),
+		Placement:  clonePlacement(c.Placement), SourceID: b.primaryIDLocked(c.ID), Token: c.Token,
 		Password: c.Password,
 	}, nil
 }
@@ -564,7 +570,8 @@ func (b *InMemoryBackend) restoredClusterLocked(sc scope, bk *DBBackup, p Placem
 		ID: id, Name: in.Name, ARN: sc.arn("db-cluster/" + id), AccountID: sc.account, Region: sc.region,
 		Username: bk.Username, Organization: bk.Organization, Bucket: bk.Bucket, EngineType: bk.EngineType,
 		FailoverMode: bk.FailoverMode, Tags: maps.Clone(in.Tags), CreatedAt: b.now(), Config: cfg,
-		Placement: stampedPlacement(p, b.now()), Pending: b.pend(statusRestoring, false), Password: bk.Password,
+		Deployment: bk.Deployment.clone(),
+		Placement:  stampedPlacement(p, b.now()), Pending: b.pend(statusRestoring, false), Password: bk.Password,
 		Token: cmp.Or(bk.Token, newToken()),
 	}
 }

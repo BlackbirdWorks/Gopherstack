@@ -81,7 +81,7 @@ func NewInMemoryBackend() *InMemoryBackend {
 		channels:   make(map[string]*channelRec),
 		conns:      make(map[string]*eventarcpb.ChannelConnection),
 		configs:    make(map[string]*eventarcpb.GoogleChannelConfig),
-		retryMin:   defaultRetryMin,
+		retryMin:   defaultRetryFloor,
 		retryMax:   defaultRetryMax,
 	}
 }

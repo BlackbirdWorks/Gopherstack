@@ -66,6 +66,7 @@ func aciProbeTLSConfig(rawURL string) *tls.Config {
 	}
 
 	if httpclient.IsLoopbackHost(u.Hostname()) {
+		//nolint:gosec // G402: loopback ACI health probe into an emulator-run container only
 		cfg.InsecureSkipVerify = true
 	}
 

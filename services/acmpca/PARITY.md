@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: acmpca
-sdk_module: aws-sdk-go-v2/service/acmpca@v1.56.3   # version audited against
+sdk_module: aws-sdk-go-v2/service/acmpca@v1.59.1   # version audited against
 last_audit_commit: 2332c3128  # 2026-09-24 DELETED CA unbounded-growth fix; prior: 3cec3729
 last_audit_date: 2026-10-10
 overall: A            # gopherstack-cq4o: ASN.1-heavy ApiPassthrough residuals implemented for real (see Notes)
@@ -36,7 +36,8 @@ ops:
   UntagCertificateAuthority: {wire: ok, errors: ok, state: ok, persist: ok}
   ListTags: {wire: ok, errors: ok, state: ok, persist: ok, note: "FIXED THIS PASS: MaxResults/NextToken now paginate for real (via pkgs/page, same pattern as every other list op in this service) instead of always returning the full tag set in one page. The invented 'ListTagsForCertificateAuthority' op alias was DELETED (see Notes) -- it does not exist anywhere in aws-sdk-go-v2; the real op is ListTags only."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/acmpca@v1.59.1 added 6 operations that are not implemented: BatchCreateCertificateAuthorityReplica, CreateCertificateAuthorityAssociation, CreateCertificateAuthorityReplica, DeleteCertificateAuthorityAssociation, ListCertificateAuthorityAssociations, ListCertificateAuthorityReplicas. New SDK surface, not yet modelled."
 structural_gaps:
   - "CertificateAuthorityStatus FAILED and CertificateAuthority.FailureReason: CA creation is synchronous and generates keys locally, so no request times out and no algorithm is rejected after acceptance."
 deferred: []              # both prior deferred items (ApiPassthrough, TemplateArn) now substantially implemented -- remaining edges tracked under gaps above

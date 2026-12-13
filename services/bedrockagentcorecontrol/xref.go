@@ -182,6 +182,8 @@ func (b *InMemoryBackend) crossChecks(ctx context.Context, op string, in args) e
 	}
 
 	switch op {
+	case opListDatasets, opListVersions, opListExamples:
+		return validateDatasetFilter(op, in)
 	case opCreateRuntime, opUpdateRuntime:
 		return b.checkCodeObject(in)
 	case opCreateTarget, opUpdateTarget:

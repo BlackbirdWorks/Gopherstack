@@ -115,10 +115,12 @@ func (b *InMemoryBackend) ResolveAccessPointMount(accessPointARN string) (Access
 		return AccessPointMount{}, fmt.Errorf("%w: %s", ErrInvalidAccessPoint, accessPointARN)
 	}
 
+	//nolint:gosec // G301: the file system tree is mounted into containers running as other uids
 	if mkErr := os.MkdirAll(fsDir, storageDirPerm); mkErr != nil {
 		return AccessPointMount{}, fmt.Errorf("create file system dir: %w", mkErr)
 	}
 
+	//nolint:gosec // G302: the file system root must be writable by any uid, as on a real EFS mount
 	if chErr := os.Chmod(fsDir, rootDirPerm); chErr != nil {
 		return AccessPointMount{}, fmt.Errorf("chmod file system dir: %w", chErr)
 	}
@@ -155,6 +157,7 @@ func ensureRootDirectory(fsDir string, rd *RootDirectory) (string, error) {
 		return "", fmt.Errorf("stat access point root: %w", err)
 	}
 
+	//nolint:gosec // G301: the file system tree is mounted into containers running as other uids
 	if err := os.MkdirAll(dir, storageDirPerm); err != nil {
 		return "", fmt.Errorf("create access point root: %w", err)
 	}
@@ -232,6 +235,7 @@ func (b *InMemoryBackend) FileSystemHostDir(region, fsID string) (string, error)
 		return "", err
 	}
 
+	//nolint:gosec // G301: the file system tree is mounted into containers running as other uids
 	if mkErr := os.MkdirAll(dir, storageDirPerm); mkErr != nil {
 		return "", fmt.Errorf("create file system dir: %w", mkErr)
 	}
@@ -280,6 +284,7 @@ func (b *InMemoryBackend) resolveFileSystemRoot(region, fsID, rootDirectory stri
 		return AccessPointMount{}, err
 	}
 
+	//nolint:gosec // G302: the file system root must be writable by any uid, as on a real EFS mount
 	if cherr := os.Chmod(fsDir, rootDirPerm); cherr != nil {
 		return AccessPointMount{}, fmt.Errorf("chmod file system dir: %w", cherr)
 	}

@@ -6,6 +6,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	gluesdk "github.com/aws/aws-sdk-go-v2/service/glue"
 	"github.com/aws/aws-sdk-go-v2/service/glue/types"
+	"github.com/aws/smithy-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -16,7 +17,7 @@ import (
 func TestRealClient_GlossaryLifecycle(t *testing.T) {
 	t.Parallel()
 
-	client := newRealClient(t)
+	client, h := newRealClientWithHandler(t)
 	ctx := t.Context()
 
 	created, err := client.CreateGlossary(ctx, &gluesdk.CreateGlossaryInput{
@@ -67,21 +68,16 @@ func TestRealClient_GlossaryLifecycle(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = client.PutAssetType(ctx, &gluesdk.PutAssetTypeInput{
-		Name: aws.String("TableAsset"),
-		Forms: map[string]types.AssetTypeFormReference{
-			"schema": {FormTypeIdentifier: aws.String("SchemaForm")},
-		},
-	})
-	require.NoError(t, err)
+	seedAssetType(t, h, "TableAsset", "SchemaForm")
 
 	asset, err := client.PutAsset(ctx, &gluesdk.PutAssetInput{
-		Identifier:  aws.String("asset-1"),
-		Name:        aws.String("customers table"),
-		AssetTypeId: aws.String("TableAsset"),
-		Forms:       map[string]types.AssetFormEntry{},
+		Identifier:          aws.String("asset-1"),
+		Name:                aws.String("customers table"),
+		AssetTypeIdentifier: aws.String("TableAsset"),
+		Forms:               map[string]types.AssetFormInput{},
 	})
 	require.NoError(t, err)
+	assert.Equal(t, "TableAsset", aws.ToString(asset.AssetTypeId))
 
 	assoc, err := client.AssociateGlossaryTerms(ctx, &gluesdk.AssociateGlossaryTermsInput{
 		AssetIdentifier:         asset.Id,
@@ -103,7 +99,7 @@ func TestRealClient_GlossaryLifecycle(t *testing.T) {
 func TestRealClient_AssetTypeAndFormTypeLifecycle(t *testing.T) {
 	t.Parallel()
 
-	client := newRealClient(t)
+	client, h := newRealClientWithHandler(t)
 	ctx := t.Context()
 
 	ft, err := client.PutFormType(ctx, &gluesdk.PutFormTypeInput{
@@ -122,19 +118,12 @@ func TestRealClient_AssetTypeAndFormTypeLifecycle(t *testing.T) {
 	require.Len(t, formsList.Items, 1)
 	assert.Equal(t, "SchemaForm", aws.ToString(formsList.Items[0].Name))
 
-	at, err := client.PutAssetType(ctx, &gluesdk.PutAssetTypeInput{
-		Name: aws.String("TableAsset"),
-		Forms: map[string]types.AssetTypeFormReference{
-			"schema": {FormTypeIdentifier: aws.String("SchemaForm")},
-		},
-	})
-	require.NoError(t, err)
-	assert.Equal(t, "TableAsset", aws.ToString(at.Name))
+	seedAssetType(t, h, "TableAsset", "SchemaForm")
 
 	gotAT, err := client.GetAssetType(ctx, &gluesdk.GetAssetTypeInput{Identifier: aws.String("TableAsset")})
 	require.NoError(t, err)
-	require.Contains(t, gotAT.Forms, "schema")
-	assert.Equal(t, "SchemaForm", aws.ToString(gotAT.Forms["schema"].FormTypeIdentifier))
+	require.Contains(t, gotAT.Forms, "main")
+	assert.Equal(t, "SchemaForm", aws.ToString(gotAT.Forms["main"].FormTypeId))
 
 	atList, err := client.ListAssetTypes(ctx, &gluesdk.ListAssetTypesInput{})
 	require.NoError(t, err)
@@ -148,7 +137,7 @@ func TestRealClient_AssetTypeAndFormTypeLifecycle(t *testing.T) {
 func TestRealClient_AssetAndAttachmentLifecycle(t *testing.T) {
 	t.Parallel()
 
-	client := newRealClient(t)
+	client, h := newRealClientWithHandler(t)
 	ctx := t.Context()
 
 	_, err := client.PutFormType(ctx, &gluesdk.PutFormTypeInput{
@@ -157,20 +146,14 @@ func TestRealClient_AssetAndAttachmentLifecycle(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = client.PutAssetType(ctx, &gluesdk.PutAssetTypeInput{
-		Name: aws.String("TableAsset2"),
-		Forms: map[string]types.AssetTypeFormReference{
-			"columns": {FormTypeIdentifier: aws.String("ColumnForm")},
-		},
-	})
-	require.NoError(t, err)
+	seedAssetType(t, h, "TableAsset2", "ColumnForm")
 
 	created, err := client.PutAsset(ctx, &gluesdk.PutAssetInput{
-		Identifier:  aws.String("asset-2"),
-		Name:        aws.String("orders table"),
-		Description: aws.String("orders"),
-		AssetTypeId: aws.String("TableAsset2"),
-		Forms:       map[string]types.AssetFormEntry{},
+		Identifier:          aws.String("asset-2"),
+		Name:                aws.String("orders table"),
+		Description:         aws.String("orders"),
+		AssetTypeIdentifier: aws.String("TableAsset2"),
+		Forms:               map[string]types.AssetFormInput{},
 	})
 	require.NoError(t, err)
 
@@ -192,10 +175,10 @@ func TestRealClient_AssetAndAttachmentLifecycle(t *testing.T) {
 	assert.Equal(t, "asset-2", aws.ToString(searched.Items[0].Id))
 
 	_, err = client.PutAttachment(ctx, &gluesdk.PutAttachmentInput{
-		AssetIdentifier: aws.String("asset-2"),
-		AttachmentName:  aws.String("readme"),
-		FormTypeId:      aws.String("ColumnForm"),
-		Content:         aws.String(`{"note":"see docs"}`),
+		AssetIdentifier:    aws.String("asset-2"),
+		AttachmentName:     aws.String("readme"),
+		FormTypeIdentifier: aws.String("ColumnForm"),
+		Content:            aws.String(`{"note":"see docs"}`),
 	})
 	require.NoError(t, err)
 
@@ -214,12 +197,12 @@ func TestRealClient_AssetAndAttachmentLifecycle(t *testing.T) {
 	assert.NotContains(t, gotAfterDelete.Attachments, "readme")
 
 	_, err = client.PutAttachment(ctx, &gluesdk.PutAttachmentInput{
-		AssetIdentifier:  aws.String("asset-2"),
-		AttachmentName:   aws.String("col-note"),
-		FormTypeId:       aws.String("ColumnForm"),
-		Content:          aws.String(`{"type":"varchar"}`),
-		IterableFormName: aws.String("columns"),
-		ItemIdentifier:   aws.String("customer_id"),
+		AssetIdentifier:    aws.String("asset-2"),
+		AttachmentName:     aws.String("col-note"),
+		FormTypeIdentifier: aws.String("ColumnForm"),
+		Content:            aws.String(`{"type":"varchar"}`),
+		IterableFormName:   aws.String("columns"),
+		ItemIdentifier:     aws.String("customer_id"),
 	})
 	require.NoError(t, err)
 
@@ -613,4 +596,56 @@ func TestRealClient_DeleteTableVersion(t *testing.T) {
 		VersionId:    oldestVersionID,
 	})
 	require.Error(t, err)
+}
+
+func TestRealClient_PutAssetTypeValidation(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		typeID  *string
+		wantErr string
+	}{
+		{name: "missing type", wantErr: "InvalidInputException"},
+		{name: "unknown type", typeID: aws.String("NoSuchType"), wantErr: "EntityNotFoundException"},
+		{name: "seeded type", typeID: aws.String("TableAsset")},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			client, h := newRealClientWithHandler(t)
+			seedAssetType(t, h, "TableAsset", "SchemaForm")
+
+			out, err := client.PutAsset(t.Context(), &gluesdk.PutAssetInput{
+				Identifier:          aws.String("a1"),
+				Name:                aws.String("orders"),
+				AssetTypeIdentifier: tt.typeID,
+				Forms:               map[string]types.AssetFormInput{},
+			})
+
+			if tt.wantErr != "" {
+				var apiErr smithy.APIError
+
+				require.ErrorAs(t, err, &apiErr)
+				assert.Equal(t, tt.wantErr, apiErr.ErrorCode())
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, "TableAsset", aws.ToString(out.AssetTypeId))
+		})
+	}
+}
+
+func TestRealClient_ListAssetTypesEmpty(t *testing.T) {
+	t.Parallel()
+
+	client := newRealClient(t)
+
+	out, err := client.ListAssetTypes(t.Context(), &gluesdk.ListAssetTypesInput{})
+	require.NoError(t, err)
+	assert.Empty(t, out.Items)
 }

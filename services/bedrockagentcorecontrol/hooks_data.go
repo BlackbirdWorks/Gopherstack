@@ -148,7 +148,7 @@ func (b *InMemoryBackend) decorateDataset(r *Resource, in args) {
 
 	r.Doc["datasetVersion"] = draftVersion
 	r.Doc["draftStatus"] = draftUnmodified
-	r.Doc["exampleCount"] = float64(len(examples))
+	withCounts(r.Doc, examples)
 	r.Aux2()["examples"] = examples
 	r.Aux2()["versionSeq"] = float64(0)
 

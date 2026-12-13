@@ -1,6 +1,6 @@
 ---
 service: dynamodb
-sdk_module: aws-sdk-go-v2/service/dynamodb@v1.70.3   # version audited against (go.mod pin)
+sdk_module: aws-sdk-go-v2/service/dynamodb@v1.75.1   # version audited against (go.mod pin)
 last_audit_commit: e1e3f187f  # 2026-09-26 global-tables-v2-autoscaling pass: ReplicaUpdates + AutoScalingRoleArn/ScalingPolicies; prior: cd027034c
 last_audit_date: 2026-10-10
   # 2026-09-26 (this audit): UpdateTableReplicaAutoScaling's ReplicaUpdates
@@ -115,7 +115,8 @@ gaps: []
     instead, wire layer left fixed: same failures reproduced (fields now
     reach the SDK struct but are never read). Restored byte-identical again;
     all gates green with both layers in place."
-items_still_open: []
+items_still_open:
+  - "service/dynamodb@v1.75.1 added 4 operations that are not implemented: CancelBulkOperation, DescribeBulkOperation, ListBulkOperations, StartBulkPutItems. New SDK surface, not yet modelled."
 structural_gaps:
   - "ReplicaDescription.ReplicaInaccessibleDateTime / INACCESSIBLE_ENCRYPTION_CREDENTIALS (2026-10-07): set when a replica's customer-managed KMS key becomes unusable; the replica KMSMasterKeyId is stored and echoed but dynamodb holds no live KMS key-state wiring."
   - "BackupExpiryDateTime applies to SYSTEM backups only; the emulator creates none."

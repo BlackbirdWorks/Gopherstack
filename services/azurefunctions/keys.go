@@ -78,6 +78,7 @@ func writeAtomic(dir, name string, data []byte) error {
 	}
 
 	tmp := path + ".tmp"
+	//nolint:gosec // G306: the secrets directory is mounted into the Functions host container (another uid)
 	if err := os.WriteFile(
 		tmp,
 		data,
@@ -86,6 +87,7 @@ func writeAtomic(dir, name string, data []byte) error {
 		return fmt.Errorf("write %s: %w", filepath.Base(path), err)
 	}
 
+	//nolint:gosec // G302: the secrets directory is mounted into the Functions host container (another uid)
 	if err := os.Chmod(tmp, secretsFileMod); err != nil {
 		return fmt.Errorf("chmod %s: %w", filepath.Base(path), err)
 	}

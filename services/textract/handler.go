@@ -169,6 +169,10 @@ func (h *Handler) ChaosRegions() []string { return []string{config.DefaultRegion
 // RouteMatcher returns a function that matches Textract requests.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
+		if cborRoute().Matches(c.Request()) {
+			return true
+		}
+
 		return strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), textractTargetPrefix)
 	}
 }
@@ -178,6 +182,10 @@ func (h *Handler) MatchPriority() int { return service.PriorityHeaderExact }
 
 // ExtractOperation extracts the Textract action from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	target := c.Request().Header.Get("X-Amz-Target")
 	action := strings.TrimPrefix(target, textractTargetPrefix)
 	if action == "" || action == target {
@@ -224,7 +232,7 @@ func (h *Handler) regionFromRequest(c *echo.Context) string {
 
 // Handler returns the Echo handler function.
 func (h *Handler) Handler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		region := h.regionFromRequest(c)
 
 		return service.HandleTarget(
@@ -236,7 +244,7 @@ func (h *Handler) Handler() echo.HandlerFunc {
 			},
 			h.handleError,
 		)
-	}
+	})
 }
 
 // buildOps constructs the dispatch map once at handler creation time.

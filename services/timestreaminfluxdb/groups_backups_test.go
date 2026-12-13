@@ -289,7 +289,6 @@ func TestDBBackups(t *testing.T) {
 			)
 			require.NoError(t, err)
 			assert.Equal(t, types.ResourceDeploymentTypeMultiNodeReadReplicas, bk.DeploymentType)
-			require.NotNil(t, bk.ClusterConfiguration)
 			f.settle()
 
 			res, err := f.client.RestoreFromDbBackup(

@@ -57,30 +57,40 @@ require (
 	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.16 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.16 // indirect
 	github.com/aws/aws-sdk-go-v2/service/acm v1.54.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/acmpca v1.59.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/amplify v1.50.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/apigateway v1.54.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/applicationautoscaling v1.52.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/appsync v1.63.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/autoscaling v1.83.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/backup v1.73.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/bedrock v1.76.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/cleanrooms v1.62.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/cloudformation v1.88.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/cloudhsmv2 v1.46.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.78.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.93.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/codebuild v1.80.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/codeconnections v1.23.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/codedeploy v1.48.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/codepipeline v1.58.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.81.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/comprehend v1.51.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/configservice v1.77.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/datasync v1.71.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/directconnect v1.57.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/directoryservice v1.49.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.75.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/dynamodbstreams v1.49.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ec2 v1.354.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ecr v1.71.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ecs v1.107.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/efs v1.54.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/eks v1.107.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/elasticache v1.67.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2 v1.67.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/eventbridge v1.56.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/glue v1.170.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/glue v1.179.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/iam v1.71.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.28 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.17 // indirect
@@ -92,15 +102,26 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/kms v1.64.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/lambda v1.120.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/lightsail v1.73.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/memorydb v1.44.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.83.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/polly v1.70.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/quicksight v1.143.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/rds v1.137.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/redshift v1.74.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/redshiftdata v1.53.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/rekognition v1.63.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/resourcegroupstaggingapi v1.43.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/route53 v1.74.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/route53resolver v1.56.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.118.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/scheduler v1.28.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.52.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/securityhub v1.89.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/servicecatalog v1.51.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/servicediscovery v1.51.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ses v1.44.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sfn v1.54.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/shield v1.45.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/signin v1.15.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sns v1.49.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.54.1 // indirect
@@ -108,7 +129,9 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sso v1.40.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.45.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.56.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/textract v1.52.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/transcribe v1.69.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/translate v1.44.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/workspaces v1.89.0 // indirect
 	github.com/aws/smithy-go v1.30.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
@@ -312,7 +335,7 @@ require (
 	k8s.io/apimachinery v0.37.4 // indirect
 	k8s.io/client-go v0.37.4 // indirect
 	k8s.io/klog/v2 v2.140.0 // indirect
-	k8s.io/kube-openapi v0.0.0-20260721132016-d427ff9ee9ad // indirect
+	k8s.io/kube-openapi v0.0.0-20260821135717-be32def86098 // indirect
 	k8s.io/streaming v0.37.4 // indirect
 	k8s.io/utils v0.0.0-20261209134722-0fdc4ec4e9cd // indirect
 	modernc.org/libc v1.83.2 // indirect

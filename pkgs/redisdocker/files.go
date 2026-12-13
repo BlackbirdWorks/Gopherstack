@@ -20,6 +20,7 @@ func (g *Group) writeFiles() error {
 			continue
 		}
 
+		//nolint:gosec // G306: bind-mounted into the redis container (another uid)
 		if err := os.WriteFile(filepath.Join(g.dir, seedName(i)), sh.Seed, fileMode); err != nil {
 			return fmt.Errorf("write seed: %w", err)
 		}
@@ -52,6 +53,7 @@ func (g *Group) writeTLS() error {
 	}
 
 	dir := filepath.Join(g.dir, tlsDir)
+	//nolint:gosec // G301: bind-mounted into the redis container (another uid)
 	if err = os.Mkdir(dir, subdirMode); err != nil {
 		return fmt.Errorf("tls directory: %w", err)
 	}
@@ -63,6 +65,7 @@ func (g *Group) writeTLS() error {
 	}
 
 	for name, data := range files {
+		//nolint:gosec // G306: bind-mounted into the redis container (another uid)
 		if err = os.WriteFile(filepath.Join(dir, name), data, fileMode); err != nil {
 			return fmt.Errorf("write %s: %w", name, err)
 		}

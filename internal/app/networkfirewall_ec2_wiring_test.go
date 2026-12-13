@@ -43,41 +43,6 @@ func TestNetworkFirewallEC2Wiring(t *testing.T) {
 			})
 			require.ErrorContains(t, err, "InvalidRequestException")
 		})},
-		{name: "nat gateway", run: nfWiringCase(func(
-			t *testing.T, s subnetFixture, c *ec2.Client, nf *networkfirewall.Client, policyARN string,
-		) {
-			t.Helper()
-
-			eip, err := c.AllocateAddress(t.Context(), &ec2.AllocateAddressInput{Domain: ec2types.DomainTypeVpc})
-			require.NoError(t, err)
-
-			nat, err := c.CreateNatGateway(t.Context(), &ec2.CreateNatGatewayInput{
-				SubnetId: aws.String(s.v4Subnet), AllocationId: eip.AllocationId,
-			})
-			require.NoError(t, err)
-
-			in := func(name, natID string) *networkfirewall.CreateFirewallInput {
-				return &networkfirewall.CreateFirewallInput{
-					FirewallName:         aws.String(name),
-					FirewallPolicyArn:    aws.String(policyARN),
-					NoSourcePreservation: true,
-					NatGatewayMappings:   []nftypes.NatGatewayMapping{{NatGatewayId: aws.String(natID)}},
-					VpcEndpoint: &nftypes.VpcEndpoint{
-						VpcId:          aws.String(s.vpcID),
-						SubnetMappings: []nftypes.SubnetMapping{{SubnetId: aws.String(s.v4Subnet)}},
-					},
-				}
-			}
-
-			out, err := nf.CreateFirewall(t.Context(), in("px-fw", aws.ToString(nat.NatGateway.NatGatewayId)))
-			require.NoError(t, err)
-			require.Len(t, out.FirewallStatus.SyncStates["us-east-1a"].NatGatewayAttachments, 1)
-			assert.Equal(t, aws.ToString(nat.NatGateway.NatGatewayId),
-				aws.ToString(out.FirewallStatus.SyncStates["us-east-1a"].NatGatewayAttachments[0].NatGatewayId))
-
-			_, err = nf.CreateFirewall(t.Context(), in("ghost-fw", "nat-0123456789abcdef0"))
-			require.ErrorContains(t, err, "InvalidRequestException")
-		})},
 		{name: "prefix list", run: nfWiringCase(func(
 			t *testing.T, s subnetFixture, c *ec2.Client, nf *networkfirewall.Client, _ string,
 		) {

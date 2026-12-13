@@ -1,23 +1,13 @@
 package dax_test
 
-// The aws-sdk-go v1 imports below are deliberate and not migratable: aws-dax-go
-// v1.2.15 is built on aws-sdk-go v1 (it depends on v1.55.5 directly and its
-// client methods take v1 types such as *dynamodb.PutItemInput). AWS ships no v2
-// DAX client, so driving the real DAX wire protocol requires them. The dep bump
-// in eb437919a marked aws-sdk-go v1 deprecated, hence the staticcheck
-// suppressions.
-
 import (
 	"context"
 	"testing"
-	"time"
 
-	daxgo "github.com/aws/aws-dax-go/dax"
+	daxv2 "github.com/aws/aws-dax-go-v2/dax"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	v2dynamodb "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	v2types "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
-	v1creds "github.com/aws/aws-sdk-go/aws/credentials"     //nolint:staticcheck // SA1019: aws-dax-go is v1-only; see note above the import block.
-	v1dynamodb "github.com/aws/aws-sdk-go/service/dynamodb" //nolint:staticcheck // SA1019: aws-dax-go is v1-only; see note above the import block.
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -26,15 +16,6 @@ import (
 )
 
 const integrationTable = "dax-integration"
-
-// Tests that drive the amazon-dax-go client through an expression
-// (Update/Query/Scan/Transact carrying a *Expression) intentionally omit
-// t.Parallel(): the client parses those expressions with the old ANTLR Go
-// runtime, whose shared ATN/DFA caches are not goroutine-safe, so running the
-// parses concurrently would race inside that third-party, test-only dependency.
-// The gopherstack server itself is concurrency-safe; serializing only the
-// expression-bearing tests keeps the parse single-threaded while letting the
-// purely key-based tests (Put/Get/Delete) still run in parallel.
 
 // newDataPlaneFixture starts a DAX data-plane listener on an ephemeral port with
 // a single table created in its backing DynamoDB store. It returns the bound
@@ -79,134 +60,6 @@ func createIntegrationTable(t *testing.T, backend interface {
 	})
 	if err != nil {
 		t.Fatalf("create table: %v", err)
-	}
-}
-
-// newDaxClient builds a real amazon-dax-go client pointed at endpoint.
-func newDaxClient(t *testing.T, endpoint string) *daxgo.Dax {
-	t.Helper()
-
-	cfg := daxgo.DefaultConfig()
-	cfg.HostPorts = []string{endpoint}
-	cfg.Region = "us-east-1"
-	cfg.Credentials = v1creds.NewStaticCredentials("AKID", "SECRET", "")
-	cfg.RequestTimeout = 5 * time.Second
-	cfg.WriteRetries = 0
-	cfg.ReadRetries = 0
-
-	client, err := daxgo.New(cfg)
-	if err != nil {
-		t.Fatalf("new dax client: %v", err)
-	}
-
-	t.Cleanup(func() { _ = client.Close() })
-
-	return client
-}
-
-// TestDataPlanePutGetRoundTrip exercises the full DAX binary protocol with the
-// real amazon-dax-go client: PutItem then GetItem against the gopherstack
-// listener, which delegates to the embedded DynamoDB backend.
-func TestDataPlanePutGetRoundTrip(t *testing.T) {
-	t.Parallel()
-
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	_, err := client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item: map[string]*v1dynamodb.AttributeValue{
-			"pk":    {S: new("user#1")},
-			"name":  {S: new("Ada")},
-			"score": {N: new("42")},
-			"admin": {BOOL: new(true)},
-		},
-	})
-	if err != nil {
-		t.Fatalf("PutItem via DAX: %v", err)
-	}
-
-	out, err := client.GetItem(&v1dynamodb.GetItemInput{
-		TableName: new(integrationTable),
-		Key: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("user#1")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("GetItem via DAX: %v", err)
-	}
-
-	assertString(t, out.Item, "pk", "user#1")
-	assertString(t, out.Item, "name", "Ada")
-	assertNumber(t, out.Item, "score", "42")
-
-	if admin := out.Item["admin"]; admin == nil || admin.BOOL == nil || !*admin.BOOL {
-		t.Fatalf("admin attribute mismatch: %#v", out.Item["admin"])
-	}
-}
-
-// TestDataPlaneGetMissingItem verifies a GetItem for an absent key returns an
-// empty item rather than an error.
-func TestDataPlaneGetMissingItem(t *testing.T) {
-	t.Parallel()
-
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	out, err := client.GetItem(&v1dynamodb.GetItemInput{
-		TableName: new(integrationTable),
-		Key: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("missing")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("GetItem via DAX: %v", err)
-	}
-
-	if len(out.Item) != 0 {
-		t.Fatalf("expected empty item, got %#v", out.Item)
-	}
-}
-
-// TestDataPlaneDeleteItem verifies DeleteItem removes an item that a later
-// GetItem then cannot find.
-func TestDataPlaneDeleteItem(t *testing.T) {
-	t.Parallel()
-
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	_, err := client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("doomed")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("PutItem via DAX: %v", err)
-	}
-
-	if _, err = client.DeleteItem(&v1dynamodb.DeleteItemInput{
-		TableName: new(integrationTable),
-		Key: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("doomed")},
-		},
-	}); err != nil {
-		t.Fatalf("DeleteItem via DAX: %v", err)
-	}
-
-	out, err := client.GetItem(&v1dynamodb.GetItemInput{
-		TableName: new(integrationTable),
-		Key: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("doomed")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("GetItem via DAX: %v", err)
-	}
-
-	if len(out.Item) != 0 {
-		t.Fatalf("expected deleted item to be absent, got %#v", out.Item)
 	}
 }
 
@@ -261,641 +114,464 @@ func createRangeTable(t *testing.T, backend interface {
 	}
 }
 
-// TestDataPlaneUpdateItem exercises an UpdateItem with a SET expression and an
-// expression attribute value, then verifies the stored item.
-func TestDataPlaneUpdateItem(t *testing.T) {
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
+func v2Num(n string) v2types.AttributeValue { return &v2types.AttributeValueMemberN{Value: n} }
 
-	if _, err := client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item: map[string]*v1dynamodb.AttributeValue{
-			"pk":    {S: new("user#u")},
-			"score": {N: new("1")},
-		},
-	}); err != nil {
-		t.Fatalf("PutItem via DAX: %v", err)
-	}
-
-	_, err := client.UpdateItem(&v1dynamodb.UpdateItemInput{
-		TableName: new(integrationTable),
-		Key: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("user#u")},
-		},
-		UpdateExpression: new("SET score = :s, nickname = :n"),
-		ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-			":s": {N: new("99")},
-			":n": {S: new("ace")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("UpdateItem via DAX: %v", err)
-	}
-
-	out, err := client.GetItem(&v1dynamodb.GetItemInput{
-		TableName: new(integrationTable),
-		Key: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("user#u")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("GetItem via DAX: %v", err)
-	}
-
-	assertNumber(t, out.Item, "score", "99")
-	assertString(t, out.Item, "nickname", "ace")
+func pkKey(pk string) map[string]v2types.AttributeValue {
+	return map[string]v2types.AttributeValue{"pk": v2Str(pk)}
 }
 
-// TestDataPlaneUpdateItemReturnAllNew verifies UpdateItem with ReturnValues
-// ALL_NEW returns the updated attributes.
-func TestDataPlaneUpdateItemReturnAllNew(t *testing.T) {
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
+func putItem(t *testing.T, c *daxv2.Dax, table string, item map[string]v2types.AttributeValue) {
+	t.Helper()
 
-	if _, err := client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item: map[string]*v1dynamodb.AttributeValue{
-			"pk":    {S: new("user#rv")},
-			"count": {N: new("5")},
-		},
-	}); err != nil {
-		t.Fatalf("PutItem via DAX: %v", err)
-	}
-
-	out, err := client.UpdateItem(&v1dynamodb.UpdateItemInput{
-		TableName: new(integrationTable),
-		Key: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("user#rv")},
-		},
-		UpdateExpression: new("SET #c = :c"),
-		ExpressionAttributeNames: map[string]*string{
-			"#c": new("count"),
-		},
-		ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-			":c": {N: new("7")},
-		},
-		ReturnValues: new(v1dynamodb.ReturnValueAllNew),
-	})
-	if err != nil {
-		t.Fatalf("UpdateItem via DAX: %v", err)
-	}
-
-	assertNumber(t, out.Attributes, "count", "7")
+	_, err := c.PutItem(t.Context(), &v2dynamodb.PutItemInput{TableName: aws.String(table), Item: item})
+	require.NoError(t, err)
 }
 
-// TestDataPlaneUpdateItemReturnUpdated verifies UpdateItem with ReturnValues
-// UPDATED_NEW and UPDATED_OLD returns the touched attributes via the
-// ordinal-keyed attribute-projection response sub-protocol.
-func TestDataPlaneUpdateItemReturnUpdated(t *testing.T) {
-	tests := []struct {
-		name string
-		rv   string
-		want string
-	}{
-		{name: "updated_new", rv: v1dynamodb.ReturnValueUpdatedNew, want: "2"},
-		{name: "updated_old", rv: v1dynamodb.ReturnValueUpdatedOld, want: "1"},
-	}
+func attrString(t *testing.T, item map[string]v2types.AttributeValue, key string) string {
+	t.Helper()
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			endpoint := newDataPlaneFixture(t)
-			client := newDaxClient(t, endpoint)
+	av, ok := item[key].(*v2types.AttributeValueMemberS)
+	require.Truef(t, ok, "attribute %q missing or not a string: %#v", key, item[key])
 
-			pk := "user#" + tc.name
-			if _, err := client.PutItem(&v1dynamodb.PutItemInput{
-				TableName: new(integrationTable),
-				Item: map[string]*v1dynamodb.AttributeValue{
-					"pk":    {S: new(pk)},
-					"count": {N: new("1")},
-				},
-			}); err != nil {
-				t.Fatalf("PutItem via DAX: %v", err)
-			}
+	return av.Value
+}
 
-			out, err := client.UpdateItem(&v1dynamodb.UpdateItemInput{
-				TableName: new(integrationTable),
-				Key: map[string]*v1dynamodb.AttributeValue{
-					"pk": {S: new(pk)},
-				},
-				UpdateExpression: new("SET #c = :c"),
-				ExpressionAttributeNames: map[string]*string{
-					"#c": new("count"),
-				},
-				ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-					":c": {N: new("2")},
-				},
-				ReturnValues: new(tc.rv),
-			})
-			if err != nil {
-				t.Fatalf("UpdateItem via DAX: %v", err)
-			}
+func attrNumber(t *testing.T, item map[string]v2types.AttributeValue, key string) string {
+	t.Helper()
 
-			assertNumber(t, out.Attributes, "count", tc.want)
+	av, ok := item[key].(*v2types.AttributeValueMemberN)
+	require.Truef(t, ok, "attribute %q missing or not a number: %#v", key, item[key])
 
-			// UPDATED_* must not echo the (unchanged) primary key.
-			if _, ok := out.Attributes["pk"]; ok {
-				t.Fatalf("UPDATED_* response unexpectedly included key: %#v", out.Attributes)
-			}
+	return av.Value
+}
+
+func seedRangeItems(t *testing.T, client *daxv2.Dax) {
+	t.Helper()
+
+	for _, row := range []struct{ sk, label string }{{"10", "drop"}, {"20", "drop"}, {"30", "keep"}} {
+		putItem(t, client, rangeTable, map[string]v2types.AttributeValue{
+			"pk": v2Str("g1"), "sk": v2Num(row.sk), "label": v2Str(row.label),
 		})
 	}
 }
 
-// TestDataPlaneQueryProjection exercises a Query carrying a
-// KeyConditionExpression and a ProjectionExpression, asserting that only the
-// projected attributes are returned via the projection response sub-protocol.
-func TestDataPlaneQueryProjection(t *testing.T) {
-	endpoint := newRangeFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	seedRangeItems(t, client)
-
-	out, err := client.Query(&v1dynamodb.QueryInput{
-		TableName:              new(rangeTable),
-		KeyConditionExpression: new("pk = :p"),
-		ProjectionExpression:   new("sk, label"),
-		ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-			":p": {S: new("g1")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("Query projection via DAX: %v", err)
-	}
-
-	if got := len(out.Items); got != 3 {
-		t.Fatalf("projected Query count: got %d want 3", got)
-	}
-
-	for _, item := range out.Items {
-		if _, ok := item["sk"]; !ok {
-			t.Fatalf("projected item missing sk: %#v", item)
-		}
-
-		if _, ok := item["label"]; !ok {
-			t.Fatalf("projected item missing label: %#v", item)
-		}
-
-		// pk was not projected, so it must be absent.
-		if _, ok := item["pk"]; ok {
-			t.Fatalf("projected item unexpectedly included pk: %#v", item)
-		}
-	}
-}
-
-// TestDataPlaneScanProjection exercises a Scan with a ProjectionExpression that
-// uses an expression-attribute-name substitution.
-func TestDataPlaneScanProjection(t *testing.T) {
-	endpoint := newRangeFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	seedRangeItems(t, client)
-
-	out, err := client.Scan(&v1dynamodb.ScanInput{
-		TableName:            new(rangeTable),
-		ProjectionExpression: new("#l"),
-		ExpressionAttributeNames: map[string]*string{
-			"#l": new("label"),
-		},
-	})
-	if err != nil {
-		t.Fatalf("Scan projection via DAX: %v", err)
-	}
-
-	if got := len(out.Items); got != 3 {
-		t.Fatalf("projected Scan count: got %d want 3", got)
-	}
-
-	for _, item := range out.Items {
-		if len(item) != 1 {
-			t.Fatalf("projected Scan item should have exactly 1 attribute: %#v", item)
-		}
-
-		if _, ok := item["label"]; !ok {
-			t.Fatalf("projected Scan item missing label: %#v", item)
-		}
-	}
-}
-
-// TestDataPlaneQuery exercises a Query with a KeyConditionExpression over a
-// numeric range key and asserts the matching items come back in order.
-func TestDataPlaneQuery(t *testing.T) {
-	endpoint := newRangeFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	seedRangeItems(t, client)
-
-	out, err := client.Query(&v1dynamodb.QueryInput{
-		TableName:              new(rangeTable),
-		KeyConditionExpression: new("pk = :p AND sk > :s"),
-		ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-			":p": {S: new("g1")},
-			":s": {N: new("10")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("Query via DAX: %v", err)
-	}
-
-	if got := len(out.Items); got != 2 {
-		t.Fatalf("Query item count: got %d want 2", got)
-	}
-
-	assertNumber(t, out.Items[0], "sk", "20")
-	assertNumber(t, out.Items[1], "sk", "30")
-}
-
-// TestDataPlaneQueryWithFilter exercises a Query carrying both a
-// KeyConditionExpression and a FilterExpression.
-func TestDataPlaneQueryWithFilter(t *testing.T) {
-	endpoint := newRangeFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	seedRangeItems(t, client)
-
-	out, err := client.Query(&v1dynamodb.QueryInput{
-		TableName:              new(rangeTable),
-		KeyConditionExpression: new("pk = :p"),
-		FilterExpression:       new("label = :l"),
-		ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-			":p": {S: new("g1")},
-			":l": {S: new("keep")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("Query via DAX: %v", err)
-	}
-
-	if got := len(out.Items); got != 1 {
-		t.Fatalf("filtered Query count: got %d want 1", got)
-	}
-
-	assertNumber(t, out.Items[0], "sk", "30")
-}
-
-// TestDataPlaneScan exercises a Scan with a FilterExpression.
-func TestDataPlaneScan(t *testing.T) {
-	endpoint := newRangeFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	seedRangeItems(t, client)
-
-	out, err := client.Scan(&v1dynamodb.ScanInput{
-		TableName:        new(rangeTable),
-		FilterExpression: new("sk >= :min"),
-		ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-			":min": {N: new("20")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("Scan via DAX: %v", err)
-	}
-
-	if got := len(out.Items); got != 2 {
-		t.Fatalf("Scan filtered count: got %d want 2", got)
-	}
-}
-
-// TestDataPlaneNumericRangeKeyRoundTrip puts and gets an item on a hash+numeric
-// range-key table, asserting the lexdecimal range-key codec round-trips.
-func TestDataPlaneNumericRangeKeyRoundTrip(t *testing.T) {
+func TestDataPlaneItemRoundTrip(t *testing.T) {
 	t.Parallel()
 
-	endpoint := newRangeFixture(t)
-	client := newDaxClient(t, endpoint)
+	t.Run("put get all types", func(t *testing.T) {
+		t.Parallel()
 
-	for _, sk := range []string{"-12.5", "0", "42", "1000000"} {
-		if _, err := client.PutItem(&v1dynamodb.PutItemInput{
-			TableName: new(rangeTable),
-			Item: map[string]*v1dynamodb.AttributeValue{
-				"pk":   {S: new("rt")},
-				"sk":   {N: new(sk)},
-				"note": {S: new("v" + sk)},
-			},
-		}); err != nil {
-			t.Fatalf("PutItem sk=%s: %v", sk, err)
+		client := newDaxV2Client(t, newDataPlaneFixture(t))
+		putItem(t, client, integrationTable, map[string]v2types.AttributeValue{
+			"pk":    v2Str("user#1"),
+			"name":  v2Str("Ada"),
+			"score": v2Num("42"),
+			"admin": &v2types.AttributeValueMemberBOOL{Value: true},
+		})
+
+		out, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+			TableName: aws.String(integrationTable), Key: pkKey("user#1"),
+		})
+		require.NoError(t, err)
+		assert.Equal(t, "user#1", attrString(t, out.Item, "pk"))
+		assert.Equal(t, "Ada", attrString(t, out.Item, "name"))
+		assert.Equal(t, "42", attrNumber(t, out.Item, "score"))
+		assert.Equal(t, &v2types.AttributeValueMemberBOOL{Value: true}, out.Item["admin"])
+	})
+
+	t.Run("missing item", func(t *testing.T) {
+		t.Parallel()
+
+		client := newDaxV2Client(t, newDataPlaneFixture(t))
+
+		out, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+			TableName: aws.String(integrationTable), Key: pkKey("missing"),
+		})
+		require.NoError(t, err)
+		assert.Empty(t, out.Item)
+	})
+
+	t.Run("delete", func(t *testing.T) {
+		t.Parallel()
+
+		client := newDaxV2Client(t, newDataPlaneFixture(t))
+		putItem(t, client, integrationTable, pkKey("doomed"))
+
+		_, err := client.DeleteItem(t.Context(), &v2dynamodb.DeleteItemInput{
+			TableName: aws.String(integrationTable), Key: pkKey("doomed"),
+		})
+		require.NoError(t, err)
+
+		out, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+			TableName: aws.String(integrationTable), Key: pkKey("doomed"),
+		})
+		require.NoError(t, err)
+		assert.Empty(t, out.Item)
+	})
+
+	t.Run("numeric range key", func(t *testing.T) {
+		t.Parallel()
+
+		client := newDaxV2Client(t, newRangeFixture(t))
+
+		for _, sk := range []string{"-12.5", "0", "42", "1000000"} {
+			putItem(t, client, rangeTable, map[string]v2types.AttributeValue{
+				"pk": v2Str("rt"), "sk": v2Num(sk), "note": v2Str("v" + sk),
+			})
+
+			out, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+				TableName: aws.String(rangeTable),
+				Key:       map[string]v2types.AttributeValue{"pk": v2Str("rt"), "sk": v2Num(sk)},
+			})
+			require.NoError(t, err)
+			assert.Equal(t, sk, attrNumber(t, out.Item, "sk"))
+			assert.Equal(t, "v"+sk, attrString(t, out.Item, "note"))
 		}
+	})
+}
 
-		out, err := client.GetItem(&v1dynamodb.GetItemInput{
-			TableName: new(rangeTable),
-			Key: map[string]*v1dynamodb.AttributeValue{
-				"pk": {S: new("rt")},
-				"sk": {N: new(sk)},
+func TestDataPlaneUpdateItem(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		wantAttrs map[string]string
+		name      string
+		rv        v2types.ReturnValue
+		seed      string
+		setTo     string
+	}{
+		{name: "no return values", seed: "1", setTo: "99"},
+		{
+			name:      "all new",
+			rv:        v2types.ReturnValueAllNew,
+			seed:      "5",
+			setTo:     "7",
+			wantAttrs: map[string]string{"count": "7"},
+		},
+		{
+			name:      "updated new",
+			rv:        v2types.ReturnValueUpdatedNew,
+			seed:      "1",
+			setTo:     "2",
+			wantAttrs: map[string]string{"count": "2"},
+		},
+		{
+			name:      "updated old",
+			rv:        v2types.ReturnValueUpdatedOld,
+			seed:      "1",
+			setTo:     "2",
+			wantAttrs: map[string]string{"count": "1"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := newDaxV2Client(t, newDataPlaneFixture(t))
+			putItem(t, client, integrationTable, map[string]v2types.AttributeValue{
+				"pk": v2Str("user#u"), "count": v2Num(tt.seed),
+			})
+
+			out, err := client.UpdateItem(t.Context(), &v2dynamodb.UpdateItemInput{
+				TableName:                aws.String(integrationTable),
+				Key:                      pkKey("user#u"),
+				UpdateExpression:         aws.String("SET #c = :c, nickname = :n"),
+				ExpressionAttributeNames: map[string]string{"#c": "count"},
+				ExpressionAttributeValues: map[string]v2types.AttributeValue{
+					":c": v2Num(tt.setTo), ":n": v2Str("ace"),
+				},
+				ReturnValues: tt.rv,
+			})
+			require.NoError(t, err)
+
+			if tt.rv == v2types.ReturnValueAllNew {
+				assert.Equal(t, tt.setTo, attrNumber(t, out.Attributes, "count"))
+			}
+
+			if tt.rv == v2types.ReturnValueUpdatedNew || tt.rv == v2types.ReturnValueUpdatedOld {
+				assert.Equal(t, tt.wantAttrs["count"], attrNumber(t, out.Attributes, "count"))
+				assert.NotContains(t, out.Attributes, "pk", "UPDATED_* must not echo the key")
+			}
+
+			got, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+				TableName: aws.String(integrationTable), Key: pkKey("user#u"),
+			})
+			require.NoError(t, err)
+			assert.Equal(t, tt.setTo, attrNumber(t, got.Item, "count"))
+			assert.Equal(t, "ace", attrString(t, got.Item, "nickname"))
+		})
+	}
+}
+
+func TestDataPlaneQueryAndScan(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		run   func(t *testing.T, c *daxv2.Dax) []map[string]v2types.AttributeValue
+		check func(t *testing.T, items []map[string]v2types.AttributeValue)
+		name  string
+	}{
+		{
+			name: "query projection",
+			run: func(t *testing.T, c *daxv2.Dax,
+			) []map[string]v2types.AttributeValue {
+				t.Helper()
+
+				out, err := c.Query(t.Context(), &v2dynamodb.QueryInput{
+					TableName:                 aws.String(rangeTable),
+					KeyConditionExpression:    aws.String("pk = :p"),
+					ProjectionExpression:      aws.String("sk, label"),
+					ExpressionAttributeValues: map[string]v2types.AttributeValue{":p": v2Str("g1")},
+				})
+				require.NoError(t, err)
+
+				return out.Items
+			},
+			check: func(t *testing.T, items []map[string]v2types.AttributeValue) {
+				t.Helper()
+
+				require.Len(t, items, 3)
+
+				for _, item := range items {
+					assert.Contains(t, item, "sk")
+					assert.Contains(t, item, "label")
+					assert.NotContains(t, item, "pk")
+				}
+			},
+		},
+		{
+			name: "scan projection with name placeholder",
+			run: func(t *testing.T, c *daxv2.Dax,
+			) []map[string]v2types.AttributeValue {
+				t.Helper()
+
+				out, err := c.Scan(t.Context(), &v2dynamodb.ScanInput{
+					TableName:                aws.String(rangeTable),
+					ProjectionExpression:     aws.String("#l"),
+					ExpressionAttributeNames: map[string]string{"#l": "label"},
+				})
+				require.NoError(t, err)
+
+				return out.Items
+			},
+			check: func(t *testing.T, items []map[string]v2types.AttributeValue) {
+				t.Helper()
+
+				require.Len(t, items, 3)
+
+				for _, item := range items {
+					require.Len(t, item, 1)
+					assert.Contains(t, item, "label")
+				}
+			},
+		},
+		{
+			name: "query numeric range condition",
+			run: func(t *testing.T, c *daxv2.Dax,
+			) []map[string]v2types.AttributeValue {
+				t.Helper()
+
+				out, err := c.Query(t.Context(), &v2dynamodb.QueryInput{
+					TableName:              aws.String(rangeTable),
+					KeyConditionExpression: aws.String("pk = :p AND sk > :s"),
+					ExpressionAttributeValues: map[string]v2types.AttributeValue{
+						":p": v2Str("g1"), ":s": v2Num("10"),
+					},
+				})
+				require.NoError(t, err)
+
+				return out.Items
+			},
+			check: func(t *testing.T, items []map[string]v2types.AttributeValue) {
+				t.Helper()
+
+				require.Len(t, items, 2)
+				assert.Equal(t, "20", attrNumber(t, items[0], "sk"))
+				assert.Equal(t, "30", attrNumber(t, items[1], "sk"))
+			},
+		},
+		{
+			name: "query filter",
+			run: func(t *testing.T, c *daxv2.Dax,
+			) []map[string]v2types.AttributeValue {
+				t.Helper()
+
+				out, err := c.Query(t.Context(), &v2dynamodb.QueryInput{
+					TableName:              aws.String(rangeTable),
+					KeyConditionExpression: aws.String("pk = :p"),
+					FilterExpression:       aws.String("label = :l"),
+					ExpressionAttributeValues: map[string]v2types.AttributeValue{
+						":p": v2Str("g1"), ":l": v2Str("keep"),
+					},
+				})
+				require.NoError(t, err)
+
+				return out.Items
+			},
+			check: func(t *testing.T, items []map[string]v2types.AttributeValue) {
+				t.Helper()
+
+				require.Len(t, items, 1)
+				assert.Equal(t, "30", attrNumber(t, items[0], "sk"))
+			},
+		},
+		{
+			name: "scan filter",
+			run: func(t *testing.T, c *daxv2.Dax,
+			) []map[string]v2types.AttributeValue {
+				t.Helper()
+
+				out, err := c.Scan(t.Context(), &v2dynamodb.ScanInput{
+					TableName:                 aws.String(rangeTable),
+					FilterExpression:          aws.String("sk >= :min"),
+					ExpressionAttributeValues: map[string]v2types.AttributeValue{":min": v2Num("20")},
+				})
+				require.NoError(t, err)
+
+				return out.Items
+			},
+			check: func(t *testing.T, items []map[string]v2types.AttributeValue) {
+				t.Helper()
+
+				assert.Len(t, items, 2)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := newDaxV2Client(t, newRangeFixture(t))
+			seedRangeItems(t, client)
+			tt.check(t, tt.run(t, client))
+		})
+	}
+}
+
+func TestDataPlaneTransact(t *testing.T) {
+	t.Parallel()
+
+	t.Run("write put and update then get", func(t *testing.T) {
+		t.Parallel()
+
+		client := newDaxV2Client(t, newDataPlaneFixture(t))
+		putItem(
+			t,
+			client,
+			integrationTable,
+			map[string]v2types.AttributeValue{"pk": v2Str("tx#b"), "count": v2Num("1")},
+		)
+
+		_, err := client.TransactWriteItems(t.Context(), &v2dynamodb.TransactWriteItemsInput{
+			TransactItems: []v2types.TransactWriteItem{
+				{Put: &v2types.Put{
+					TableName: aws.String(integrationTable),
+					Item:      map[string]v2types.AttributeValue{"pk": v2Str("tx#a"), "name": v2Str("alpha")},
+				}},
+				{Update: &v2types.Update{
+					TableName:                 aws.String(integrationTable),
+					Key:                       pkKey("tx#b"),
+					UpdateExpression:          aws.String("SET #c = :c"),
+					ExpressionAttributeNames:  map[string]string{"#c": "count"},
+					ExpressionAttributeValues: map[string]v2types.AttributeValue{":c": v2Num("9")},
+				}},
 			},
 		})
-		if err != nil {
-			t.Fatalf("GetItem sk=%s: %v", sk, err)
-		}
+		require.NoError(t, err)
 
-		assertNumber(t, out.Item, "sk", sk)
-		assertString(t, out.Item, "note", "v"+sk)
-	}
-}
-
-// TestDataPlaneTransactWriteAndGet exercises TransactWriteItems (Put + Update)
-// followed by TransactGetItems against the real amazon-dax-go client, verifying
-// the multi-section transact request/response framing round-trips.
-func TestDataPlaneTransactWriteAndGet(t *testing.T) {
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	// Seed an item that the transaction will update.
-	if _, err := client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item: map[string]*v1dynamodb.AttributeValue{
-			"pk":    {S: new("tx#b")},
-			"count": {N: new("1")},
-		},
-	}); err != nil {
-		t.Fatalf("seed PutItem via DAX: %v", err)
-	}
-
-	_, err := client.TransactWriteItems(&v1dynamodb.TransactWriteItemsInput{
-		TransactItems: []*v1dynamodb.TransactWriteItem{
-			{Put: &v1dynamodb.Put{
-				TableName: new(integrationTable),
-				Item: map[string]*v1dynamodb.AttributeValue{
-					"pk":   {S: new("tx#a")},
-					"name": {S: new("alpha")},
-				},
-			}},
-			{Update: &v1dynamodb.Update{
-				TableName: new(integrationTable),
-				Key: map[string]*v1dynamodb.AttributeValue{
-					"pk": {S: new("tx#b")},
-				},
-				UpdateExpression: new("SET #c = :c"),
-				ExpressionAttributeNames: map[string]*string{
-					"#c": new("count"),
-				},
-				ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-					":c": {N: new("9")},
-				},
-			}},
-		},
-	})
-	if err != nil {
-		t.Fatalf("TransactWriteItems via DAX: %v", err)
-	}
-
-	out, err := client.TransactGetItems(&v1dynamodb.TransactGetItemsInput{
-		TransactItems: []*v1dynamodb.TransactGetItem{
-			{Get: &v1dynamodb.Get{
-				TableName: new(integrationTable),
-				Key: map[string]*v1dynamodb.AttributeValue{
-					"pk": {S: new("tx#a")},
-				},
-			}},
-			{Get: &v1dynamodb.Get{
-				TableName: new(integrationTable),
-				Key: map[string]*v1dynamodb.AttributeValue{
-					"pk": {S: new("tx#b")},
-				},
-			}},
-		},
-	})
-	if err != nil {
-		t.Fatalf("TransactGetItems via DAX: %v", err)
-	}
-
-	if got := len(out.Responses); got != 2 {
-		t.Fatalf("TransactGetItems response count: got %d want 2", got)
-	}
-
-	assertString(t, out.Responses[0].Item, "pk", "tx#a")
-	assertString(t, out.Responses[0].Item, "name", "alpha")
-	assertNumber(t, out.Responses[1].Item, "count", "9")
-}
-
-// TestDataPlaneTransactGetProjection verifies TransactGetItems honors a
-// per-item ProjectionExpression via the projection response sub-protocol.
-func TestDataPlaneTransactGetProjection(t *testing.T) {
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	if _, err := client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item: map[string]*v1dynamodb.AttributeValue{
-			"pk":    {S: new("txp#1")},
-			"name":  {S: new("zed")},
-			"score": {N: new("3")},
-		},
-	}); err != nil {
-		t.Fatalf("seed PutItem via DAX: %v", err)
-	}
-
-	out, err := client.TransactGetItems(&v1dynamodb.TransactGetItemsInput{
-		TransactItems: []*v1dynamodb.TransactGetItem{
-			{Get: &v1dynamodb.Get{
-				TableName: new(integrationTable),
-				Key: map[string]*v1dynamodb.AttributeValue{
-					"pk": {S: new("txp#1")},
-				},
-				ProjectionExpression: new("#n"),
-				ExpressionAttributeNames: map[string]*string{
-					"#n": new("name"),
-				},
-			}},
-		},
-	})
-	if err != nil {
-		t.Fatalf("TransactGetItems projection via DAX: %v", err)
-	}
-
-	if got := len(out.Responses); got != 1 {
-		t.Fatalf("response count: got %d want 1", got)
-	}
-
-	item := out.Responses[0].Item
-	assertString(t, item, "name", "zed")
-
-	if len(item) != 1 {
-		t.Fatalf("projected transact-get item should have exactly 1 attribute: %#v", item)
-	}
-}
-
-// TestDataPlaneTransactWriteConditionFails verifies a TransactWriteItems whose
-// ConditionCheck fails is surfaced as an error (atomic rollback), exercising the
-// condition-expression section of the request framing.
-func TestDataPlaneTransactWriteConditionFails(t *testing.T) {
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
-
-	if _, err := client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item: map[string]*v1dynamodb.AttributeValue{
-			"pk":    {S: new("txc#guard")},
-			"state": {S: new("locked")},
-		},
-	}); err != nil {
-		t.Fatalf("seed PutItem via DAX: %v", err)
-	}
-
-	_, err := client.TransactWriteItems(&v1dynamodb.TransactWriteItemsInput{
-		TransactItems: []*v1dynamodb.TransactWriteItem{
-			{ConditionCheck: &v1dynamodb.ConditionCheck{
-				TableName: new(integrationTable),
-				Key: map[string]*v1dynamodb.AttributeValue{
-					"pk": {S: new("txc#guard")},
-				},
-				ConditionExpression: new("#s = :open"),
-				ExpressionAttributeNames: map[string]*string{
-					"#s": new("state"),
-				},
-				ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-					":open": {S: new("open")},
-				},
-			}},
-			{Put: &v1dynamodb.Put{
-				TableName: new(integrationTable),
-				Item: map[string]*v1dynamodb.AttributeValue{
-					"pk": {S: new("txc#new")},
-				},
-			}},
-		},
-	})
-	if err == nil {
-		t.Fatal("expected TransactWriteItems with failing ConditionCheck to error")
-	}
-
-	// The aborted transaction must not have written the second item.
-	got, err := client.GetItem(&v1dynamodb.GetItemInput{
-		TableName: new(integrationTable),
-		Key: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("txc#new")},
-		},
-	})
-	if err != nil {
-		t.Fatalf("GetItem via DAX: %v", err)
-	}
-
-	if len(got.Item) != 0 {
-		t.Fatalf("aborted transaction leaked a write: %#v", got.Item)
-	}
-}
-
-func seedRangeItems(t *testing.T, client *daxgo.Dax) {
-	t.Helper()
-
-	rows := []struct {
-		sk    string
-		label string
-	}{
-		{"10", "drop"},
-		{"20", "drop"},
-		{"30", "keep"},
-	}
-
-	for _, row := range rows {
-		if _, err := client.PutItem(&v1dynamodb.PutItemInput{
-			TableName: new(rangeTable),
-			Item: map[string]*v1dynamodb.AttributeValue{
-				"pk":    {S: new("g1")},
-				"sk":    {N: new(row.sk)},
-				"label": {S: new(row.label)},
+		out, err := client.TransactGetItems(t.Context(), &v2dynamodb.TransactGetItemsInput{
+			TransactItems: []v2types.TransactGetItem{
+				{Get: &v2types.Get{TableName: aws.String(integrationTable), Key: pkKey("tx#a")}},
+				{Get: &v2types.Get{TableName: aws.String(integrationTable), Key: pkKey("tx#b")}},
 			},
-		}); err != nil {
-			t.Fatalf("seed PutItem sk=%s: %v", row.sk, err)
-		}
-	}
-}
-
-func assertString(t *testing.T, item map[string]*v1dynamodb.AttributeValue, key, want string) {
-	t.Helper()
-
-	av := item[key]
-	if av == nil || av.S == nil {
-		t.Fatalf("attribute %q missing or not a string: %#v", key, av)
-	}
-
-	if *av.S != want {
-		t.Fatalf("attribute %q: got %q want %q", key, *av.S, want)
-	}
-}
-
-func assertNumber(t *testing.T, item map[string]*v1dynamodb.AttributeValue, key, want string) {
-	t.Helper()
-
-	av := item[key]
-	if av == nil || av.N == nil {
-		t.Fatalf("attribute %q missing or not a number: %#v", key, av)
-	}
-
-	if *av.N != want {
-		t.Fatalf("attribute %q: got %q want %q", key, *av.N, want)
-	}
-}
-
-// TestDataPlaneCaching runs sequentially: the v1 client's expression parser is not goroutine-safe.
-func TestDataPlaneCaching(t *testing.T) {
-	f := newCacheFixture(t)
-	f.enable(t, time.Hour)
-	client := newDaxClient(t, f.endpoint)
-	c := v1CacheClient{client}
-
-	c.put(t, "cache#1", "Original")
-
-	v, _ := c.get(t, "cache#1", false)
-	assert.Equal(t, "Original", v)
-
-	f.direct(t, "cache#1", "Bypassed")
-
-	v, _ = c.get(t, "cache#1", false)
-	assert.Equal(t, "Original", v, "a write that bypasses DAX leaves the cache stale")
-
-	_, err := client.UpdateItem(&v1dynamodb.UpdateItemInput{
-		TableName:                 new(v2Table),
-		Key:                       v1Key("cache#1"),
-		UpdateExpression:          new("SET v = :v"),
-		ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{":v": {S: new("UpdatedViaDax")}},
+		})
+		require.NoError(t, err)
+		require.Len(t, out.Responses, 2)
+		assert.Equal(t, "tx#a", attrString(t, out.Responses[0].Item, "pk"))
+		assert.Equal(t, "alpha", attrString(t, out.Responses[0].Item, "name"))
+		assert.Equal(t, "9", attrNumber(t, out.Responses[1].Item, "count"))
 	})
-	require.NoError(t, err)
 
-	v, _ = c.get(t, "cache#1", false)
-	assert.Equal(t, "UpdatedViaDax", v)
+	t.Run("get projection", func(t *testing.T) {
+		t.Parallel()
+
+		client := newDaxV2Client(t, newDataPlaneFixture(t))
+		putItem(t, client, integrationTable, map[string]v2types.AttributeValue{
+			"pk": v2Str("txp#1"), "name": v2Str("zed"), "score": v2Num("3"),
+		})
+
+		out, err := client.TransactGetItems(t.Context(), &v2dynamodb.TransactGetItemsInput{
+			TransactItems: []v2types.TransactGetItem{{Get: &v2types.Get{
+				TableName:                aws.String(integrationTable),
+				Key:                      pkKey("txp#1"),
+				ProjectionExpression:     aws.String("#n"),
+				ExpressionAttributeNames: map[string]string{"#n": "name"},
+			}}},
+		})
+		require.NoError(t, err)
+		require.Len(t, out.Responses, 1)
+		assert.Equal(t, map[string]v2types.AttributeValue{"name": v2Str("zed")}, out.Responses[0].Item)
+	})
+
+	t.Run("condition check fails and rolls back", func(t *testing.T) {
+		t.Parallel()
+
+		client := newDaxV2Client(t, newDataPlaneFixture(t))
+		putItem(t, client, integrationTable, map[string]v2types.AttributeValue{
+			"pk": v2Str("txc#guard"), "state": v2Str("locked"),
+		})
+
+		_, err := client.TransactWriteItems(t.Context(), &v2dynamodb.TransactWriteItemsInput{
+			TransactItems: []v2types.TransactWriteItem{
+				{ConditionCheck: &v2types.ConditionCheck{
+					TableName:                 aws.String(integrationTable),
+					Key:                       pkKey("txc#guard"),
+					ConditionExpression:       aws.String("#s = :open"),
+					ExpressionAttributeNames:  map[string]string{"#s": "state"},
+					ExpressionAttributeValues: map[string]v2types.AttributeValue{":open": v2Str("open")},
+				}},
+				{Put: &v2types.Put{TableName: aws.String(integrationTable), Item: pkKey("txc#new")}},
+			},
+		})
+
+		var tc *v2types.TransactionCanceledException
+		require.ErrorAs(t, err, &tc)
+
+		got, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+			TableName: aws.String(integrationTable), Key: pkKey("txc#new"),
+		})
+		require.NoError(t, err)
+		assert.Empty(t, got.Item)
+	})
 }
 
 func TestDataPlaneProjectionExpression(t *testing.T) {
-	// Must run serially due to ANTLR lexer issue in the client SDK
-	// t.Parallel()
+	t.Parallel()
 
-	endpoint := newDataPlaneFixture(t)
-	client := newDaxClient(t, endpoint)
+	client := newDaxV2Client(t, newDataPlaneFixture(t))
+	putItem(t, client, integrationTable, map[string]v2types.AttributeValue{
+		"pk": v2Str("proj#1"), "name": v2Str("Ada"), "age": v2Num("25"), "hidden": v2Str("secret"),
+	})
 
-	_, err := client.PutItem(&v1dynamodb.PutItemInput{
-		TableName: new(integrationTable),
-		Item: map[string]*v1dynamodb.AttributeValue{
-			"pk":     {S: new("proj#1")},
-			"name":   {S: new("Ada")},
-			"age":    {N: new("25")},
-			"hidden": {S: new("secret")},
-		},
+	out, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+		TableName:                aws.String(integrationTable),
+		Key:                      pkKey("proj#1"),
+		ProjectionExpression:     aws.String("#n, age"),
+		ExpressionAttributeNames: map[string]string{"#n": "name"},
 	})
 	require.NoError(t, err)
-
-	out, err := client.GetItem(&v1dynamodb.GetItemInput{
-		TableName: new(integrationTable),
-		Key: map[string]*v1dynamodb.AttributeValue{
-			"pk": {S: new("proj#1")},
-		},
-		ProjectionExpression: new("#n, age"),
-		ExpressionAttributeNames: map[string]*string{
-			"#n": new("name"),
-		},
-	})
-	require.NoError(t, err)
-
-	require.Len(t, out.Item, 2)
-	assert.Equal(t, "Ada", *out.Item["name"].S)
-	assert.Equal(t, "25", *out.Item["age"].N)
-	assert.NotContains(t, out.Item, "hidden")
-	assert.NotContains(t, out.Item, "pk") // unless pk is requested, it's not returned
+	assert.Equal(t, map[string]v2types.AttributeValue{"name": v2Str("Ada"), "age": v2Num("25")}, out.Item)
 }
 
-// Not parallel: aws-dax-go parses update expressions with a shared ANTLR cache (see top of file).
 func TestDataPlaneSharedBackendUpdateSemantics(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
-		item       map[string]*v1dynamodb.AttributeValue
-		values     map[string]*v1dynamodb.AttributeValue
-		names      map[string]*string
+		item       map[string]v2types.AttributeValue
+		values     map[string]v2types.AttributeValue
+		names      map[string]string
 		name       string
 		expr       string
 		errMsg     string
@@ -903,39 +579,39 @@ func TestDataPlaneSharedBackendUpdateSemantics(t *testing.T) {
 		wantKept   string
 	}{
 		{
-			name: "add on string operand",
-			item: map[string]*v1dynamodb.AttributeValue{
-				"pk": {S: new("u")}, "version": {S: new("9007199254740993")},
-			},
+			name:     "add on string operand",
+			item:     map[string]v2types.AttributeValue{"pk": v2Str("u"), "version": v2Str("9007199254740993")},
 			expr:     "ADD #v :one",
-			names:    map[string]*string{"#v": new("version")},
-			values:   map[string]*v1dynamodb.AttributeValue{":one": {N: new("1")}},
+			names:    map[string]string{"#v": "version"},
+			values:   map[string]v2types.AttributeValue{":one": v2Num("1")},
 			errMsg:   "An operand in the update expression has an incorrect data type",
 			wantKept: "version",
 		},
 		{
 			name: "delete last set member",
-			item: map[string]*v1dynamodb.AttributeValue{
-				"pk": {S: new("u")}, "ids": {SS: []*string{new("a")}},
+			item: map[string]v2types.AttributeValue{
+				"pk": v2Str("u"), "ids": &v2types.AttributeValueMemberSS{Value: []string{"a"}},
 			},
-			expr:       "DELETE ids :ids",
-			values:     map[string]*v1dynamodb.AttributeValue{":ids": {SS: []*string{new("a")}}},
+			expr: "DELETE ids :ids",
+			values: map[string]v2types.AttributeValue{
+				":ids": &v2types.AttributeValueMemberSS{Value: []string{"a"}},
+			},
 			wantAbsent: "ids",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			endpoint, db := newSharedFixture(t, "us-east-1")
 			createSharedTable(t, db, "us-east-1")
-			client := newDaxClient(t, endpoint)
+			client := newDaxV2Client(t, endpoint)
+			putItem(t, client, sharedTable, tt.item)
 
-			_, err := client.PutItem(&v1dynamodb.PutItemInput{TableName: new(sharedTable), Item: tt.item})
-			require.NoError(t, err)
-
-			_, err = client.UpdateItem(&v1dynamodb.UpdateItemInput{
-				TableName:                 new(sharedTable),
-				Key:                       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("u")}},
+			_, err := client.UpdateItem(t.Context(), &v2dynamodb.UpdateItemInput{
+				TableName:                 aws.String(sharedTable),
+				Key:                       pkKey("u"),
 				UpdateExpression:          &tt.expr,
 				ExpressionAttributeNames:  tt.names,
 				ExpressionAttributeValues: tt.values,

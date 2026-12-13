@@ -228,6 +228,7 @@ func extractEntry(f *zip.File, dir string) error {
 	}
 
 	if f.FileInfo().IsDir() {
+		//nolint:gosec // G301: the function source is mounted into the function container (another uid)
 		return os.MkdirAll(target, dirMode)
 	}
 
@@ -235,6 +236,7 @@ func extractEntry(f *zip.File, dir string) error {
 		return nil
 	}
 
+	//nolint:gosec // G301: the function source is mounted into the function container (another uid)
 	if err := os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
 		return fmt.Errorf("create directory: %w", err)
 	}
@@ -245,6 +247,7 @@ func extractEntry(f *zip.File, dir string) error {
 	}
 	defer rc.Close()
 
+	//nolint:gosec // G302: the function source is mounted into the function container (another uid)
 	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, fileMode)
 	if err != nil {
 		return fmt.Errorf("create %s: %w", f.Name, err)

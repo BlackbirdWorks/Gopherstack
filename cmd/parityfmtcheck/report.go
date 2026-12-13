@@ -10,7 +10,7 @@ import (
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 )
 
-const jsonFileMode = 0o644
+const jsonFileMode = 0o600
 
 // jsonResult is the -json output shape.
 type jsonResult struct {

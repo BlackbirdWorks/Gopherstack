@@ -19,5 +19,21 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := acm.NewInMemoryBackend("000000000000", "us-east-1")
 	h := acm.NewHandler(backend)
 
-	sdkcheck.CheckCompleteness(t, &acmsdk.Client{}, h.GetSupportedOperations(), nil)
+	sdkcheck.CheckCompleteness(t, &acmsdk.Client{}, h.GetSupportedOperations(), []string{
+		"DeleteMemberCertificate",
+		"DeleteMemberCertificateAuthority",
+		"GetInventoryConfiguration",
+		"GetInventoryInsights",
+		"ListInventoryFindings",
+		"ListInventoryRelatedResources",
+		"ListInventoryUsages",
+		"PutInventoryConfiguration",
+		"RenewMemberCertificate",
+		"RestoreMemberCertificateAuthority",
+		"RevokeMemberCertificate",
+		"RevokeMemberIssuedCertificate",
+		"SearchInventory",
+		"UpdateMemberCertificateAuthority",
+		"UpdateMemberCertificateOptions",
+	})
 }

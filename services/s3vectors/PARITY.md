@@ -1,6 +1,6 @@
 ---
 service: s3vectors
-sdk_module: aws-sdk-go-v2/service/s3vectors@v1.16.3
+sdk_module: aws-sdk-go-v2/service/s3vectors@v1.20.0
 last_audit_commit: c1af87ba3
 last_audit_date: 2026-10-18
 overall: B            # all 21 operations hold real state and are driven through the SDK client, queries are exact nearest-neighbour; a missing-field filter rule and duplicate keys in a batch are not documented.
@@ -35,6 +35,7 @@ families:
   Wire: {status: ok, note: "Every route is POST /<Operation> except tagging (/tags/{resourceArn}); timestamps are epoch seconds (the SDK's four deserializers use ParseEpochSeconds)."}
 gaps: []
 items_still_open:
+  - "service/s3vectors@v1.20.0 added 3 operations that are not implemented: GetVectorBucketLogging, PutVectorBucketLogging, UpdateMetadataConfiguration. New SDK surface, not yet modelled."
   - "Bucket policies: stored and returned, resource-policy evaluation is out of scope"
 structural_gaps:
   - QueryVectors in CLASSIC mode: AWS filters during an approximate search and may return fewer than topK matches; the emulator is exact in both modes

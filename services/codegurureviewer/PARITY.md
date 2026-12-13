@@ -1,6 +1,6 @@
 ---
 service: codegurureviewer
-sdk_module: aws-sdk-go-v2/service/codegurureviewer@v1.43.4
+sdk_module: aws-sdk-go-v2/service/codegurureviewer@v1.44.0
 last_audit_commit: 8d07d8213
 last_audit_date: 2026-10-18
 overall: B            # all 14 SDK operations are backed by real state and verified through the SDK client in-package; B until an SDK-driven integration suite exists and the open items close.

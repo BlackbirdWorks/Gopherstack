@@ -1,6 +1,6 @@
 ---
 service: lambdaweb
-sdk_module: aws-sdk-go-v2/service/lambdaweb@v1.2.5
+sdk_module: aws-sdk-go-v2/service/lambdaweb@v1.3.1
 last_audit_commit: ea845bb63
 last_audit_date: 2026-11-01
 overall: B           # every SDK operation is real and SDK-round-trip tested; the HTTP data plane runs real containers only behind the docker engine, and several documented runtime behaviours are open (see items_still_open).

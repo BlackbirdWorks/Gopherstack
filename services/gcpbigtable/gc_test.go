@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"cloud.google.com/go/bigtable"
+	"cloud.google.com/go/bigtable/admin/apiv2/adminpb"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -21,33 +22,33 @@ func TestGarbageCollectionPolicies(t *testing.T) {
 	ages := []time.Duration{0, 10 * time.Minute, 2 * time.Hour}
 
 	tests := []struct {
-		policy bigtable.GCPolicy
+		policy *adminpb.GcRule
 		name   string
 		keep   []int
 	}{
-		{bigtable.NoGcPolicy(), "no policy", []int{0, 1, 2}},
-		{bigtable.MaxVersionsPolicy(2), "max versions", []int{0, 1}},
-		{bigtable.MaxVersionsPolicy(1), "single version", []int{0}},
-		{bigtable.MaxAgePolicy(time.Hour), "max age", []int{0, 1}},
-		{bigtable.MaxAgePolicy(time.Minute), "short max age", []int{0}},
+		{noGCRule(), "no policy", []int{0, 1, 2}},
+		{maxVersions(2), "max versions", []int{0, 1}},
+		{maxVersions(1), "single version", []int{0}},
+		{maxAge(time.Hour), "max age", []int{0, 1}},
+		{maxAge(time.Minute), "short max age", []int{0}},
 		{
-			bigtable.UnionPolicy(bigtable.MaxVersionsPolicy(1), bigtable.MaxAgePolicy(time.Hour)),
+			unionRule(maxVersions(1), maxAge(time.Hour)),
 			"union deletes on either",
 			[]int{0},
 		},
 		{
-			bigtable.IntersectionPolicy(bigtable.MaxVersionsPolicy(1), bigtable.MaxAgePolicy(time.Hour)),
+			intersectionRule(maxVersions(1), maxAge(time.Hour)),
 			"intersection needs both",
 			[]int{0, 1},
 		},
 		{
-			bigtable.IntersectionPolicy(bigtable.MaxVersionsPolicy(3), bigtable.MaxAgePolicy(time.Hour)),
+			intersectionRule(maxVersions(3), maxAge(time.Hour)),
 			"intersection with loose versions",
 			[]int{0, 1, 2},
 		},
-		{bigtable.UnionPolicy(
-			bigtable.IntersectionPolicy(bigtable.MaxVersionsPolicy(1), bigtable.MaxAgePolicy(5*time.Minute)),
-			bigtable.MaxAgePolicy(90*time.Minute),
+		{unionRule(
+			intersectionRule(maxVersions(1), maxAge(5*time.Minute)),
+			maxAge(90*time.Minute),
 		), "nested", []int{0}},
 	}
 
@@ -95,7 +96,7 @@ func TestGarbageCollectionAppliesToExistingData(t *testing.T) {
 	)
 	assert.Len(t, readAll(t, tbl, bigtable.RowRange{}), 3)
 
-	require.NoError(t, e.ac.SetGCPolicy(t.Context(), "t", "cf", bigtable.MaxVersionsPolicy(1)))
+	require.NoError(t, e.ac.SetGCPolicy(t.Context(), "t", "cf", maxVersions(1)))
 	assert.Equal(t, []string{"r|cf:q|3000|v3"}, readAll(t, tbl, bigtable.RowRange{}))
 }
 
@@ -104,7 +105,7 @@ func TestGarbageCollectionOnWrite(t *testing.T) {
 
 	e := newEnv(t)
 	tbl := e.seeded(t, "t", "cf")
-	require.NoError(t, e.ac.SetGCPolicy(t.Context(), "t", "cf", bigtable.MaxVersionsPolicy(2)))
+	require.NoError(t, e.ac.SetGCPolicy(t.Context(), "t", "cf", maxVersions(2)))
 
 	for i := 1; i <= 5; i++ {
 		put(t, tbl, seedCell{"r", "cf", "q", string(rune('0' + i)), bigtable.Timestamp(i * 1000)})
@@ -126,7 +127,7 @@ func TestGarbageCollectionPerFamily(t *testing.T) {
 
 	e := newEnv(t)
 	tbl := e.seeded(t, "t", "one", "all")
-	require.NoError(t, e.ac.SetGCPolicy(t.Context(), "t", "one", bigtable.MaxVersionsPolicy(1)))
+	require.NoError(t, e.ac.SetGCPolicy(t.Context(), "t", "one", maxVersions(1)))
 
 	put(t, tbl,
 		seedCell{"r", "one", "q", "a", 1000}, seedCell{"r", "one", "q", "b", 2000},
@@ -144,7 +145,7 @@ func TestFullyCollectedRowsDisappear(t *testing.T) {
 
 	e := newEnv(t)
 	tbl := e.seeded(t, "t", "cf")
-	require.NoError(t, e.ac.SetGCPolicy(t.Context(), "t", "cf", bigtable.MaxAgePolicy(time.Hour)))
+	require.NoError(t, e.ac.SetGCPolicy(t.Context(), "t", "cf", maxAge(time.Hour)))
 
 	put(t, tbl, seedCell{"stale", "cf", "q", "v", bigtable.Time(time.Now().Add(-3 * time.Hour))},
 		seedCell{"fresh", "cf", "q", "v", bigtable.Now()})

@@ -118,26 +118,43 @@ func (t *tableRec) validateAggregateMutation(
 
 	m := aggMutation{fam: fam, qual: string(q.RawValue), ts: tv.RawTimestampMicros, agg: agg}
 
+	if err := m.setInput(in, merge); err != nil {
+		return aggMutation{}, err
+	}
+
+	return m, nil
+}
+
+// setInput reads the Int64 input of an AddToCell or MergeToCell mutation.
+func (m *aggMutation) setInput(in *btpb.Value, merge bool) error {
+	var err error
+
 	switch iv := in.GetKind().(type) {
 	case *btpb.Value_IntValue:
 		m.in = iv.IntValue
 	case *btpb.Value_RawValue:
-		if len(iv.RawValue) != int64Len {
-			return aggMutation{}, errInvalid("A raw input of an Int64 aggregate must be %d big-endian bytes.", int64Len)
-		}
-
-		m.in = int64(binary.BigEndian.Uint64(iv.RawValue)) //nolint:gosec // two's complement reinterpretation
+		m.in, err = bigEndianInt64(iv.RawValue)
+	case *btpb.Value_BytesValue:
+		m.in, err = bigEndianInt64(iv.BytesValue)
 	case nil:
 		if !merge {
-			return aggMutation{}, errInvalid("AddToCell needs an input value.")
+			return errInvalid("AddToCell needs an input value.")
 		}
 
 		m.isNil = true
 	default:
-		return aggMutation{}, errInvalid("The input of an Int64 aggregate must be an int_value or 8 raw bytes.")
+		return errInvalid("The input of an Int64 aggregate must be an int_value or 8 raw bytes.")
 	}
 
-	return m, nil
+	return err
+}
+
+func bigEndianInt64(raw []byte) (int64, error) {
+	if len(raw) != int64Len {
+		return 0, errInvalid("A raw input of an Int64 aggregate must be %d big-endian bytes.", int64Len)
+	}
+
+	return int64(binary.BigEndian.Uint64(raw)), nil //nolint:gosec // two's complement reinterpretation
 }
 
 func combine(agg aggregator, cur, in int64) int64 {

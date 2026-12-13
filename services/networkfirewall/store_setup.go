@@ -10,13 +10,6 @@ func registerAllTables(b *InMemoryBackend) {
 	b.resourcePolicies = store.Register(
 		b.registry, "resourcePolicies", store.New(func(r *resourcePolicyRecord) string { return r.ResourceARN }),
 	)
-	b.proxies = store.Register(b.registry, "proxies", store.New(func(r *proxyRecord) string { return r.ARN }))
-	b.proxyConfigs = store.Register(
-		b.registry, "proxyConfigs", store.New(func(r *proxyConfigRecord) string { return r.ARN }),
-	)
-	b.proxyRuleGroups = store.Register(
-		b.registry, "proxyRuleGroups", store.New(func(r *proxyRuleGroupRecord) string { return r.ARN }),
-	)
 	b.vpcEndpoints = store.Register(
 		b.registry, "vpcEndpoints", store.New(func(r *vpcEndpointRecord) string { return r.ARN }),
 	)

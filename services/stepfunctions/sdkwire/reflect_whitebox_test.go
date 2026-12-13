@@ -144,6 +144,9 @@ func toInterface(v reflect.Value) (any, bool) {
 
 	if r, ok := reflect.TypeAssert[io.Reader](concrete); ok {
 		b, _ := io.ReadAll(r)
+		if len(b) == 0 {
+			return nil, false
+		}
 
 		return string(b), true
 	}

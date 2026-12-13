@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: textract
-sdk_module: aws-sdk-go-v2/service/textract@v1.49.3   # bumped from v1.41.0 pin; AdaptersConfig/HumanLoopConfig field-diffed this pass
+sdk_module: aws-sdk-go-v2/service/textract@v1.52.0   # bumped from v1.41.0 pin; AdaptersConfig/HumanLoopConfig field-diffed this pass
 last_audit_commit: 49cff86c4
 last_audit_date: 2026-10-07
 overall: A            # 2026-08-20: wrapper-key/nested-shape sweep. Two real pattern-(a) fixes
@@ -56,7 +56,8 @@ families:
   timestamps: {status: ok, note: "FIXED — Adapter/AdapterVersion CreationTime was serialized as an RFC3339 string across GetAdapter/UpdateAdapter/ListAdapters/GetAdapterVersion/ListAdapterVersions; the awsjson1.1 protocol's unixTimestamp format requires epoch-seconds JSON numbers (confirmed via deserializers.go's smithytime.ParseEpochSeconds(f64) call sites). Now uses pkgs/awstime.Epoch throughout. DocumentJob/ExpenseJob/LendingJob.CreationTime were never wire-exposed (internal only), so unaffected."}
   pagination: {status: ok, note: "FIXED — GetExpenseAnalysis/GetLendingAnalysis accepted MaxResults/NextToken but silently ignored them (no NextToken in response, no truncation); ListAdapters/ListAdapterVersions accepted no pagination fields at all. All four now paginate via pkgs/page.New and echo NextToken, matching GetDocumentAnalysis/GetDocumentTextDetection's pre-existing PaginateBlocks pattern."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/textract@v1.52.0 added 13 operations that are not implemented: CreateBlueprint, CreateBlueprintVersion, CreateProject, DeleteBlueprint, DeleteProject, GetBlueprint, GetDocumentInsights, GetProject, ListBlueprints, ListProjects, StartDocumentInsights, UpdateBlueprint, UpdateProject. New SDK surface, not yet modelled."
 structural_gaps:
   - "Geometry.RotationAngle is never populated and Extraction.IdentityDocument is never returned: there is no OCR or document classifier, so no page rotation is detected and syntheticLendingResults always yields a fixed PAYSTUB/LendingDocument result."
   - "AnalyzeDocument/StartDocumentAnalysis's HumanLoopConfig-triggered activation decision (AnalyzeDocumentOutput.HumanLoopActivationOutput) cannot be computed: real AWS evaluates the referenced FlowDefinition's HumanLoopActivationConditionsConfig, a JsonPath-based rules engine over per-block confidence scores that lives in SageMaker Augmented AI, a service gopherstack does not model the condition-evaluation semantics of anywhere (SageMaker's own FlowDefinition resource is tracked, but only as a CRUD record, not as an executable condition set). Approximating activation (e.g. a fixed probability, or a made-up confidence threshold) would fabricate a business decision, not derive one from held state -- exactly the failure mode this campaign removes. What IS buildable and built this pass (gopherstack-n1bo): HumanLoopConfig's two required members (FlowDefinitionArn, HumanLoopName) are validated, InvalidParameterException on either missing; HumanLoopActivationOutput is correctly omitted (nil) rather than fabricated. (bd: gopherstack-n1bo)"

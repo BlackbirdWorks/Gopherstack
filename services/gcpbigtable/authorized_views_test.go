@@ -10,30 +10,46 @@ import (
 	"google.golang.org/grpc/codes"
 )
 
-func subset(prefixes []string, fams map[string]bigtable.FamilySubset) *bigtable.SubsetViewConf {
-	c := &bigtable.SubsetViewConf{FamilySubsets: fams}
+type familySubset struct {
+	qualifierPrefixes, qualifiers [][]byte
+}
+
+func subset(prefixes []string, fams map[string]familySubset) *adminpb.AuthorizedView_SubsetView {
+	v := &adminpb.AuthorizedView_SubsetView{FamilySubsets: map[string]*adminpb.AuthorizedView_FamilySubsets{}}
 	for _, p := range prefixes {
-		c.AddRowPrefix([]byte(p))
+		v.RowPrefixes = append(v.RowPrefixes, []byte(p))
 	}
 
-	return c
-}
-
-func viewConf(protection bigtable.DeletionProtection) *bigtable.AuthorizedViewConf {
-	return &bigtable.AuthorizedViewConf{
-		TableID: "t", AuthorizedViewID: "v", DeletionProtection: protection,
-		AuthorizedView: subset([]string{"pub#"}, map[string]bigtable.FamilySubset{
-			"cf1": {QualifierPrefixes: [][]byte{[]byte("a")}, Qualifiers: [][]byte{[]byte("z")}},
-		}),
+	for name, f := range fams {
+		v.FamilySubsets[name] = &adminpb.AuthorizedView_FamilySubsets{
+			QualifierPrefixes: f.qualifierPrefixes, Qualifiers: f.qualifiers,
+		}
 	}
+
+	return v
 }
 
-func viewEnv(t *testing.T, protection bigtable.DeletionProtection) (*env, *bigtable.Table) {
+func authorizedView(protected bool, sv *adminpb.AuthorizedView_SubsetView) *adminpb.AuthorizedView {
+	v := &adminpb.AuthorizedView{DeletionProtection: protected}
+	if sv != nil {
+		v.AuthorizedView = &adminpb.AuthorizedView_SubsetView_{SubsetView: sv}
+	}
+
+	return v
+}
+
+func defaultView(protected bool) *adminpb.AuthorizedView {
+	return authorizedView(protected, subset([]string{"pub#"}, map[string]familySubset{
+		"cf1": {qualifierPrefixes: [][]byte{[]byte("a")}, qualifiers: [][]byte{[]byte("z")}},
+	}))
+}
+
+func viewEnv(t *testing.T, protected bool) (*env, *bigtable.Table) {
 	t.Helper()
 
 	e := newEnv(t)
 	tbl := e.seeded(t, "t", "cf1", "cf2")
-	require.NoError(t, e.ac.CreateAuthorizedView(t.Context(), viewConf(protection)))
+	require.NoError(t, e.ac.CreateAuthorizedView(t.Context(), "t", "v", defaultView(protected)))
 
 	return e, tbl
 }
@@ -48,15 +64,13 @@ func TestAuthorizedViewErrors(t *testing.T) {
 	}{
 		{
 			name: "duplicate", want: codes.AlreadyExists,
-			run: func(e *env) error { return e.ac.CreateAuthorizedView(t.Context(), viewConf(bigtable.None)) },
+			run: func(e *env) error { return e.ac.CreateAuthorizedView(t.Context(), "t", "v", defaultView(false)) },
 		},
 		{
 			name: "unknown family", want: codes.InvalidArgument,
 			run: func(e *env) error {
-				return e.ac.CreateAuthorizedView(t.Context(), &bigtable.AuthorizedViewConf{
-					TableID: "t", AuthorizedViewID: "bad",
-					AuthorizedView: subset([]string{""}, map[string]bigtable.FamilySubset{"nope": {}}),
-				})
+				return e.ac.CreateAuthorizedView(t.Context(), "t", "bad",
+					authorizedView(false, subset([]string{""}, map[string]familySubset{"nope": {}})))
 			},
 		},
 		{
@@ -81,7 +95,7 @@ func TestAuthorizedViewErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			e, _ := viewEnv(t, bigtable.Protected)
+			e, _ := viewEnv(t, true)
 			assert.Equal(t, tt.want, code(tt.run(e)))
 		})
 	}
@@ -92,14 +106,14 @@ const viewName = "projects/" + project + "/instances/" + instance + "/tables/t/a
 func TestAuthorizedViewLifecycle(t *testing.T) {
 	t.Parallel()
 
-	e, _ := viewEnv(t, bigtable.Protected)
+	e, _ := viewEnv(t, true)
 	ctx := t.Context()
 
 	info, err := e.ac.AuthorizedViewInfo(ctx, "t", "v")
 	require.NoError(t, err)
 
-	assert.Nil(t, info.AuthorizedView, "an unspecified view is BASIC: no subset_view")
-	assert.Equal(t, bigtable.Protected, info.DeletionProtection)
+	assert.Nil(t, info.GetSubsetView(), "an unspecified view is BASIC: no subset_view")
+	assert.True(t, info.GetDeletionProtection())
 
 	full, err := adminpb.NewBigtableTableAdminClient(e.conn).GetAuthorizedView(ctx, &adminpb.GetAuthorizedViewRequest{
 		Name: viewName, View: adminpb.AuthorizedView_FULL,
@@ -111,15 +125,11 @@ func TestAuthorizedViewLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"v"}, names)
 
-	require.NoError(t, e.ac.UpdateAuthorizedView(ctx, bigtable.UpdateAuthorizedViewConf{
-		AuthorizedViewConf: bigtable.AuthorizedViewConf{
-			TableID: "t", AuthorizedViewID: "v", DeletionProtection: bigtable.Unprotected,
-		},
-	}))
+	require.NoError(t, e.ac.UpdateAuthorizedView(ctx, "t", "v", authorizedView(false, nil), "deletion_protection"))
 
 	info, err = e.ac.AuthorizedViewInfo(ctx, "t", "v")
 	require.NoError(t, err)
-	assert.Equal(t, bigtable.Unprotected, info.DeletionProtection)
+	assert.False(t, info.GetDeletionProtection())
 
 	full, err = adminpb.NewBigtableTableAdminClient(e.conn).GetAuthorizedView(ctx, &adminpb.GetAuthorizedViewRequest{
 		Name: viewName, View: adminpb.AuthorizedView_FULL,
@@ -139,7 +149,7 @@ func TestAuthorizedViewData(t *testing.T) {
 	seed := func(t *testing.T) bigtable.TableAPI {
 		t.Helper()
 
-		e, tbl := viewEnv(t, bigtable.None)
+		e, tbl := viewEnv(t, false)
 		put(t, tbl,
 			seedCell{"pub#1", "cf1", "a1", "in", 1000},
 			seedCell{"pub#1", "cf1", "b1", "hidden-col", 1000},
@@ -217,7 +227,7 @@ func TestAuthorizedViewData(t *testing.T) {
 	t.Run("unknown view", func(t *testing.T) {
 		t.Parallel()
 
-		e, _ := viewEnv(t, bigtable.None)
+		e, _ := viewEnv(t, false)
 		m := bigtable.NewMutation()
 		m.Set("cf1", "a1", 1, []byte("x"))
 		missing := e.client(t).OpenAuthorizedView("t", "nope")
@@ -232,12 +242,8 @@ func TestAuthorizedViewIAMAndRestore(t *testing.T) {
 	_ = src.seeded(t, "t", "cf1")
 	ctx := t.Context()
 
-	require.NoError(t, src.ac.CreateAuthorizedView(ctx, &bigtable.AuthorizedViewConf{
-		TableID: "t", AuthorizedViewID: "v", DeletionProtection: bigtable.Protected,
-		AuthorizedView: subset([]string{""}, map[string]bigtable.FamilySubset{
-			"cf1": {QualifierPrefixes: [][]byte{{}}},
-		}),
-	}))
+	require.NoError(t, src.ac.CreateAuthorizedView(ctx, "t", "v", authorizedView(true,
+		subset([]string{""}, map[string]familySubset{"cf1": {qualifierPrefixes: [][]byte{{}}}}))))
 
 	h := src.ac.AuthorizedViewIAM("t", "v")
 	pol, err := h.Policy(ctx)
@@ -250,7 +256,7 @@ func TestAuthorizedViewIAMAndRestore(t *testing.T) {
 
 	info, err := dst.ac.AuthorizedViewInfo(ctx, "t", "v")
 	require.NoError(t, err)
-	assert.Equal(t, bigtable.Protected, info.DeletionProtection)
+	assert.True(t, info.GetDeletionProtection())
 
 	got, err := dst.ac.AuthorizedViewIAM("t", "v").Policy(ctx)
 	require.NoError(t, err)

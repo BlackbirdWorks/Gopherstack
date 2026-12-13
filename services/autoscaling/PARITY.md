@@ -1,6 +1,6 @@
 ---
 service: autoscaling
-sdk_module: aws-sdk-go-v2/service/autoscaling@v1.78.3
+sdk_module: aws-sdk-go-v2/service/autoscaling@v1.83.1
 last_audit_commit: cd027034c  # autoscaling-dynamodb-kms-and-cloudwatch terraform sweep: DescribeAutoScalingGroups/DescribeLaunchConfigurations names-filter fix
 last_audit_date: 2026-10-07
 # ERROR path verified 2026-08-29 (wrapper-key-sweep pass): extracted every
@@ -136,7 +136,8 @@ families:
   lifecycle-hook-chaining (multiple hooks on one transition): {status: ok, note: "FIXED this pass (bd gopherstack-9tqg, deferred from bd gopherstack-2uti/b7d3a8485). Registering a second+ hook on the same transition previously armed nothing - see dated Notes section below for the ordering rule, the chain data model, and how it composes with ABANDON's terminate-and-replace"}
   elb-instance-registration (ASG to classic ELB real instance register/deregister via ELBInstanceRegistrar): {status: ok, note: "FIXED this pass, closing bd gopherstack-hch9. Classic ELB had no registrar equivalent to ELBv2TargetRegistrar: AttachLoadBalancers/DetachLoadBalancers only ever mutated LoadBalancerNames, and none of the 7 other places that register/deregister ELBv2 targets (scale-out fabricated and real-EC2-launch paths, AttachInstances, TerminateInstanceInAutoScalingGroup, the terminating-lifecycle-hook-wait resolution path, DetachInstances, scale-in) had a classic-ELB counterpart either - confirmed by reading elbv2_targets.go and finding zero uses of RegisterInstancesWithLoadBalancer/DeregisterInstancesFromLoadBalancer (services/elb/instances.go) anywhere in this package. Added elb_targets.go: ELBInstanceRegistrar (RegisterInstances/DeregisterInstances, instance IDs only - real AWS's RegisterInstancesWithLoadBalancer/DeregisterInstancesFromLoadBalancer, elasticloadbalancing@v1.36.4 api_op_*.go, take LoadBalancerName+[]Instance{InstanceId} with no port, unlike ELBv2's target+port shape) plus SetELBRegistrar/registerELBInstances/deregisterELBInstances, mirroring elbv2_targets.go's structure exactly (nil-guarded no-op when unwired, best-effort logged-not-propagated errors). Wired a parallel registerELBInstances/deregisterELBInstances call alongside every existing registerELBTargets/deregisterELBTargets call site (9 total, one more than ELBv2's 8 - applyScaleIn's no-hook branch in auto_scaling_groups.go was an ELBv2 call site the prior pass's own count missed), plus AttachLoadBalancers/DetachLoadBalancers themselves gained the register-existing-members-on-attach / deregister-on-detach behavior AttachLoadBalancerTargetGroups/DetachLoadBalancerTargetGroups already had. internal/app/cli.go: wireAutoScalingELB + autoscalingELBRegistrarAdapter, wired alongside wireAutoScalingELBv2. All 9 call sites covered by elb_targets_test.go (including two the existing ELBv2 suite has no equivalent test for: the real-EC2Launcher registration path and the terminating-lifecycle-hook-wait resolution path), each confirmed to fail only its own test when neutered by line number"}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/autoscaling@v1.83.1 added 2 operations that are not implemented: DescribeAccountSettings, PutAccountSetting. New SDK surface, not yet modelled."
 structural_gaps:
   - GetPredictiveScalingForecast honours StartTime/EndTime (hourly points, up to 30 days) but the series is a flat projection of the current DesiredCapacity -- no ML forecasting model exists in an emulator.
   - PutScheduledUpdateGroupAction.Time is documented by the SDK as no longer used; nothing to model.

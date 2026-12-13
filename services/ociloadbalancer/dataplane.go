@@ -497,7 +497,7 @@ func backendTLSFor(base *tls.Config, s *SSLConfig, host string) *tls.Config {
 	cfg.ServerName = host
 
 	if !boolOr(s.VerifyPeerCertificate) && httpclient.IsLoopbackHost(host) {
-		cfg.InsecureSkipVerify = true
+		cfg.InsecureSkipVerify = true //nolint:gosec // G402: loopback-only backend probe into an emulator-run target
 
 		return cfg
 	}
@@ -638,7 +638,7 @@ func (d *dataPlane) frontTLS(lbID string, port int) func(*tls.ClientHelloInfo) (
 		}
 
 		if len(l.SSL.Protocols) == 0 {
-			cfg.MaxVersion = tls.VersionTLS12
+			cfg.MaxVersion = tls.VersionTLS12 //nolint:gosec // G402: mirrors the real service default of TLS 1.2
 		}
 
 		applyProtocols(cfg, l.SSL.Protocols)

@@ -79,10 +79,12 @@ func (r *runner) imageDigest(ctx context.Context, image string) string {
 func (r *runner) outputDir(i int) (string, error) {
 	dir := filepath.Join(r.auxDir(), "outputs", "step-"+strconv.Itoa(i))
 
+	//nolint:gosec // G301: bind-mounted into build step containers (another uid)
 	if err := os.MkdirAll(dir, workDirPerm); err != nil {
 		return "", err //nolint:wrapcheck // reported as the step failure
 	}
 
+	//nolint:gosec // G302: bind-mounted into build step containers (another uid)
 	if err := os.Chmod(dir, workDirPerm); err != nil {
 		return "", err //nolint:wrapcheck // reported as the step failure
 	}

@@ -111,6 +111,7 @@ type DBInstance struct {
 	EngineType      string            `json:"engineType"`
 	EngineHost      string            `json:"engineHost,omitempty"`
 	Mode            string            `json:"mode,omitempty"`
+	InstanceModes   []string          `json:"instanceModes,omitempty"`
 	Username        string            `json:"username"`
 	Pending         Pending           `json:"pending"`
 	Placement       Placement         `json:"placement"`
@@ -123,6 +124,7 @@ type DBCluster struct {
 	LastMaintenance time.Time         `json:"lastMaintenance,omitzero"`
 	Tags            map[string]string `json:"tags,omitempty"`
 	Config          *ClusterConfig    `json:"config,omitempty"`
+	Deployment      *DeploymentConfig `json:"deployment,omitempty"`
 	Name            string            `json:"name"`
 	Region          string            `json:"region"`
 	Password        string            `json:"-"`
@@ -157,6 +159,7 @@ type DBBackup struct {
 	CreatedAt     time.Time         `json:"createdAt"`
 	Tags          map[string]string `json:"tags,omitempty"`
 	ClusterConfig *ClusterConfig    `json:"clusterConfig,omitempty"`
+	Deployment    *DeploymentConfig `json:"deployment,omitempty"`
 	ResourceType  string            `json:"resourceType"`
 	FailoverMode  string            `json:"failoverMode,omitempty"`
 	Name          string            `json:"name"`

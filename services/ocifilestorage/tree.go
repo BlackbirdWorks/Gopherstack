@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 )
 
-const dirPerm = 0o755
+const dirPerm = 0o750
 
 // copyTree copies the regular files, directories and symlinks of src into dst, preserving modes and times. Both
 // sides are opened as roots so that a symlink inside the tree can never lead the copy outside it.

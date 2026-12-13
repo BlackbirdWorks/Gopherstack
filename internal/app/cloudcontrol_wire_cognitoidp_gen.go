@@ -16,6 +16,7 @@ type wireCognitoCreateUserPoolInput struct {
 	AdminCreateUserConfig       *cognitotypes.AdminCreateUserConfigType
 	AliasAttributes             []cognitotypes.AliasAttributeType
 	AutoVerifiedAttributes      []cognitotypes.VerifiedAttributeType
+	DcrConfiguration            *cognitotypes.DcrConfigurationType
 	DeletionProtection          cognitotypes.DeletionProtectionType `json:",omitempty"`
 	DeviceConfiguration         *cognitotypes.DeviceConfigurationType
 	EmailConfiguration          *cognitotypes.EmailConfigurationType
@@ -127,6 +128,7 @@ type wireCognitoUpdateUserPoolInput struct {
 	AcrConfiguration            map[string]cognitotypes.AcrLevelConfigType
 	AdminCreateUserConfig       *cognitotypes.AdminCreateUserConfigType
 	AutoVerifiedAttributes      []cognitotypes.VerifiedAttributeType
+	DcrConfiguration            *cognitotypes.DcrConfigurationType
 	DeletionProtection          cognitotypes.DeletionProtectionType `json:",omitempty"`
 	DeviceConfiguration         *cognitotypes.DeviceConfigurationType
 	EmailConfiguration          *cognitotypes.EmailConfigurationType

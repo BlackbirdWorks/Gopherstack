@@ -18,5 +18,13 @@ func TestSDKCompleteness(t *testing.T) {
 
 	// NewHandler accepts nil because GetSupportedOperations does not use the backend.
 	h := lambda.NewHandler(nil)
-	sdkcheck.CheckCompleteness(t, &lambdasdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &lambdasdk.Client{}, h.GetSupportedOperations(), []string{
+		"CreateLayer",
+		"DeleteDurableExecution",
+		"DeleteLayer",
+		"GetLayer",
+		"PauseDurableExecution",
+		"ResumeDurableExecution",
+		"UpdateLayer",
+	})
 }

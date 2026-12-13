@@ -40,6 +40,7 @@ func mkACIScratch() (string, error) {
 		return "", fmt.Errorf("create scratch dir: %w", err)
 	}
 
+	//nolint:gosec // G302: bind-mounted into the ACI container (another uid)
 	if err = os.Chmod(dir, aciScratchPerm); err != nil {
 		_ = os.RemoveAll(dir)
 
@@ -96,6 +97,7 @@ func (e *ACIEngine) prepareDNS(run *aciRun, cfg aciConfig) string {
 	run.resolv = path
 	e.mu.Unlock()
 
+	//nolint:gosec // G306: bind-mounted into the ACI container (another uid)
 	if err = os.WriteFile(path, []byte(resolvConf(d)), aciFilePerm); err != nil {
 		return fmt.Sprintf("write resolv.conf: %v", err)
 	}
@@ -249,6 +251,7 @@ func (e *ACIEngine) fillVolume(run *aciRun, v aciVolumeWire, dir string, shares 
 	case v.Secret != nil:
 		for name, val := range v.Secret {
 			data, _ := base64.StdEncoding.DecodeString(val)
+			//nolint:gosec // G306: bind-mounted into the ACI container (another uid)
 			if err := os.WriteFile(filepath.Join(dir, name), data, aciFilePerm); err != nil {
 				return fmt.Sprintf("write secret volume %q: %v", v.Name, err)
 			}

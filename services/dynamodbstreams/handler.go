@@ -14,6 +14,7 @@ import (
 	streamstypes "github.com/aws/aws-sdk-go-v2/service/dynamodbstreams/types"
 	"github.com/labstack/echo/v5"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/awstime"
 	"github.com/blackbirdworks/gopherstack/pkgs/httputils"
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
@@ -197,16 +198,35 @@ type wireGetShardIteratorOutput struct {
 	ShardIterator *string `json:"ShardIterator,omitempty"`
 }
 
+// wireGetShardIteratorInput decodes Timestamp as epoch seconds, as the SDK serializer sends it.
+type wireGetShardIteratorInput struct {
+	Timestamp         *awstime.EpochTime             `json:"Timestamp"`
+	StreamArn         *string                        `json:"StreamArn"`
+	ShardID           *string                        `json:"ShardId"`
+	SequenceNumber    *string                        `json:"SequenceNumber"`
+	ShardIteratorType streamstypes.ShardIteratorType `json:"ShardIteratorType"`
+}
+
 func dispatchGetShardIterator(
 	ctx context.Context,
 	body []byte,
 	op func(context.Context, *dynamodbstreams.GetShardIteratorInput) (*dynamodbstreams.GetShardIteratorOutput, error),
 ) (any, error) {
-	var input dynamodbstreams.GetShardIteratorInput
+	var wire wireGetShardIteratorInput
 	if len(body) > 0 {
-		if err := json.Unmarshal(body, &input, jsonx.V1()); err != nil {
+		if err := json.Unmarshal(body, &wire, jsonx.V1()); err != nil {
 			return nil, fmt.Errorf("%w: %w", errSerialization, err)
 		}
+	}
+
+	input := dynamodbstreams.GetShardIteratorInput{
+		StreamArn:         wire.StreamArn,
+		ShardId:           wire.ShardID,
+		ShardIteratorType: wire.ShardIteratorType,
+		SequenceNumber:    wire.SequenceNumber,
+	}
+	if wire.Timestamp != nil {
+		input.Timestamp = &wire.Timestamp.Time
 	}
 
 	out, err := op(ctx, &input)

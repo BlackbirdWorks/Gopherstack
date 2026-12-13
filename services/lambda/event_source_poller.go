@@ -15,6 +15,7 @@ import (
 
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
+	"github.com/blackbirdworks/gopherstack/pkgs/shardlineage"
 )
 
 const (
@@ -50,6 +51,20 @@ type DynamoDBStreamsReader interface {
 	GetStreamShardIterator(streamARN, shardID, iteratorType string) (string, error)
 	// GetStreamRecords reads up to limit records from the given iterator.
 	GetStreamRecords(iteratorToken string, limit int) ([]DynamoDBStreamRecord, string, error)
+}
+
+// DynamoDBShardLineageReader is an optional DynamoDBStreamsReader extension: parent shards are fully
+// processed before their children, as a real event source mapping does.
+type DynamoDBShardLineageReader interface {
+	// StreamShardParents maps each shard ID of the stream to its parent shard ID (absent for roots).
+	StreamShardParents(streamARN string) (map[string]string, error)
+}
+
+// KinesisShardLineageReader is an optional KinesisReader extension: parent shards are fully processed
+// before their children. A merged child lists both parents.
+type KinesisShardLineageReader interface {
+	// KinesisShardParents maps each shard ID of the stream to its parent shard IDs (absent for roots).
+	KinesisShardParents(streamARN string) (map[string][]string, error)
 }
 
 // KinesisReader is the interface for reading Kinesis records.
@@ -115,9 +130,11 @@ type EventSourcePoller struct {
 	mqSecrets        MQSecretResolver
 	lambdaBackend    *InMemoryBackend
 	shardIterators   map[string]string
-	streamPending    map[string][]*streamBatch
-	streamBuffers    map[string]*streamBuffer
-	streamWindows    map[string]*tumblingWindow
+	// finishedShards holds ESM:shard keys whose GetRecords returned no next iterator (closed and drained).
+	finishedShards map[string]struct{}
+	streamPending  map[string][]*streamBatch
+	streamBuffers  map[string]*streamBuffer
+	streamWindows  map[string]*tumblingWindow
 	// clock overrides time.Now for stream batching windows and tumbling windows in tests.
 	clock func() time.Time
 	// sqsBatchBuffers holds partial SQS batches per mapping UUID while the
@@ -164,6 +181,7 @@ func NewEventSourcePoller(
 		lambdaBackend:    lambdaBackend,
 		kinesisReader:    kinesisReader,
 		shardIterators:   make(map[string]string),
+		finishedShards:   make(map[string]struct{}),
 		streamPending:    make(map[string][]*streamBatch),
 		streamBuffers:    make(map[string]*streamBuffer),
 		streamWindows:    make(map[string]*tumblingWindow),
@@ -435,6 +453,8 @@ func (p *EventSourcePoller) sweepStaleIterators(activeUUIDs map[string]struct{})
 		}
 	}
 
+	p.sweepFinishedShards(activeUUIDs)
+
 	for key := range p.streamPending {
 		if _, active := activeUUIDs[p.shardKeyMapping(key)]; !active {
 			delete(p.streamPending, key)
@@ -466,6 +486,17 @@ func (p *EventSourcePoller) sweepStaleIterators(activeUUIDs map[string]struct{})
 	}
 }
 
+// sweepFinishedShards drops finished-shard keys of inactive ESMs. Caller holds p.mu.
+func (p *EventSourcePoller) sweepFinishedShards(activeUUIDs map[string]struct{}) {
+	for key := range p.finishedShards {
+		if uuid, _, ok := strings.Cut(key, ":"); ok {
+			if _, active := activeUUIDs[uuid]; !active {
+				delete(p.finishedShards, key)
+			}
+		}
+	}
+}
+
 // RemoveMapping removes any per-mapping poller state for the given ESM UUID.
 func (p *EventSourcePoller) RemoveMapping(uuid string) {
 	p.mu.Lock("RemoveMapping")
@@ -478,6 +509,12 @@ func (p *EventSourcePoller) RemoveMapping(uuid string) {
 		}
 
 		delete(p.shardIterators, key)
+	}
+
+	for key := range p.finishedShards {
+		if mappingUUID, _, ok := strings.Cut(key, ":"); ok && mappingUUID == uuid {
+			delete(p.finishedShards, key)
+		}
 	}
 
 	for key := range p.streamPending {
@@ -530,8 +567,31 @@ func (p *EventSourcePoller) processMapping(ctx context.Context, m *EventSourceMa
 		return
 	}
 
+	var parents map[string][]string
+
+	if lr, ok := p.kinesisReader.(KinesisShardLineageReader); ok {
+		if parents, err = lr.KinesisShardParents(streamARN); err != nil {
+			logger.Load(ctx).WarnContext(ctx, "event source poller: failed to read Kinesis shard lineage",
+				"stream", streamARN, "error", err)
+
+			return
+		}
+	}
+
+	listed := shardlineage.Listed(shardIDs)
+
 	for _, shardID := range shardIDs {
 		iterKey := m.UUID + ":" + shardID
+
+		if p.shardFinished(iterKey) {
+			p.resumePendingStream(ctx, m, streamShardRef{shardID: shardID, key: iterKey})
+
+			continue
+		}
+
+		if !shardlineage.Ready(parents[shardID], listed, p.parentDone(m.UUID)) {
+			continue
+		}
 
 		var (
 			it     string
@@ -587,7 +647,7 @@ func (p *EventSourcePoller) processMapping(ctx context.Context, m *EventSourceMa
 			p.mu.Lock("processMapping")
 			defer p.mu.Unlock()
 
-			p.shardIterators[iterKey] = nextIt
+			p.storeNextIterator(iterKey, nextIt)
 		}()
 
 		p.esmCount(m, esmMetricPolled, len(records))
@@ -600,6 +660,37 @@ func (p *EventSourcePoller) processMapping(ctx context.Context, m *EventSourceMa
 
 		p.invokeLambda(ctx, m, ref, records)
 	}
+}
+
+// storeNextIterator records the shard's next iterator; an empty one means the shard is closed and
+// drained, so it is finished and never polled again. Caller holds p.mu.
+func (p *EventSourcePoller) storeNextIterator(iterKey, nextIt string) {
+	if nextIt == "" {
+		delete(p.shardIterators, iterKey)
+		p.finishedShards[iterKey] = struct{}{}
+
+		return
+	}
+
+	p.shardIterators[iterKey] = nextIt
+}
+
+func (p *EventSourcePoller) shardFinished(iterKey string) bool {
+	p.mu.RLock("shardFinished")
+	defer p.mu.RUnlock()
+
+	_, ok := p.finishedShards[iterKey]
+
+	return ok
+}
+
+func (p *EventSourcePoller) parentDone(mappingUUID string) func(string) bool {
+	return func(shardID string) bool { return p.shardDone(mappingUUID + ":" + shardID) }
+}
+
+// shardDone reports a finished shard with no undelivered batches.
+func (p *EventSourcePoller) shardDone(iterKey string) bool {
+	return p.shardFinished(iterKey) && !p.shardBlocked(iterKey)
 }
 
 // invokeLambda formats the Kinesis records as a Lambda event and invokes the function.
@@ -739,7 +830,27 @@ func (p *EventSourcePoller) processDynamoDBStreamMapping(
 		return
 	}
 
+	var parents map[string]string
+
+	if lr, ok := reader.(DynamoDBShardLineageReader); ok {
+		var perr error
+
+		if parents, perr = lr.StreamShardParents(m.EventSourceARN); perr != nil {
+			logger.Load(ctx).WarnContext(ctx, "event source poller: failed to read DDB shard lineage",
+				"stream", m.EventSourceARN, "error", perr)
+
+			return
+		}
+	}
+
+	listed := shardlineage.Listed(shardIDs)
+
 	for _, shardID := range shardIDs {
+		if parent, ok := parents[shardID]; ok &&
+			!shardlineage.Ready([]string{parent}, listed, p.parentDone(m.UUID)) {
+			continue
+		}
+
 		p.processDDBShard(ctx, m, reader, shardID)
 	}
 }
@@ -753,7 +864,8 @@ func (p *EventSourcePoller) processDDBShard(
 ) {
 	iterKey := m.UUID + ":" + shardID
 
-	if p.resumePendingStream(ctx, m, streamShardRef{shardID: shardID, key: iterKey, ddb: true}) {
+	if p.resumePendingStream(ctx, m, streamShardRef{shardID: shardID, key: iterKey, ddb: true}) ||
+		p.shardFinished(iterKey) {
 		return
 	}
 
@@ -806,7 +918,7 @@ func (p *EventSourcePoller) processDDBShard(
 		p.mu.Lock("processDDBShard.advanceIter")
 		defer p.mu.Unlock()
 
-		p.shardIterators[iterKey] = nextIt
+		p.storeNextIterator(iterKey, nextIt)
 	}()
 
 	p.esmCount(m, esmMetricPolled, len(records))

@@ -11,14 +11,7 @@ import (
 )
 
 type fakeNet struct {
-	nats  map[string][2]string
 	lists map[string]int
-}
-
-func (f fakeNet) NatGatewayNetwork(id string) (string, string, bool) {
-	n, ok := f.nats[id]
-
-	return n[0], n[1], ok
 }
 
 func (f fakeNet) PrefixListCIDRCount(arn string) (int, bool) {
@@ -29,95 +22,24 @@ func (f fakeNet) PrefixListCIDRCount(arn string) (int, bool) {
 
 const testPrefixList = "arn:aws:ec2:us-east-1:123456789012:prefix-list/pl-0123"
 
-func proxyFirewallInput(policyARN, name string, nats ...string) *sdk.CreateFirewallInput {
-	in := &sdk.CreateFirewallInput{
-		FirewallName: aws.String(name), FirewallPolicyArn: aws.String(policyARN), NoSourcePreservation: true,
-		VpcEndpoint: &types.VpcEndpoint{
-			VpcId: aws.String(testVpc), SubnetMappings: []types.SubnetMapping{{SubnetId: aws.String("subnet-aaaa")}},
-		},
-	}
-	for _, n := range nats {
-		in.NatGatewayMappings = append(in.NatGatewayMappings, types.NatGatewayMapping{NatGatewayId: aws.String(n)})
-	}
-
-	return in
-}
-
-func TestProxyModeFirewall(t *testing.T) {
+func TestProxyModeFirewallRejected(t *testing.T) {
 	t.Parallel()
 
+	endpoint := &types.VpcEndpoint{
+		VpcId: aws.String(testVpc), SubnetMappings: []types.SubnetMapping{{SubnetId: aws.String("subnet-aaaa")}},
+	}
+	nats := []types.NatGatewayCreateMapping{{SubnetId: aws.String("subnet-bbbb"), PrivateIps: []string{"10.0.1.10"}}}
+
 	tests := []struct {
-		run  func(t *testing.T, f *fixture, policyARN string)
+		in   *sdk.CreateFirewallInput
 		name string
 	}{
-		{name: "create and describe", run: func(t *testing.T, f *fixture, policyARN string) {
-			t.Helper()
-
-			out, err := f.client.CreateFirewall(t.Context(), proxyFirewallInput(policyARN, "px", "nat-1"))
-			require.NoError(t, err)
-			assert.True(t, out.Firewall.NoSourcePreservation)
-			assert.Equal(t, "nat-1", aws.ToString(out.Firewall.NatGatewayMappings[0].NatGatewayId))
-			assert.Equal(t, testVpc, aws.ToString(out.Firewall.VpcEndpoint.VpcId))
-			assert.Equal(t, "subnet-aaaa", aws.ToString(out.Firewall.VpcEndpoint.SubnetMappings[0].SubnetId))
-			assert.Empty(t, aws.ToString(out.Firewall.VpcId))
-
-			zone := out.FirewallStatus.SyncStates["us-east-1a"]
-			require.Len(t, zone.NatGatewayAttachments, 1)
-			assert.Equal(t, "nat-1", aws.ToString(zone.NatGatewayAttachments[0].NatGatewayId))
-			assert.Equal(t, types.NatGatewayAttachmentStatusCreating, zone.NatGatewayAttachments[0].Status)
-
-			require.Eventually(t, func() bool {
-				d, derr := f.client.DescribeFirewall(
-					t.Context(),
-					&sdk.DescribeFirewallInput{FirewallName: aws.String("px")},
-				)
-
-				return derr == nil &&
-					d.FirewallStatus.SyncStates["us-east-1a"].NatGatewayAttachments[0].Status ==
-						types.NatGatewayAttachmentStatusReady
-			}, 5e9, 10e6)
-		}},
-		{name: "validation", run: func(t *testing.T, f *fixture, policyARN string) {
-			t.Helper()
-
-			for name, in := range map[string]*sdk.CreateFirewallInput{
-				"unknown nat": proxyFirewallInput(policyARN, "a", "nat-missing"),
-				"other vpc":   proxyFirewallInput(policyARN, "b", "nat-2"),
-				"no nat":      proxyFirewallInput(policyARN, "c"),
-				"duplicate":   proxyFirewallInput(policyARN, "d", "nat-1", "nat-1"),
-				"no endpoint": {
-					FirewallName: aws.String("e"), FirewallPolicyArn: aws.String(policyARN), NoSourcePreservation: true,
-				},
-				"without flag": {
-					FirewallName: aws.String("f"), FirewallPolicyArn: aws.String(policyARN),
-					VpcEndpoint: proxyFirewallInput(policyARN, "f").VpcEndpoint,
-				},
-			} {
-				_, err := f.client.CreateFirewall(t.Context(), in)
-				assert.Equal(t, "InvalidRequestException", errCode(t, err), name)
-			}
-		}},
-		{name: "proxy nat gateway", run: func(t *testing.T, f *fixture, _ string) {
-			t.Helper()
-
-			cfg, err := f.client.CreateProxyConfiguration(t.Context(), &sdk.CreateProxyConfigurationInput{
-				ProxyConfigurationName: aws.String("pc"),
-				DefaultRulePhaseActions: &types.ProxyConfigDefaultRulePhaseActionsRequest{
-					PreDNS: types.ProxyRulePhaseActionAllow, PreREQUEST: types.ProxyRulePhaseActionAllow,
-					PostRESPONSE: types.ProxyRulePhaseActionAllow,
-				},
-			})
-			require.NoError(t, err)
-
-			_, err = f.client.CreateProxy(t.Context(), &sdk.CreateProxyInput{
-				ProxyName: aws.String("px"), NatGatewayId: aws.String("nat-missing"),
-				ProxyConfigurationArn: cfg.ProxyConfiguration.ProxyConfigurationArn,
-				TlsInterceptProperties: &types.TlsInterceptPropertiesRequest{
-					TlsInterceptMode: types.TlsInterceptModeDisabled,
-				},
-			})
-			assert.Equal(t, "InvalidRequestException", errCode(t, err))
-		}},
+		{
+			name: "endpoint and nat mappings",
+			in:   &sdk.CreateFirewallInput{VpcEndpoint: endpoint, NatGatewayCreateMappings: nats},
+		},
+		{name: "endpoint only", in: &sdk.CreateFirewallInput{VpcEndpoint: endpoint}},
+		{name: "nat mappings only", in: &sdk.CreateFirewallInput{NatGatewayCreateMappings: nats}},
 	}
 
 	for _, tc := range tests {
@@ -125,10 +47,11 @@ func TestProxyModeFirewall(t *testing.T) {
 			t.Parallel()
 
 			f := newFixture(t)
-			f.handler.SetNetworkResolver(fakeNet{nats: map[string][2]string{
-				"nat-1": {testVpc, "us-east-1a"}, "nat-2": {"vpc-other", "us-east-1a"},
-			}})
-			tc.run(t, f, aws.ToString(f.policy(t, "pol").FirewallPolicyResponse.FirewallPolicyArn))
+			tc.in.FirewallName = aws.String("px")
+			tc.in.FirewallPolicyArn = f.policy(t, "pol").FirewallPolicyResponse.FirewallPolicyArn
+
+			_, err := f.client.CreateFirewall(t.Context(), tc.in)
+			assert.Equal(t, "InvalidRequestException", errCode(t, err))
 		})
 	}
 }

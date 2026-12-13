@@ -40,6 +40,7 @@ func WriteSecretFile(dir, rel string, data []byte, mode os.FileMode) error {
 	}
 
 	full := filepath.Join(dir, clean)
+	//nolint:gosec // G301: the secret volume is mounted into a container running as another uid
 	if err := os.MkdirAll(filepath.Dir(full), secretDirMode); err != nil {
 		return fmt.Errorf("create secret volume path: %w", err)
 	}

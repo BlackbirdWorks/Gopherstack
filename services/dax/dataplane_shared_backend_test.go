@@ -7,7 +7,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	v2dynamodb "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	v2types "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
-	v1dynamodb "github.com/aws/aws-sdk-go/service/dynamodb" //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -63,7 +62,7 @@ func TestDataPlaneSharedBackend(t *testing.T) {
 
 			endpoint, db := newSharedFixture(t, tt.region)
 			createSharedTable(t, db, tt.region)
-			client := newDaxClient(t, endpoint)
+			client := newDaxV2Client(t, endpoint)
 
 			_, err := db.PutItem(ddb.WithRegion(context.Background(), tt.region), &v2dynamodb.PutItemInput{
 				TableName: aws.String(sharedTable),
@@ -74,20 +73,17 @@ func TestDataPlaneSharedBackend(t *testing.T) {
 			})
 			require.NoError(t, err)
 
-			got, err := client.GetItem(&v1dynamodb.GetItemInput{
-				TableName: new(sharedTable),
-				Key:       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("ddb")}},
+			got, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+				TableName: aws.String(sharedTable),
+				Key:       map[string]v2types.AttributeValue{"pk": v2Str("ddb")},
 			})
 			require.NoError(t, err)
-			require.NotNil(t, got.Item["from"])
-			assert.Equal(t, "dynamodb", *got.Item["from"].S)
+			require.Contains(t, got.Item, "from")
+			assert.Equal(t, "dynamodb", got.Item["from"].(*v2types.AttributeValueMemberS).Value)
 
-			_, err = client.PutItem(&v1dynamodb.PutItemInput{
-				TableName: new(sharedTable),
-				Item: map[string]*v1dynamodb.AttributeValue{
-					"pk":   {S: new("dax")},
-					"from": {S: new("dax")},
-				},
+			_, err = client.PutItem(t.Context(), &v2dynamodb.PutItemInput{
+				TableName: aws.String(sharedTable),
+				Item:      map[string]v2types.AttributeValue{"pk": v2Str("dax"), "from": v2Str("dax")},
 			})
 			require.NoError(t, err)
 
@@ -103,12 +99,12 @@ func TestDataPlaneSharedBackendRegionScope(t *testing.T) {
 
 	endpoint, db := newSharedFixture(t, "eu-west-1")
 	createSharedTable(t, db, "us-east-1")
-	client := newDaxClient(t, endpoint)
+	client := newDaxV2Client(t, endpoint)
 
-	_, err := client.GetItem(&v1dynamodb.GetItemInput{
-		TableName: new(sharedTable),
-		Key:       map[string]*v1dynamodb.AttributeValue{"pk": {S: new("x")}},
+	_, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+		TableName: aws.String(sharedTable),
+		Key:       map[string]v2types.AttributeValue{"pk": v2Str("x")},
 	})
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "ResourceNotFound")
+	var nf *v2types.ResourceNotFoundException
+	require.ErrorAs(t, err, &nf)
 }

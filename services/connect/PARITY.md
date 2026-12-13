@@ -1,6 +1,6 @@
 ---
 service: connect
-sdk_module: aws-sdk-go-v2/service/connect@v1.205.0
+sdk_module: aws-sdk-go-v2/service/connect@v1.222.0
 last_audit_commit: 88c2622c4
 last_audit_date: 2026-10-18
 overall: B            # 394 of 402 SDK operations are routed and backed by real state, verified through the SDK client in-package; the remaining 8 are unrouted and listed in items_still_open.
@@ -405,6 +405,7 @@ ops:
 families:
 gaps: []
 items_still_open:
+  - "service/connect@v1.222.0 added 3 operations that are not implemented: DeleteAllEntitySessions, ListReplicationFindings, UpdateOutboundEmailContactMessage. New SDK surface, not yet modelled."
   - "EvaluationForms: contact evaluations are never auto-evaluated (no AI or Contact Lens answers) and the Acknowledgement, Review and CalibrationSessionId metadata members are never set because the pinned SDK has no operation that changes them; POINTS_BASED scoring ignores per-question PointsConfiguration (bonus, min/max points) and the weighted-score formulas are unverified against the real service"
   - "TestCases: executions are recorded (Start/Stop/List/ListRecords/GetSummary) but never leave INITIATED on their own, because the emulator has no flow test runner: no PASSED/FAILED outcome, observations or ObservationSummary are ever produced (the test case Content grammar is not published, API_CreateTestCase only calls it a JSON string, and the VOICE_CALL and CHAT entry points need a media plane to drive a flow)"
   - "Notifications: push registrations are stored but no push is ever sent (nothing triggers one: there is no chat message plane); notifications from rules or the system are not generated"

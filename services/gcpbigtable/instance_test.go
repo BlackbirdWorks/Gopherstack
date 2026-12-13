@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"cloud.google.com/go/bigtable"
+	"cloud.google.com/go/bigtable/admin/apiv2/adminpb"
 	"cloud.google.com/go/iam"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -200,10 +201,10 @@ func TestAppProfiles(t *testing.T) {
 	e.createInstance(t, instance)
 	ctx := t.Context()
 
-	created, err := e.iac.CreateAppProfile(ctx, bigtable.ProfileConf{
-		ProfileID: "p1", InstanceID: instance, Description: "first",
-		RoutingConfig: &bigtable.SingleClusterRoutingConfig{ClusterID: cluster, AllowTransactionalWrites: true},
-	})
+	first := singleClusterRouting(cluster, true)
+	first.Description = "first"
+
+	created, err := e.iac.CreateAppProfile(ctx, instance, "p1", first)
 	require.NoError(t, err)
 	assert.Contains(t, created.GetName(), "/appProfiles/p1")
 	assert.NotEmpty(t, created.GetEtag())
@@ -213,27 +214,17 @@ func TestAppProfiles(t *testing.T) {
 	assert.Equal(t, "first", got.GetDescription())
 	assert.True(t, got.GetSingleClusterRouting().GetAllowTransactionalWrites())
 
-	_, err = e.iac.CreateAppProfile(ctx, bigtable.ProfileConf{
-		ProfileID: "p2", InstanceID: instance, RoutingConfig: &bigtable.MultiClusterRoutingUseAnyConfig{},
-	})
+	_, err = e.iac.CreateAppProfile(ctx, instance, "p2", multiClusterRouting())
 	require.NoError(t, err)
 
-	var names []string
+	profiles, err := e.iac.ListAppProfiles(ctx, instance)
+	require.NoError(t, err)
+	assert.Len(t, profiles, 2)
 
-	it := e.iac.ListAppProfiles(ctx, instance)
-	for {
-		p, nerr := it.Next()
-		if nerr != nil {
-			break
-		}
-
-		names = append(names, p.GetName())
-	}
-
-	assert.Len(t, names, 2)
-
-	desc := "updated"
-	require.NoError(t, e.iac.UpdateAppProfile(ctx, instance, "p1", bigtable.ProfileAttrsToUpdate{Description: desc}))
+	require.NoError(
+		t,
+		e.iac.UpdateAppProfile(ctx, instance, "p1", &adminpb.AppProfile{Description: "updated"}, "description"),
+	)
 
 	got, err = e.iac.GetAppProfile(ctx, instance, "p1")
 	require.NoError(t, err)
@@ -241,22 +232,17 @@ func TestAppProfiles(t *testing.T) {
 	assert.NotEqual(t, created.GetEtag(), got.GetEtag(), "an update changes the etag")
 	assert.NotNil(t, got.GetSingleClusterRouting(), "unmasked routing is untouched")
 
-	require.NoError(t, e.iac.UpdateAppProfile(ctx, instance, "p1", bigtable.ProfileAttrsToUpdate{
-		RoutingConfig: &bigtable.MultiClusterRoutingUseAnyConfig{ClusterIDs: []string{cluster}},
-	}))
+	require.NoError(t, e.iac.UpdateAppProfile(ctx, instance, "p1", multiClusterRouting(cluster),
+		"multi_cluster_routing_use_any"))
 
 	got, err = e.iac.GetAppProfile(ctx, instance, "p1")
 	require.NoError(t, err)
 	assert.NotNil(t, got.GetMultiClusterRoutingUseAny())
 
-	_, cerr := e.iac.CreateAppProfile(ctx, bigtable.ProfileConf{
-		ProfileID: "p1", InstanceID: instance, RoutingConfig: &bigtable.MultiClusterRoutingUseAnyConfig{},
-	})
+	_, cerr := e.iac.CreateAppProfile(ctx, instance, "p1", multiClusterRouting())
 	assert.Equal(t, codes.AlreadyExists, code(cerr))
 
-	_, cerr = e.iac.CreateAppProfile(ctx, bigtable.ProfileConf{
-		ProfileID: "p3", InstanceID: instance, RoutingConfig: &bigtable.SingleClusterRoutingConfig{ClusterID: "ghost"},
-	})
+	_, cerr = e.iac.CreateAppProfile(ctx, instance, "p3", singleClusterRouting("ghost", false))
 	assert.Equal(t, codes.InvalidArgument, code(cerr))
 
 	_, cerr = e.iac.GetAppProfile(ctx, instance, "ghost")
@@ -273,15 +259,12 @@ func TestAppProfileRouting(t *testing.T) {
 	e.createInstance(t, instance)
 	ctx := t.Context()
 
-	for id, rc := range map[string]bigtable.RoutingPolicyConfig{
-		"single-tx":     &bigtable.SingleClusterRoutingConfig{ClusterID: cluster, AllowTransactionalWrites: true},
-		"single-notx":   &bigtable.SingleClusterRoutingConfig{ClusterID: cluster},
-		"multi-cluster": &bigtable.MultiClusterRoutingUseAnyConfig{},
+	for id, p := range map[string]*adminpb.AppProfile{
+		"single-tx":     singleClusterRouting(cluster, true),
+		"single-notx":   singleClusterRouting(cluster, false),
+		"multi-cluster": multiClusterRouting(),
 	} {
-		_, err := e.iac.CreateAppProfile(
-			ctx,
-			bigtable.ProfileConf{ProfileID: id, InstanceID: instance, RoutingConfig: rc},
-		)
+		_, err := e.iac.CreateAppProfile(ctx, instance, id, p)
 		require.NoError(t, err)
 	}
 

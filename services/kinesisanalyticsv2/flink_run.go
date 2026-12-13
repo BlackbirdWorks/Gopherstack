@@ -80,6 +80,7 @@ func (e *flinkEngine) stage(in flinkLaunch) (string, error) {
 
 	raw, err := json.Marshal(props, jsonx.V1())
 	if err == nil {
+		//nolint:gosec // G306: read by the Flink container (another uid)
 		err = os.WriteFile(filepath.Join(dir, "application_properties.json"), raw, flinkFileMode)
 	}
 

@@ -5,13 +5,12 @@ import (
 	"testing"
 	"time"
 
-	daxgo "github.com/aws/aws-dax-go/dax"
+	daxv2 "github.com/aws/aws-dax-go-v2/dax"
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/credentials"
 	v2dynamodb "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	v2types "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
-	"github.com/aws/aws-sdk-go/aws/awserr"                  //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
-	v1creds "github.com/aws/aws-sdk-go/aws/credentials"     //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
-	v1dynamodb "github.com/aws/aws-sdk-go/service/dynamodb" //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
+	"github.com/aws/smithy-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -130,22 +129,28 @@ func TestDAXDataPlaneEnforcesIAM(t *testing.T) {
 				key = daxUserKey(t, iamBk, "caller", tt.policy)
 			}
 
-			cfg := daxgo.DefaultConfig()
-			cfg.HostPorts = []string{endpoint}
-			cfg.Region = "us-east-1"
-			cfg.Credentials = v1creds.NewStaticCredentials(key, "secret", "")
+			cfg := daxv2.NewConfig(aws.Config{
+				Region:      "us-east-1",
+				Credentials: credentials.NewStaticCredentialsProvider(key, "secret", ""),
+			}, endpoint)
 			cfg.RequestTimeout = 5 * time.Second
 			cfg.WriteRetries = 0
 			cfg.ReadRetries = 0
 
-			client, err := daxgo.New(cfg)
+			client, err := daxv2.New(cfg)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = client.Close() })
 
-			item := map[string]*v1dynamodb.AttributeValue{"pk": {S: aws.String("k")}}
+			item := map[string]v2types.AttributeValue{"pk": &v2types.AttributeValueMemberS{Value: "k"}}
 
-			_, getErr := client.GetItem(&v1dynamodb.GetItemInput{TableName: aws.String(daxAuthzTable), Key: item})
-			_, putErr := client.PutItem(&v1dynamodb.PutItemInput{TableName: aws.String(daxAuthzTable), Item: item})
+			_, getErr := client.GetItem(
+				t.Context(),
+				&v2dynamodb.GetItemInput{TableName: aws.String(daxAuthzTable), Key: item},
+			)
+			_, putErr := client.PutItem(
+				t.Context(),
+				&v2dynamodb.PutItemInput{TableName: aws.String(daxAuthzTable), Item: item},
+			)
 
 			assertDAXAccess(t, getErr, tt.wantGet, "get")
 			assertDAXAccess(t, putErr, tt.wantPut, "put")
@@ -162,8 +167,8 @@ func assertDAXAccess(t *testing.T, err error, want bool, op string) {
 		return
 	}
 
-	var ae awserr.Error
+	var ae smithy.APIError
 
 	require.ErrorAs(t, err, &ae, op)
-	assert.Contains(t, ae.Message(), "AccessDeniedException", op)
+	assert.Contains(t, ae.ErrorMessage()+ae.ErrorCode(), "AccessDeniedException", op)
 }

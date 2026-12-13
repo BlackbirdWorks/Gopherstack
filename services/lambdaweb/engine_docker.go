@@ -195,6 +195,7 @@ func (l *dockerLauncher) Launch(ctx context.Context, spec LaunchSpec) (Environme
 		return nil, fmt.Errorf("%w: %w", ErrCodeUnavailable, err)
 	}
 
+	//nolint:gosec // G306: the function code is mounted into the Lambda container (another uid)
 	if err = os.WriteFile(filepath.Join(dir, preloadName), preloadScript, filePerm); err != nil {
 		_ = os.RemoveAll(dir)
 
@@ -383,9 +384,11 @@ func extractEntry(dir string, f *zip.File, budget int64) (int64, error) {
 	}
 
 	if f.FileInfo().IsDir() {
+		//nolint:gosec // G301: the function code is mounted into the Lambda container (another uid)
 		return 0, os.MkdirAll(dest, dirPerm)
 	}
 
+	//nolint:gosec // G301: the function code is mounted into the Lambda container (another uid)
 	if err := os.MkdirAll(filepath.Dir(dest), dirPerm); err != nil {
 		return 0, fmt.Errorf("mkdir: %w", err)
 	}

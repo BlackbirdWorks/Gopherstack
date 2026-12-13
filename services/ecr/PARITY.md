@@ -1,6 +1,6 @@
 ---
 service: ecr
-sdk_module: aws-sdk-go-v2/service/ecr@v1.66.4
+sdk_module: aws-sdk-go-v2/service/ecr@v1.71.1
 last_audit_commit: f78c3b7c7  # 2026-09-24 goroutine-leak audit (gopherstack-1x2u0)
 last_audit_date: 2026-10-07
 overall: A  # round 4 (gopherstack-6flj wrapper-key sweep) found and fixed 6 more real wire-shape bugs the round-3 "wire: ok" claims had missed -- see "Genuine fixes made this pass, round 4" below. Round 3 closed every remaining gap it found: item for real (not by weakening tests) -- see "Genuine fixes made this pass, round 3" below. All 6 previously-deferred error/behavior gaps now enforced with passing tests, plus the previously out-of-scope ListPullTimeUpdateExclusions pagination gap.
@@ -77,7 +77,8 @@ gaps: []
   # item was closed by weakening or deleting its blocking test; every
   # previously-"intentional shortcut" test was rewritten to exercise the real
   # AWS behavior instead. (bd: gopherstack-x6i closed)
-items_still_open: []
+items_still_open:
+  - "service/ecr@v1.71.1 added 4 operations that are not implemented: DescribeReplicationBackfillResults, ListReplicationBackfills, StartReplicationBackfill, StopReplicationBackfill. New SDK surface, not yet modelled."
 structural_gaps:
   - "SetRepositoryPolicy Force: real ECR rejects a policy that would lock the caller out unless Force is set; that needs IAM policy simulation."
   - "terraform-provider-aws v5.100.0 fails apply of aws_ecr_registry_scanning_configuration / aws_ecr_replication_configuration with 'root object was present, but now absent' although the emulator responses are byte-correct against the SDK and round-trip through the real client; the fault is in provider/Terraform Core state handling (gopherstack-101r)."

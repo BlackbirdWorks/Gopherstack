@@ -19,6 +19,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/smithy-go"
+	"github.com/aws/smithy-go/encoding/cbor"
 	"github.com/aws/smithy-go/middleware"
 	"github.com/aws/smithy-go/traits"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
@@ -56,7 +57,7 @@ func (c *capturingClient) Do(r *http.Request) (*http.Response, error) {
 	}
 
 	body := c.respBody
-	if body == nil {
+	if body == nil && c.respStatus == 0 {
 		body = []byte("{}")
 	}
 
@@ -171,9 +172,30 @@ func decodeJSONBody(raw []byte) (any, bool) {
 	return v, json.Unmarshal(raw, &v, jsonx.V1()) == nil
 }
 
+// cborBodyDiff compares decoded values: the SDK writes members in its own
+// order, which a CBOR map does not make significant.
+func cborBodyDiff(want, got []byte) string {
+	w, werr := cbor.Decode(want)
+	g, gerr := cbor.Decode(got)
+
+	if werr != nil || gerr != nil {
+		return fmt.Sprintf("body: undecodable cbor sdk=%.300q ours=%.300q", want, got)
+	}
+
+	if reflect.DeepEqual(w, g) {
+		return ""
+	}
+
+	return fmt.Sprintf("body: sdk=%.300v ours=%.300v", w, g)
+}
+
 func bodyDiff(contentType string, want, got []byte) string {
 	if bytes.Equal(want, got) {
 		return ""
+	}
+
+	if strings.Contains(contentType, "cbor") {
+		return cborBodyDiff(want, got)
 	}
 
 	if !strings.Contains(contentType, "json") {

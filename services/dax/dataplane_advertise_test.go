@@ -17,10 +17,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	daxgo "github.com/aws/aws-dax-go/dax"
-	v1creds "github.com/aws/aws-sdk-go/aws/credentials"     //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
-	v1dynamodb "github.com/aws/aws-sdk-go/service/dynamodb" //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
-
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/services/dax"
 	ddb "github.com/blackbirdworks/gopherstack/services/dynamodb"
@@ -72,76 +68,13 @@ func TestDataPlaneAdvertisedEndpoint(t *testing.T) {
 		host      string
 		wantError string
 		useFwd    bool
+
+		dialsListener bool
 	}{
-		{name: "default advertises unreachable listener", wantError: "dial blocked"},
+		{name: "default advertises unreachable listener", dialsListener: true},
+		{name: "port only override", useFwd: true},
 		{name: "ip override", host: "127.0.0.1", useFwd: true},
 		{name: "hostname override", host: "localhost", useFwd: true},
-		{name: "port only override", useFwd: true},
-		{name: "unresolvable host", host: "nonexistent.invalid", useFwd: true, wantError: "cannot resolve"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			handler := dax.NewHandler(dax.NewInMemoryBackend("000000000000", "us-east-1"))
-			dp := handler.EnableDataPlane(context.Background(), "127.0.0.1:0")
-			require.NoError(t, handler.StartWorker(context.Background()))
-			t.Cleanup(func() { handler.Shutdown(context.Background()) })
-			createIntegrationTable(t, handler.DataPlaneBackend())
-
-			fwdPort := startForwarder(t, dp.Addr().String()).Port
-			if tt.useFwd {
-				handler.SetAdvertise(tt.host, fwdPort)
-			}
-
-			cfg := daxgo.DefaultConfig()
-			cfg.HostPorts = []string{"dax://127.0.0.1:" + strconv.Itoa(fwdPort)}
-			cfg.Region = "us-east-1"
-			cfg.Credentials = v1creds.NewStaticCredentials("AKID", "SECRET", "")
-			cfg.WriteRetries = 0
-			cfg.ReadRetries = 0
-			cfg.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
-				if address != "127.0.0.1:"+strconv.Itoa(fwdPort) {
-					return nil, errBlockedDial
-				}
-
-				return (&net.Dialer{}).DialContext(ctx, network, address)
-			}
-
-			client, err := daxgo.New(cfg)
-			if err == nil {
-				t.Cleanup(func() { _ = client.Close() })
-
-				_, err = client.PutItem(&v1dynamodb.PutItemInput{
-					TableName: new(integrationTable),
-					Item:      map[string]*v1dynamodb.AttributeValue{"pk": {S: new("adv")}},
-				})
-			}
-
-			if tt.wantError != "" {
-				require.ErrorContains(t, err, tt.wantError)
-
-				return
-			}
-
-			require.NoError(t, err)
-		})
-	}
-}
-
-func TestDataPlaneAdvertisedEndpointV2(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name      string
-		host      string
-		wantError string
-		useFwd    bool
-	}{
-		{name: "default advertises unreachable listener", wantError: "dial blocked"},
-		{name: "port only override", useFwd: true},
-		{name: "ip override", host: "127.0.0.1", useFwd: true},
 		{name: "unresolvable host", host: "nonexistent.invalid", useFwd: true, wantError: "no routes found"},
 	}
 
@@ -157,9 +90,21 @@ func TestDataPlaneAdvertisedEndpointV2(t *testing.T) {
 				db.handler.SetAdvertise(tt.host, fwdPort)
 			}
 
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			blocked := make(chan string, 1)
+
 			client := newDaxV2Client(t, "dax://127.0.0.1:"+strconv.Itoa(fwdPort), func(c *daxv2.Config) {
 				c.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
 					if address != "127.0.0.1:"+strconv.Itoa(fwdPort) {
+						select {
+						case blocked <- address:
+						default:
+						}
+
+						cancel()
+
 						return nil, errBlockedDial
 					}
 
@@ -167,9 +112,22 @@ func TestDataPlaneAdvertisedEndpointV2(t *testing.T) {
 				}
 			})
 
-			_, err := client.GetItem(t.Context(), &v2dynamodb.GetItemInput{
+			_, err := client.GetItem(ctx, &v2dynamodb.GetItemInput{
 				TableName: aws.String(v2Table), Key: v2Key("a", "b"),
 			})
+			if tt.dialsListener {
+				require.Error(t, err)
+
+				select {
+				case got := <-blocked:
+					assert.Equal(t, endpoint, got, "the client must dial the advertised data-plane listener")
+				default:
+					t.Fatal("the client never dialed the advertised data-plane listener")
+				}
+
+				return
+			}
+
 			if tt.wantError != "" {
 				require.ErrorContains(t, err, tt.wantError)
 

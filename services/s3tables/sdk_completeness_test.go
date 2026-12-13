@@ -18,5 +18,21 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := s3tables.NewInMemoryBackend("000000000000", "us-east-1")
 	h := s3tables.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &s3tablessdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &s3tablessdk.Client{}, h.GetSupportedOperations(), []string{
+		"CompleteTableMigration",
+		"DeleteStorageLensConfiguration",
+		"DisassociateTableReplication",
+		"GetChannel",
+		"GetStorageLensConfiguration",
+		"GetTableBucketLogging",
+		"GetTableMigration",
+		"ListStorageLensConfigurations",
+		"ListTableMigrations",
+		"PutRows",
+		"PutStorageLensConfiguration",
+		"PutTableBucketLogging",
+		"StartTableMigration",
+		"SyncTableMigration",
+		"UpdateTableMigration",
+	})
 }

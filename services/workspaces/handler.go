@@ -57,7 +57,8 @@ func (h *Handler) GetSupportedOperations() []string {
 // RouteMatcher returns a matcher that accepts WorkSpaces target header requests.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
-		return strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), targetPrefix)
+		return cborRoute().Matches(c.Request()) ||
+			strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), targetPrefix)
 	}
 }
 
@@ -66,6 +67,10 @@ func (h *Handler) MatchPriority() int { return matchPriority }
 
 // ExtractOperation extracts the operation name from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	return strings.TrimPrefix(c.Request().Header.Get("X-Amz-Target"), targetPrefix)
 }
 
@@ -76,12 +81,12 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 
 // homeHandler serves requests for the home region.
 func (h *Handler) homeHandler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		return service.HandleTarget(
 			c, logger.Load(c.Request().Context()), h.Name(), contentType,
 			h.GetSupportedOperations(), h.dispatch, h.handleError,
 		)
-	}
+	})
 }
 
 func (h *Handler) dispatch(ctx context.Context, action string, body []byte) ([]byte, error) {

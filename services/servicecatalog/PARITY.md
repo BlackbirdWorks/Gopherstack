@@ -1,6 +1,6 @@
 ---
 service: servicecatalog
-sdk_module: aws-sdk-go-v2/service/servicecatalog@v1.47.4
+sdk_module: aws-sdk-go-v2/service/servicecatalog@v1.51.0
 last_audit_commit: e1a1dfbea
 last_audit_date: 2026-10-18
 overall: B            # all 90 SDK operations are backed by real state, provisioning runs through the CloudFormation backend (stacks and StackSets) and everything is verified through the SDK client in-package and against the full composition; B until the open items below close.

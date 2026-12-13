@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: wafv2
-sdk_module: aws-sdk-go-v2/service/wafv2@v1.83.3   # version audited against (bumped from v1.76.0; go.mod pin was stale)
+sdk_module: aws-sdk-go-v2/service/wafv2@v1.90.0   # version audited against (bumped from v1.76.0; go.mod pin was stale)
 last_audit_commit: 1d121bbad                      # over-wide census sweep, ListAPIKeys/GetDecryptedAPIKey Scope leak
 last_audit_date: 2026-10-07
 overall: A            # New this pass: the AI-bot pay-per-crawl monetization-reporting family
@@ -114,7 +114,8 @@ families:
   persistence: {status: ok, note: "Handler.Snapshot/Restore delegate to Backend.Snapshot/Restore (persistence.go); clean tables via store.Registry, dirty tables (managedRuleSets/apiKeys) via DTO registry with Region json:\"-\" round-trip; version-gated (wafv2SnapshotVersion) with clean discard on mismatch"}
   errCodeLookup: {status: ok, note: "fixed: ErrUnavailableEntity/ErrConfigurationWarning sentinels existed but had no switch case in handleError, would have 500'd if ever returned (currently unreachable/dead -- no handler returns them yet, but the lookup gap is now closed for when they are wired up)"}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/wafv2@v1.90.0 added 5 operations that are not implemented: GetEvent, GetEventActor, ListEventActors, ListEvents, ListEventsByWebACL. New SDK surface, not yet modelled."
 structural_gaps:
   - "GetRevenueStatistics/GetRevenueStatisticsSummary/GetRevenueStatisticsTimeSeries/ListSettlementRecords (added in aws-sdk-go-v2/service/wafv2@v1.76.0) always return honestly empty/zero results. This emulator has no real HTTP traffic, no AI-bot detection pipeline, and no billing/blockchain-settlement system, so there is no genuine revenue, bot, path, or settlement data to report -- exactly the same class of gap already documented for GetRateBasedStatementManagedKeys/GetSampledRequests/GetTopPathStatisticsByTraffic above. Deliberately NOT fabricated: no invented dollar amounts, bot names, path statistics, or settlement records. Every field validated (required-ness, enums, CLOUDFRONT-only Scope, Currency=USDC, 90-day TimeWindow cap, Filter enum values, Limit bounds) is checked for real; only the *data*, which cannot exist in this backend (no traffic source, no AI/ML bot-detection engine, no settlement/billing system), is honestly absent -- not a buildable state model."
   - "ManagedRuleSet Description and LabelNamespace: no API input can set them (vendor onboarding is outside the WAFv2 API), so they are correctly always absent."

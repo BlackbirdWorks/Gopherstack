@@ -42,7 +42,7 @@ func (b *InMemoryBackend) engineSpecLocked(inst *DBInstance) EngineSpec {
 // startEngineLocked launches the engine for inst in the background; the instance stays in its
 // transitional status until the server accepts connections.
 func (b *InMemoryBackend) startEngineLocked(inst *DBInstance, kind string) {
-	if b.engine == nil || b.closed {
+	if b.engine == nil || b.closed || inst.EngineType == engineV3Enterprise {
 		return
 	}
 

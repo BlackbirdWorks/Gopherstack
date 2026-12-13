@@ -384,12 +384,14 @@ func (e *brokerEngine) writeKeystore(trust []byte) (string, error) {
 		return "", fmt.Errorf("keystore dir: %w", err)
 	}
 
+	//nolint:gosec // G302: the keystore is read by the broker container (another uid)
 	if err = os.Chmod(dir, keystoreDirMode); err != nil {
 		_ = os.RemoveAll(dir)
 
 		return "", fmt.Errorf("keystore dir mode: %w", err)
 	}
 
+	//nolint:gosec // G306: the keystore is read by the broker container (another uid)
 	if err = os.WriteFile(filepath.Join(dir, keystoreFile), pemBytes, keystoreFileMode); err != nil {
 		_ = os.RemoveAll(dir)
 
@@ -397,6 +399,7 @@ func (e *brokerEngine) writeKeystore(trust []byte) (string, error) {
 	}
 
 	if len(trust) > 0 {
+		//nolint:gosec // G306: the keystore is read by the broker container (another uid)
 		if err = os.WriteFile(filepath.Join(dir, truststoreFile), trust, keystoreFileMode); err != nil {
 			_ = os.RemoveAll(dir)
 

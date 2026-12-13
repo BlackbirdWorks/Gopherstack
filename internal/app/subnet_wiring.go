@@ -166,22 +166,6 @@ func (a ec2SubnetAdapter) TransitGatewayOwner(id string) (string, bool) {
 	return "", false
 }
 
-// NatGatewayNetwork implements networkfirewall.NetworkResolver.
-func (a ec2SubnetAdapter) NatGatewayNetwork(id string) (string, string, bool) {
-	for _, b := range a.regions.handler.RegionBackends() {
-		if nats := b.DescribeNatGateways([]string{id}); len(nats) > 0 {
-			zone := nats[0].AvailabilityZone
-			if zone == "" {
-				zone, _ = a.SubnetAZ(nats[0].SubnetID)
-			}
-
-			return nats[0].VPCID, zone, true
-		}
-	}
-
-	return "", "", false
-}
-
 // PrefixListCIDRCount implements networkfirewall.NetworkResolver for a managed prefix list ARN.
 func (a ec2SubnetAdapter) PrefixListCIDRCount(arn string) (int, bool) {
 	_, id, ok := strings.Cut(arn, ":prefix-list/")

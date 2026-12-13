@@ -29,7 +29,9 @@ type ShardIteratorEntry struct {
 	// StreamARN pins the iterator to one stream generation; empty for legacy tokens.
 	StreamARN string
 	// Region is the table's region; empty for tokens without one (home region).
-	Region   string
+	Region string
+	// ShardID names the owning shard so GetRecords reads its live end; empty for legacy tokens.
+	ShardID  string
 	StartSeq int64
 	// EndSeq is the EndingSequenceNumber of the shard this iterator belongs to,
 	// or 0 for an open (still-active) shard. Once a consumer reads past EndSeq on
@@ -95,6 +97,14 @@ func (s *ShardIteratorStore) PutForStream(
 	tableName, region, streamARN string,
 	startSeq, endSeq int64,
 ) (string, error) {
+	return s.PutForShard(tableName, region, streamARN, "", startSeq, endSeq)
+}
+
+// PutForShard is PutForStream for an iterator that also records its owning shard.
+func (s *ShardIteratorStore) PutForShard(
+	tableName, region, streamARN, shardID string,
+	startSeq, endSeq int64,
+) (string, error) {
 	token, err := generateOpaqueToken()
 	if err != nil {
 		return "", err
@@ -122,6 +132,7 @@ func (s *ShardIteratorStore) PutForStream(
 			TableName: tableName,
 			Region:    region,
 			StreamARN: streamARN,
+			ShardID:   shardID,
 			StartSeq:  startSeq,
 			EndSeq:    endSeq,
 			ExpiresAt: now.Add(shardIteratorTTL),

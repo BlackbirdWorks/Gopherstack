@@ -88,6 +88,10 @@ func (h *Handler) ChaosRegions() []string { return []string{h.Backend.Region()} 
 // RouteMatcher returns a function that matches ACM PCA JSON-protocol requests.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
+		if cborRoute().Matches(c.Request()) {
+			return true
+		}
+
 		r := c.Request()
 		if r.Method != http.MethodPost {
 			return false
@@ -108,6 +112,10 @@ func (h *Handler) MatchPriority() int { return acmpcaMatchPriority }
 
 // ExtractOperation extracts the ACM PCA action from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	target := c.Request().Header.Get("X-Amz-Target")
 
 	return strings.TrimPrefix(target, acmpcaTargetPrefix)
@@ -130,7 +138,7 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 
 // Handler returns the Echo handler function.
 func (h *Handler) Handler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		region := httputils.ExtractRegionFromRequest(c.Request(), h.Backend.Region())
 		ctx := context.WithValue(c.Request().Context(), regionContextKey{}, region)
 
@@ -143,7 +151,7 @@ func (h *Handler) Handler() echo.HandlerFunc {
 			},
 			h.handleError,
 		)
-	}
+	})
 }
 
 // dispatch routes the operation to the appropriate handler and marshals the response.

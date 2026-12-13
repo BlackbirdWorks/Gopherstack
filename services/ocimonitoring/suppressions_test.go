@@ -13,7 +13,7 @@ import (
 
 type suppDetails = monitoring.CreateAlarmSuppressionDetails
 
-const halfHour = 30 * time.Minute
+const suppressStep = 30 * time.Minute
 
 func sdkTime(t time.Time) *common.SDKTime { return &common.SDKTime{Time: t} }
 
@@ -492,7 +492,7 @@ func TestRecurrenceSuppressionWindows(t *testing.T) {
 			advance:    12*time.Hour + 30*time.Minute,
 			suppressed: true,
 		},
-		{name: "multi hours", rule: "FREQ=DAILY;BYHOUR=3,12", dur: "PT1H", advance: halfHour, suppressed: true},
+		{name: "multi hours", rule: "FREQ=DAILY;BYHOUR=3,12", dur: "PT1H", advance: suppressStep, suppressed: true},
 		{
 			name:       "weekly match",
 			rule:       "FREQ=WEEKLY;BYDAY=TH;BYHOUR=12",

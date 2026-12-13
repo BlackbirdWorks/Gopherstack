@@ -164,6 +164,7 @@ type CreateRoleInput struct {
 	RoleName                 *string
 	Description              *string
 	MaxSessionDuration       *int32
+	MaxSigninSessionDuration *int32
 	Path                     *string
 	PermissionsBoundary      *string
 	Tags                     []types.Tag
@@ -728,9 +729,11 @@ func (c *Client) UpdateAssumeRolePolicy(ctx context.Context, in *UpdateAssumeRol
 }
 
 type UpdateRoleInput struct {
-	RoleName           *string
-	Description        *string
-	MaxSessionDuration *int32
+	RoleName                      *string
+	Description                   *string
+	MaxSessionDuration            *int32
+	MaxSigninSessionDuration      *int32
+	ResetMaxSigninSessionDuration *bool
 }
 
 type UpdateRoleOutput struct {

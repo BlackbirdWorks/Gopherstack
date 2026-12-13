@@ -1,14 +1,22 @@
 package bedrockagentcorecontrol
 
 import (
+	"context"
 	"encoding/json/v2"
+	"errors"
 	"maps"
 	"net/http"
 	"slices"
 	"strconv"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/cmek"
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/pkgs/restroute"
+)
+
+const (
+	keyTypeService  = "ServiceManagedKey"
+	keyTypeCustomer = "CustomerManagedKey"
 )
 
 func (b *InMemoryBackend) versionClones(r *Resource, key string) []*Resource {
@@ -223,11 +231,11 @@ func (b *InMemoryBackend) listDatasetVersions(sc scope, op string, in args) (*re
 	for _, v := range r.Versions {
 		c := cloneResource(r)
 		c.Doc, c.Created = cloneDoc(v.Doc), v.Created
-		c.Doc["exampleCount"] = float64(len(listOf(v.Doc, "examples")))
+		withCounts(c.Doc, listOf(v.Doc, "examples"))
 		items = append(items, c)
 	}
 
-	return b.renderList(op, b.kinds[kindDataset], items, in)
+	return b.renderList(op, b.kinds[kindDataset], b.filter(items, op, in), in)
 }
 
 func (b *InMemoryBackend) listDatasetExamples(sc scope, _ string, in args) (*reply, error) {
@@ -249,6 +257,8 @@ func (b *InMemoryBackend) listDatasetExamples(sc scope, _ string, in args) (*rep
 
 		examples, version = listOf(view.Doc, "examples"), v
 	}
+
+	examples = filterExamples(examples, in.obj(keyFilter))
 
 	limit, _ := in.integer(keyMaxResults)
 
@@ -289,7 +299,8 @@ func (b *InMemoryBackend) mutateExamples(
 	}
 
 	r.Aux2()["examples"] = next
-	r.Doc["exampleCount"], r.Doc["draftStatus"] = float64(len(next)), "MODIFIED"
+	withCounts(r.Doc, next)
+	r.Doc["draftStatus"] = "MODIFIED"
 	b.settle(r, stateUpdating)
 
 	return b.render(op, b.kinds[kindDataset], r, stateUpdating, extra), nil
@@ -405,7 +416,7 @@ func (b *InMemoryBackend) vaultOf(sc scope) *TokenVault {
 
 	return &TokenVault{
 		Key:      sc.account + "|" + sc.region,
-		KMS:      map[string]any{"keyType": "ServiceManagedKey"},
+		KMS:      map[string]any{"keyType": keyTypeService},
 		Modified: b.now(),
 	}
 }
@@ -422,11 +433,11 @@ func (b *InMemoryBackend) setTokenVaultCMK(sc scope, op string, in args) (*reply
 	cfg := in.obj("kmsConfiguration")
 
 	switch strOf(cfg, "keyType") {
-	case "CustomerManagedKey":
+	case keyTypeCustomer:
 		if !kmsARNPattern.MatchString(strOf(cfg, "kmsKeyArn")) {
 			return nil, invalid("kmsConfiguration.kmsKeyArn must be a KMS key ARN for CustomerManagedKey")
 		}
-	case "ServiceManagedKey":
+	case keyTypeService:
 		delete(cfg, "kmsKeyArn")
 	default:
 		return nil, invalid("kmsConfiguration.keyType must be CustomerManagedKey or ServiceManagedKey")
@@ -441,6 +452,45 @@ func (b *InMemoryBackend) setTokenVaultCMK(sc scope, op string, in args) (*reply
 
 	v := &TokenVault{Key: sc.account + "|" + sc.region, KMS: cfg, Modified: b.now()}
 	b.vaults.Put(v)
+
+	return b.vaultReply(op, v), nil
+}
+
+// resetTokenVaultKeyMaterial moves a token vault whose customer managed key is gone to a service managed key and
+// drops the OAuth tokens it held.
+func (b *InMemoryBackend) resetTokenVaultKeyMaterial(
+	ctx context.Context, sc scope, op string, in args,
+) (*reply, error) {
+	if id := in.str("tokenVaultId"); id != vaultKey {
+		return nil, notFound("token vault %q not found", id)
+	}
+
+	b.mu.RLock("resetTokenVaultKeyMaterial")
+	cfg := b.vaultOf(sc).KMS
+	b.mu.RUnlock()
+
+	arn := strOf(cfg, "kmsKeyArn")
+	if strOf(cfg, "keyType") != keyTypeCustomer || arn == "" {
+		return nil, invalid("the token vault does not use a customer managed key")
+	}
+
+	if c := b.keyChecker(); c == nil || !errors.Is(c.CheckKey(ctx, arn), cmek.ErrNotFound) {
+		return nil, invalid("KMS key %s still exists; reset the token vault only after the key is deleted", arn)
+	}
+
+	b.mu.Lock("resetTokenVaultKeyMaterial")
+	defer b.mu.Unlock()
+
+	v := &TokenVault{
+		Key: sc.account + "|" + sc.region, KMS: map[string]any{"keyType": keyTypeService}, Modified: b.now(),
+	}
+	b.vaults.Put(v)
+
+	for _, s := range b.sessions.All() {
+		if s.Account == sc.account && s.Region == sc.region && (s.AccessToken != "" || s.RefreshToken != "") {
+			b.sessions.Delete(s.ID)
+		}
+	}
 
 	return b.vaultReply(op, v), nil
 }

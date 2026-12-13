@@ -131,3 +131,53 @@ func TestHandler_FullLifecycle_StreamsFlow(t *testing.T) {
 		assert.Empty(t, emptyRecords, "NextShardIterator must return no new records")
 	}
 }
+
+func TestHandler_GetShardIterator_AtTimestampWire(t *testing.T) {
+	t.Parallel()
+
+	db, arn := newStreamsBackend(t, "TimestampWireTable")
+	_, err := db.PutItem(t.Context(), &ddbsdk.PutItemInput{
+		TableName: aws.String("TimestampWireTable"),
+		Item:      map[string]ddbtypes.AttributeValue{"pk": &ddbtypes.AttributeValueMemberS{Value: "a"}},
+	})
+	require.NoError(t, err)
+
+	handler := dynamodbstreams.NewHandler(db)
+
+	tests := []struct {
+		name     string
+		ts       string
+		wantCode int
+		wantRecs int
+	}{
+		{name: "epoch seconds with millis", ts: "1000000000.480", wantCode: http.StatusOK, wantRecs: 1},
+		{name: "future", ts: "99999999999", wantCode: http.StatusBadRequest},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			resp := doRequest(t, handler, "GetShardIterator", fmt.Sprintf(
+				`{"StreamArn":"%s","ShardId":"%s","ShardIteratorType":"AT_TIMESTAMP","Timestamp":%s}`,
+				arn, "shardId-00000000000000000001-00000001", tt.ts))
+			require.Equal(t, tt.wantCode, resp.Code, resp.Body.String())
+
+			if tt.wantCode != http.StatusOK {
+				assert.Contains(t, resp.Body.String(), "ValidationException")
+
+				return
+			}
+
+			var out map[string]any
+			require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &out, jsonx.V1()))
+
+			rec := doRequest(t, handler, "GetRecords", fmt.Sprintf(`{"ShardIterator":"%s"}`, out["ShardIterator"]))
+			require.Equal(t, http.StatusOK, rec.Code)
+
+			var recOut map[string]any
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &recOut, jsonx.V1()))
+			assert.Len(t, recOut["Records"], tt.wantRecs)
+		})
+	}
+}

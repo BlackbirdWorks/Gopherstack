@@ -155,6 +155,7 @@ func (b *InMemoryBackend) cacheClient(gwID string, d *respCacheDetails) (*extCli
 	if isTrue(d.SSLEnabled) {
 		tlsCfg = &tls.Config{MinVersion: tls.VersionTLS12, ServerName: *srv.Host}
 		// Skipping verification is honoured only while the dialer pins the peer to loopback.
+		//nolint:gosec // G402: loopback-pinned probe into an emulator-run target
 		tlsCfg.InsecureSkipVerify = isTrue(d.SSLVerifyDisabled) && !b.externalAllowed()
 	}
 

@@ -8,11 +8,9 @@ import (
 	"time"
 
 	daxv2 "github.com/aws/aws-dax-go-v2/dax"
-	daxgo "github.com/aws/aws-dax-go/dax"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	v2dynamodb "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	v2types "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
-	v1dynamodb "github.com/aws/aws-sdk-go/service/dynamodb" //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -240,130 +238,12 @@ func (c v2CacheClient) transactDel(t *testing.T, pk string) {
 	require.NoError(t, err)
 }
 
-type v1CacheClient struct{ c *daxgo.Dax }
-
-func v1Key(pk string) map[string]*v1dynamodb.AttributeValue {
-	return map[string]*v1dynamodb.AttributeValue{"pk": {S: new(pk)}, "sk": {S: new("s")}}
-}
-
-func v1Item(pk, v string) map[string]*v1dynamodb.AttributeValue {
-	item := v1Key(pk)
-	item["v"] = &v1dynamodb.AttributeValue{S: new(v)}
-
-	return item
-}
-
-func (c v1CacheClient) val(item map[string]*v1dynamodb.AttributeValue) (string, bool) {
-	if len(item) == 0 {
-		return "", false
-	}
-
-	return *item["v"].S, true
-}
-
-func (c v1CacheClient) get(t *testing.T, pk string, consistent bool) (string, bool) {
+// withCacheClient runs fn on a fresh fixture with a DAX client.
+func withCacheClient(t *testing.T, fn func(t *testing.T, f *cacheFixture, c cacheClient)) {
 	t.Helper()
 
-	out, err := c.c.GetItem(
-		&v1dynamodb.GetItemInput{TableName: new(v2Table), Key: v1Key(pk), ConsistentRead: new(consistent)},
-	)
-	require.NoError(t, err)
-
-	return c.val(out.Item)
-}
-
-func (c v1CacheClient) batchGet(t *testing.T, pk string, consistent bool) (string, bool) {
-	t.Helper()
-
-	out, err := c.c.BatchGetItem(&v1dynamodb.BatchGetItemInput{
-		RequestItems: map[string]*v1dynamodb.KeysAndAttributes{
-			v2Table: {Keys: []map[string]*v1dynamodb.AttributeValue{v1Key(pk)}, ConsistentRead: new(consistent)},
-		},
-	})
-	require.NoError(t, err)
-
-	items := out.Responses[v2Table]
-	if len(items) == 0 {
-		return "", false
-	}
-
-	return c.val(items[0])
-}
-
-func (c v1CacheClient) put(t *testing.T, pk, v string) {
-	t.Helper()
-
-	_, err := c.c.PutItem(&v1dynamodb.PutItemInput{TableName: new(v2Table), Item: v1Item(pk, v)})
-	require.NoError(t, err)
-}
-
-func (c v1CacheClient) del(t *testing.T, pk string) {
-	t.Helper()
-
-	_, err := c.c.DeleteItem(&v1dynamodb.DeleteItemInput{TableName: new(v2Table), Key: v1Key(pk)})
-	require.NoError(t, err)
-}
-
-func (c v1CacheClient) batchPut(t *testing.T, pk, v string) {
-	t.Helper()
-
-	_, err := c.c.BatchWriteItem(&v1dynamodb.BatchWriteItemInput{
-		RequestItems: map[string][]*v1dynamodb.WriteRequest{
-			v2Table: {{PutRequest: &v1dynamodb.PutRequest{Item: v1Item(pk, v)}}},
-		},
-	})
-	require.NoError(t, err)
-}
-
-func (c v1CacheClient) batchDel(t *testing.T, pk string) {
-	t.Helper()
-
-	_, err := c.c.BatchWriteItem(&v1dynamodb.BatchWriteItemInput{
-		RequestItems: map[string][]*v1dynamodb.WriteRequest{
-			v2Table: {{DeleteRequest: &v1dynamodb.DeleteRequest{Key: v1Key(pk)}}},
-		},
-	})
-	require.NoError(t, err)
-}
-
-func (c v1CacheClient) transactPut(t *testing.T, pk, v string) {
-	t.Helper()
-
-	_, err := c.c.TransactWriteItems(&v1dynamodb.TransactWriteItemsInput{
-		TransactItems: []*v1dynamodb.TransactWriteItem{
-			{Put: &v1dynamodb.Put{TableName: new(v2Table), Item: v1Item(pk, v)}},
-		},
-	})
-	require.NoError(t, err)
-}
-
-func (c v1CacheClient) transactDel(t *testing.T, pk string) {
-	t.Helper()
-
-	_, err := c.c.TransactWriteItems(&v1dynamodb.TransactWriteItemsInput{
-		TransactItems: []*v1dynamodb.TransactWriteItem{
-			{Delete: &v1dynamodb.Delete{TableName: new(v2Table), Key: v1Key(pk)}},
-		},
-	})
-	require.NoError(t, err)
-}
-
-// forBothClients runs fn once per client library, each on a fresh fixture.
-func forBothClients(t *testing.T, fn func(t *testing.T, f *cacheFixture, c cacheClient)) {
-	t.Helper()
-
-	t.Run("v1", func(t *testing.T) {
-		t.Parallel()
-
-		f := newCacheFixture(t)
-		fn(t, f, v1CacheClient{newDaxClient(t, f.endpoint)})
-	})
-	t.Run("v2", func(t *testing.T) {
-		t.Parallel()
-
-		f := newCacheFixture(t)
-		fn(t, f, v2CacheClient{newDaxV2Client(t, f.endpoint)})
-	})
+	f := newCacheFixture(t)
+	fn(t, f, v2CacheClient{newDaxV2Client(t, f.endpoint)})
 }
 
 func readers(c cacheClient) map[string]func(t *testing.T, pk string, consistent bool) (string, bool) {
@@ -379,7 +259,7 @@ func TestItemCacheServesStaleUntilTTL(t *testing.T) {
 		t.Run(op, func(t *testing.T) {
 			t.Parallel()
 
-			forBothClients(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
+			withCacheClient(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
 				t.Helper()
 
 				read := readers(c)[op]
@@ -414,7 +294,7 @@ func TestItemCacheNegativeEntry(t *testing.T) {
 		t.Run(op, func(t *testing.T) {
 			t.Parallel()
 
-			forBothClients(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
+			withCacheClient(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
 				t.Helper()
 
 				read := readers(c)[op]
@@ -444,7 +324,7 @@ func TestItemCacheConsistentReadBypass(t *testing.T) {
 		t.Run(op, func(t *testing.T) {
 			t.Parallel()
 
-			forBothClients(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
+			withCacheClient(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
 				t.Helper()
 
 				read := readers(c)[op]
@@ -519,7 +399,7 @@ func TestItemCacheWriteThrough(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			forBothClients(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
+			withCacheClient(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
 				t.Helper()
 
 				f.enable(t, cacheTTL)
@@ -614,7 +494,7 @@ func TestItemCachePassThroughByDefault(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			forBothClients(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
+			withCacheClient(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
 				t.Helper()
 
 				tt.setup(t, f)
@@ -637,7 +517,7 @@ func TestItemCachePassThroughByDefault(t *testing.T) {
 func TestItemCacheParameterUpdateTakesEffect(t *testing.T) {
 	t.Parallel()
 
-	forBothClients(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
+	withCacheClient(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
 		t.Helper()
 
 		f.enable(t, time.Hour)
@@ -668,7 +548,7 @@ func TestItemCacheParameterUpdateTakesEffect(t *testing.T) {
 func TestItemCacheTableRecreated(t *testing.T) {
 	t.Parallel()
 
-	forBothClients(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
+	withCacheClient(t, func(t *testing.T, f *cacheFixture, c cacheClient) {
 		t.Helper()
 
 		f.enable(t, time.Hour)

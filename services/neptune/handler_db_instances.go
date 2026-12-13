@@ -449,10 +449,9 @@ func (h *Handler) toXMLInstance(ctx context.Context, inst *DBInstance) xmlDBInst
 		EngineVersion:              inst.EngineVersion,
 		DBInstanceStatus:           observedStatus(inst.DBInstanceStatus, inst.readyAt),
 		InstanceCreateTime:         inst.InstanceCreateTime,
-		Endpoint:                   inst.Endpoint,
+		Endpoint:                   xmlInstanceEndpoint{Address: inst.Endpoint, Port: inst.Port},
 		DBSubnetGroup:              h.xmlInstanceSubnetGroup(ctx, inst.DBSubnetGroupName),
 		NetworkType:                inst.NetworkType,
-		Port:                       inst.Port,
 		DBInstancePort:             inst.Port,
 		StorageEncrypted:           inst.StorageEncrypted,
 		AutoMinorVersionUpgrade:    inst.AutoMinorVersionUpgrade,
@@ -497,6 +496,11 @@ func (h *Handler) xmlInstanceSubnetGroup(ctx context.Context, name string) *xmlD
 	return &x
 }
 
+type xmlInstanceEndpoint struct {
+	Address string `xml:"Address,omitempty"`
+	Port    int    `xml:"Port"`
+}
+
 type xmlDBInstance struct {
 	DBSubnetGroup                   *xmlDBSubnetGroup                 `xml:"DBSubnetGroup,omitempty"`
 	AvailabilityZone                string                            `xml:"AvailabilityZone,omitempty"`
@@ -507,7 +511,7 @@ type xmlDBInstance struct {
 	EngineVersion                   string                            `xml:"EngineVersion,omitempty"`
 	DBInstanceStatus                string                            `xml:"DBInstanceStatus"`
 	InstanceCreateTime              string                            `xml:"InstanceCreateTime,omitempty"`
-	Endpoint                        string                            `xml:"Endpoint>Address,omitempty"`
+	Endpoint                        xmlInstanceEndpoint               `xml:"Endpoint"`
 	MonitoringRoleArn               string                            `xml:"MonitoringRoleArn,omitempty"`
 	CACertificateIdentifier         string                            `xml:"CACertificateIdentifier,omitempty"`
 	DBParameterGroups               xmlDBParameterGroupStatusList     `xml:"DBParameterGroups"`
@@ -520,7 +524,6 @@ type xmlDBInstance struct {
 	DBSecurityGroups                xmlDBSecurityGroupMembershipList  `xml:"DBSecurityGroups,omitempty"`
 	PromotionTier                   int                               `xml:"PromotionTier,omitempty"`
 	DBInstancePort                  int                               `xml:"DbInstancePort"`
-	Port                            int                               `xml:"Endpoint>Port"`
 	BackupRetentionPeriod           int                               `xml:"BackupRetentionPeriod,omitempty"`
 	MonitoringInterval              int                               `xml:"MonitoringInterval,omitempty"`
 	Iops                            int                               `xml:"Iops,omitempty"`

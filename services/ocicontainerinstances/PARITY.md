@@ -1,6 +1,6 @@
 ---
 service: ocicontainerinstances
-sdk_module: github.com/oracle/oci-go-sdk/v65@v65.126.2   # go.mod dependency (test-only): drives every operation in the service tests; field names, enums and paths come from its containerinstances package
+sdk_module: github.com/oracle/oci-go-sdk/v65@v65.133.0   # go.mod dependency (test-only): drives every operation in the service tests; field names, enums and paths come from its containerinstances package
 last_audit_commit: 433c4a138
 last_audit_date: 2026-10-31
 overall: B

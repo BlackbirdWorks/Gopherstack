@@ -20,6 +20,7 @@ import (
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
+	"github.com/aws/smithy-go/traits"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"github.com/google/uuid"
 )
@@ -71,7 +72,7 @@ func (s *Service) Call(ctx context.Context, tgt Target, op string, params any) (
 	res := rec.Result()
 	res.Request = req
 
-	if res.StatusCode/100 == 2 && (rec.Body.Len() == 0 || voidOutput(o)) {
+	if res.StatusCode/100 == 2 && (voidOutput(o) || rec.Body.Len() == 0 && !headerBound(o)) {
 		return map[string]any{}, nil
 	}
 
@@ -103,7 +104,7 @@ func (s *Service) buildRequest(ctx context.Context, tgt Target, op string, o *Op
 	sreq, _ := smithyhttp.NewStackRequest().(*smithyhttp.Request)
 	sreq.URL = base
 
-	in := &input{value: params, schema: o.Schema.Input}
+	in := &input{value: withoutSkipped(o, params), schema: o.Schema.Input}
 	if o.Schema.Input != nil && params == nil {
 		in.value = map[string]any{}
 	}
@@ -200,6 +201,45 @@ func withToken(o *Op, params any) any {
 // voidOutput reports an operation without output members, whose success body the SDK discards.
 func voidOutput(o *Op) bool {
 	return o.Schema.Output == nil || len(o.Schema.Output.Members()) == 0
+}
+
+// headerBound reports an output with members read from response headers or the status code,
+// which an empty body still carries.
+func headerBound(o *Op) bool {
+	if o.Schema.Output == nil {
+		return false
+	}
+
+	for _, m := range o.Schema.Output.Members() {
+		if _, ok := smithy.SchemaTrait[*traits.HTTPHeader](m); ok {
+			return true
+		}
+
+		if _, ok := smithy.SchemaTrait[*traits.HTTPPrefixHeaders](m); ok {
+			return true
+		}
+
+		if _, ok := smithy.SchemaTrait[*traits.HTTPResponseCode](m); ok {
+			return true
+		}
+	}
+
+	return false
+}
+
+// withoutSkipped drops the input members the SDK's serializer never writes.
+func withoutSkipped(o *Op, params any) any {
+	m, ok := params.(map[string]any)
+	if !ok || len(o.Skip) == 0 {
+		return params
+	}
+
+	out := maps.Clone(m)
+	for _, name := range o.Skip {
+		delete(out, name)
+	}
+
+	return out
 }
 
 // sanitize cuts the operation's ID members to their last "/" segment, as the

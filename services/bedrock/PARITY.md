@@ -1,5 +1,5 @@
 service: bedrock
-sdk_module: aws-sdk-go-v2/service/bedrock@v1.73.4
+sdk_module: aws-sdk-go-v2/service/bedrock@v1.76.0
 last_audit_commit: d9715a7fd
 last_audit_date: 2026-10-07
 overall: A            # RESTORED A-->A (parity-5, 2026-07-31, follow-up pass): the
@@ -135,7 +135,8 @@ families:
 
 gaps: []
 
-items_still_open: []
+items_still_open:
+  - "service/bedrock@v1.76.0 added 25 operations that are not implemented: ArchiveProject, CreateProject, DeleteAccountDataRetentionStorage, DeleteOrganizationDataRetentionStorage, DeleteProjectDataRetentionStorage, GetAccountDataRetentionStorage, GetOrganizationDataRetentionStorage, GetProject, GetProjectDataRetentionStorage, GetTrustedAccessProgram, GetTrustedAccessProgramAccountEnrollment, GetTrustedAccessProgramOrganizationEnrollment, GetTrustedAccessProgramProjectEnrollment, ListProjects, ListTrustedAccessPrograms, PutAccountDataRetentionStorage, PutOrganizationDataRetentionStorage, PutProjectDataRetentionStorage, PutTrustedAccessProgramAccountEnrollment, PutTrustedAccessProgramOrganizationEnrollment, PutTrustedAccessProgramProjectEnrollment, StartTrustedAccessProgramAccountApplication, StartTrustedAccessProgramOrganizationApplication, StartTrustedAccessProgramProjectApplication, UpdateProject. New SDK surface, not yet modelled."
 structural_gaps:
   - "EvaluationJob AutomatedEvaluationConfig.CustomMetricConfig and RAGConfig's knowledgeBaseConfig/precomputedRagSourceConfig are stored verbatim as json.RawMessage (round trip: evaluation_job_unions_test.go): they wrap recursive unions (types/types.go:196, 6165-6344) that only an evaluation engine would interpret, and the job store never runs an evaluation."
   - "List-summary members with no domain source (no job engines, so no per-phase status, record counts or capability detection): EvaluationSummary.ModelIdentifiers/RagIdentifiers/CustomMetricsEvaluatorModelIdentifiers/InferenceConfigSummary; ImportedModelSummary.InstructSupported/ModelArchitecture; ModelCopyJobSummary.SourceModelName; ModelCustomizationJobSummary.StatusDetails; ModelInvocationJobSummary error/processed/total record counts and JobExpirationTime; CustomModelDeploymentSummary.FailureMessage."

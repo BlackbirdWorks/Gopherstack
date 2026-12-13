@@ -135,12 +135,20 @@ func (h *Handler) MatchPriority() int { return service.PriorityHeaderExact }
 // RouteMatcher matches Comprehend X-Amz-Target headers.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
+		if cborRoute().Matches(c.Request()) {
+			return true
+		}
+
 		return strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), comprehendTargetPrefix)
 	}
 }
 
 // ExtractOperation returns operation in request target.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	target := c.Request().Header.Get("X-Amz-Target")
 	if !strings.HasPrefix(target, comprehendTargetPrefix) {
 		return unknownOperation
@@ -183,7 +191,7 @@ func (h *Handler) GetSupportedOperations() []string {
 
 // Handler returns Echo JSON target dispatcher.
 func (h *Handler) Handler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		if p := h.peers.Get(awsmeta.Region(c.Request().Context())); p != nil {
 			return p.Handler()(c)
 		}
@@ -192,7 +200,7 @@ func (h *Handler) Handler() echo.HandlerFunc {
 			c, logger.Load(c.Request().Context()), h.Name(), comprehendContentType,
 			h.GetSupportedOperations(), h.dispatch, h.handleError,
 		)
-	}
+	})
 }
 
 func (h *Handler) dispatch(_ context.Context, action string, body []byte) ([]byte, error) {

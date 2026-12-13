@@ -92,6 +92,10 @@ func (h *Handler) ChaosRegions() []string { return []string{h.DefaultRegion} }
 // RouteMatcher matches the AWS242ServiceCatalogService X-Amz-Target prefix.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
+		if cborRoute().Matches(c.Request()) {
+			return true
+		}
+
 		return strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), targetPrefix)
 	}
 }
@@ -101,6 +105,10 @@ func (h *Handler) MatchPriority() int { return service.PriorityHeaderExact }
 
 // ExtractOperation returns the operation name from X-Amz-Target.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	return strings.TrimPrefix(c.Request().Header.Get("X-Amz-Target"), targetPrefix)
 }
 
@@ -109,7 +117,7 @@ func (h *Handler) ExtractResource(c *echo.Context) string { return h.ExtractOper
 
 // Handler returns the echo handler.
 func (h *Handler) Handler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		ctx := h.requestContext(c.Request())
 
 		body, err := httputils.ReadBody(c.Request())
@@ -134,7 +142,7 @@ func (h *Handler) Handler() echo.HandlerFunc {
 		c.Response().Header().Set("Content-Type", "application/x-amz-json-1.1")
 
 		return c.JSON(http.StatusOK, out)
-	}
+	})
 }
 
 func (h *Handler) writeError(c *echo.Context, err error) error {

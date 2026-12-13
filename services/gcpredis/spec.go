@@ -24,8 +24,8 @@ const (
 	hoursPerDay       = 24
 	projectNumberMod  = 1_000_000_000_000
 	reservedRangeBits = 256
-	sixHours          = 6 * time.Hour
-	twelveHours       = 12 * time.Hour
+	persistEvery6h    = 6 * time.Hour
+	persistEvery12h   = 12 * time.Hour
 	readReplicaMin    = 5
 )
 
@@ -158,8 +158,8 @@ func applyPersistenceDefaults(pb *redispb.Instance, now time.Time) error {
 //nolint:gochecknoglobals // immutable catalog
 var snapshotPeriods = map[redispb.PersistenceConfig_SnapshotPeriod]time.Duration{
 	redispb.PersistenceConfig_ONE_HOUR:                    time.Hour,
-	redispb.PersistenceConfig_SIX_HOURS:                   sixHours,
-	redispb.PersistenceConfig_TWELVE_HOURS:                twelveHours,
+	redispb.PersistenceConfig_SIX_HOURS:                   persistEvery6h,
+	redispb.PersistenceConfig_TWELVE_HOURS:                persistEvery12h,
 	redispb.PersistenceConfig_SNAPSHOT_PERIOD_UNSPECIFIED: 0,
 	redispb.PersistenceConfig_TWENTY_FOUR_HOURS:           hoursPerDay * time.Hour,
 }

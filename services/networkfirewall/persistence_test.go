@@ -129,3 +129,27 @@ func TestRestoreRejectsInvalidSnapshot(t *testing.T) {
 	b := nf.NewInMemoryBackend(testAccount, testRegion)
 	require.Error(t, b.Restore(t.Context(), []byte("{not json")))
 }
+
+func TestRestoreIgnoresRemovedProxyState(t *testing.T) {
+	t.Parallel()
+
+	const arn = "arn:aws:network-firewall:us-east-1:123456789012:firewall/legacy"
+
+	snap := `{"version":1,"tables":{
+		"firewalls":[{"id":"fid","name":"legacy","arn":"` + arn + `","policyArn":"p","vpcId":"` + testVpc + `",
+			"updateToken":"t","subnetMappings":[{"SubnetId":"subnet-1","IPAddressType":"IPV4"}],
+			"zones":{"subnet-1":"us-east-1a"},"endpoints":{"us-east-1a":"vpce-1"},
+			"noSourcePreservation":true,"natGateways":["nat-1"],"natZones":{"nat-1":"us-east-1a"}}],
+		"proxies":[{"arn":"arn:aws:network-firewall:us-east-1:123456789012:proxy/px","name":"px","natGatewayId":"nat-1"}],
+		"proxyConfigs":[{"arn":"arn:aws:network-firewall:us-east-1:123456789012:proxy-configuration/pc","name":"pc"}],
+		"proxyRuleGroups":[{"arn":"arn:aws:network-firewall:us-east-1:123456789012:proxy-rule-group/rg","name":"rg"}]
+	}}`
+
+	f := newFixture(t)
+	require.NoError(t, f.handler.Restore(t.Context(), []byte(snap)))
+
+	out, err := f.client.DescribeFirewall(t.Context(), &sdk.DescribeFirewallInput{FirewallName: aws.String("legacy")})
+	require.NoError(t, err)
+	assert.Equal(t, arn, aws.ToString(out.Firewall.FirewallArn))
+	assert.Equal(t, testVpc, aws.ToString(out.Firewall.VpcId))
+}

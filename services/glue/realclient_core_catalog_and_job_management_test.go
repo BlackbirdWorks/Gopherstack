@@ -61,9 +61,17 @@ func TestRealClient_CoreCatalogAndJobManagement(t *testing.T) {
 func newRealClient(t *testing.T) *gluesdk.Client {
 	t.Helper()
 
-	backend := glue.NewInMemoryBackend(testAccountID, testRegion)
+	client, _ := newRealClientWithHandler(t)
 
-	return newTestGlueClient(t, glue.NewHandler(backend))
+	return client
+}
+
+func newRealClientWithHandler(t *testing.T) (*gluesdk.Client, *glue.Handler) {
+	t.Helper()
+
+	h := glue.NewHandler(glue.NewInMemoryBackend(testAccountID, testRegion))
+
+	return newTestGlueClient(t, h), h
 }
 
 func testPartitionsRealClient(t *testing.T) {
@@ -1037,14 +1045,16 @@ func testCatalogsRealClient(t *testing.T) {
 	require.NoError(t, err)
 
 	exportCfg, err := client.PutDataCatalogExportConfiguration(ctx, &gluesdk.PutDataCatalogExportConfigurationInput{
-		ExportSetting: types.ExportSettingEnabled,
+		Assets: &types.AssetsExport{S3TablesExport: types.ExportSettingEnabled},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, types.ExportSettingEnabled, exportCfg.ExportSetting)
+	assert.Equal(t, types.ExportSettingEnabled, exportCfg.Assets.S3TablesExport)
 
 	gotExport, err := client.GetDataCatalogExportConfiguration(ctx, &gluesdk.GetDataCatalogExportConfigurationInput{})
 	require.NoError(t, err)
-	assert.Equal(t, types.ExportSettingEnabled, gotExport.ExportSetting)
+	assert.Equal(t, types.ExportSettingEnabled, gotExport.Assets.S3TablesExport)
+	assert.Equal(t, types.ExportStatusEnabled, gotExport.Assets.S3TablesExportState.Status)
+	assert.Equal(t, types.ExportSettingDisabled, gotExport.Lineage.S3TablesExport)
 
 	_, err = client.DeleteCatalog(ctx, &gluesdk.DeleteCatalogInput{CatalogId: aws.String("cat1")})
 	require.NoError(t, err)

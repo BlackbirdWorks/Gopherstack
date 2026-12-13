@@ -163,6 +163,11 @@ func main() {
 }
 `
 
+func writeGoMod(path, mod string) error {
+	//nolint:gosec // G306: the function source is mounted into the function container (another uid)
+	return os.WriteFile(path, []byte("module "+mod+"\n\ngo 1.22\n"), fileMode)
+}
+
 // prepareGo adds the Functions Framework entry point that imports the user's root package.
 func prepareGo(dir string) error {
 	mod := "function"
@@ -172,11 +177,12 @@ func prepareGo(dir string) error {
 		if m := goModuleRe.FindSubmatch(raw); m != nil {
 			mod = string(m[1])
 		}
-	} else if err = os.WriteFile(goMod, []byte("module "+mod+"\n\ngo 1.22\n"), fileMode); err != nil {
+	} else if err = writeGoMod(goMod, mod); err != nil {
 		return fmt.Errorf("write go.mod: %w", err)
 	}
 
 	mainDir := filepath.Join(dir, goMainDir)
+	//nolint:gosec // G301: the function source is mounted into the function container (another uid)
 	if err := os.MkdirAll(mainDir, dirMode); err != nil {
 		return fmt.Errorf("create %s: %w", goMainDir, err)
 	}

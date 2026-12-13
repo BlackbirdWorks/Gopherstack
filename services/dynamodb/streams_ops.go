@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -356,6 +357,7 @@ func (db *InMemoryDB) GetShardIterator(
 	}
 
 	currentSeq, trimSeq, shardStartSeq, shardEndSeq, foundShard := shardSeqRangeRLocked(found, requestedShardID)
+	_, tail, head, _ := streamRecordsSnapshotRLocked(found, requestedShardID)
 	if !foundShard {
 		return nil, NewResourceNotFoundException(
 			"Shard " + requestedShardID + " does not exist in stream " + streamARN,
@@ -363,17 +365,20 @@ func (db *InMemoryDB) GetShardIterator(
 	}
 
 	// Determine start sequence from iterator type.
-	startSeq, seqErr := resolveStartSeq(input, currentSeq, trimSeq, shardStartSeq, shardEndSeq)
+	startSeq, seqErr := resolveStartSeq(
+		input, currentSeq, trimSeq, shardStartSeq, shardEndSeq, slices.Concat(tail, head),
+	)
 	if seqErr != nil {
 		return nil, seqErr
 	}
 
 	// Carry the shard's ending sequence (0 for an open shard) so GetRecords can
 	// return a nil NextShardIterator once a closed shard is fully drained.
-	token, err := db.iteratorStore.PutForStream(
+	token, err := db.iteratorStore.PutForShard(
 		found.Name,
 		streamARNRegion(streamARN),
 		streamARN,
+		requestedShardID,
 		startSeq,
 		shardEndSeq,
 	)
@@ -419,6 +424,7 @@ func shardSeqRangeRLocked(found *Table, requestedShardID string) (int64, int64, 
 func resolveStartSeq(
 	input *dynamodbstreams.GetShardIteratorInput,
 	currentSeq, trimSeq, shardStartSeq, shardEndSeq int64,
+	records []models.StreamRecord,
 ) (int64, error) {
 	var startSeq int64
 
@@ -441,6 +447,12 @@ func resolveStartSeq(
 		if trimSeq > startSeq {
 			startSeq = trimSeq
 		}
+	case streamstypes.ShardIteratorTypeAtTimestamp:
+		var err error
+		startSeq, err = resolveTimestampStartSeq(input.Timestamp, currentSeq, trimSeq, shardStartSeq, records)
+		if err != nil {
+			return 0, err
+		}
 	default:
 		return 0, NewValidationException("Invalid ShardIteratorType: " + string(input.ShardIteratorType))
 	}
@@ -451,6 +463,37 @@ func resolveStartSeq(
 	}
 
 	return startSeq, nil
+}
+
+// resolveTimestampStartSeq returns the first sequence at or after ts; a ts older than the
+// trim horizon starts at the oldest retained record, one past the newest record starts at the next write.
+func resolveTimestampStartSeq(
+	ts *time.Time,
+	currentSeq, trimSeq, shardStartSeq int64,
+	records []models.StreamRecord,
+) (int64, error) {
+	if ts == nil {
+		return 0, NewValidationException("Timestamp is required for AT_TIMESTAMP iterator type")
+	}
+
+	if ts.After(time.Now()) {
+		return 0, NewValidationException("Timestamp must not be in the future")
+	}
+
+	floor := max(shardStartSeq, trimSeq, 1)
+
+	for _, r := range records {
+		seq, err := parseSeqNum(r.SequenceNumber)
+		if err != nil || seq < floor {
+			continue
+		}
+
+		if !time.Unix(r.ApproximateCreationDateTime, 0).Before(*ts) {
+			return seq, nil
+		}
+	}
+
+	return max(currentSeq+1, floor), nil
 }
 
 func resolveExplicitStartSeq(
@@ -513,44 +556,37 @@ func (db *InMemoryDB) GetRecords(
 		return nil, err
 	}
 
-	limit := int64(maxRecords)
-	if input.Limit != nil {
-		// AWS: "GetRecords was called with a value of more than 1000 for the
-		// limit request parameter" (dynamodbstreams types.LimitExceededException doc).
-		if *input.Limit > maxRecords {
-			return nil, NewLimitExceededException(
-				fmt.Sprintf("Member must have value less than or equal to %d", maxRecords),
-			)
-		}
-		if *input.Limit > 0 {
-			limit = int64(*input.Limit)
-		}
+	limit, err := recordsLimit(input.Limit)
+	if err != nil {
+		return nil, err
 	}
 
 	if entry.StreamARN != "" && streamARNOfRLocked(table) != entry.StreamARN {
 		return db.getRecordsFromRetired(ctx, table, entry, limit)
 	}
 
-	trimSeq, tail, head := streamRecordsSnapshotRLocked(table)
+	trimSeq, tail, head, liveEnd := streamRecordsSnapshotRLocked(table, entry.ShardID)
+	if entry.ShardID != "" {
+		endSeq = liveEnd
+	}
 
-	// If the requested start is before the trim horizon, the data has been evicted.
-	if trimSeq > 0 && startSeq < trimSeq {
-		return nil, NewTrimmedDataAccessException(
-			fmt.Sprintf("Sequence number %s has been trimmed; earliest available is %s",
-				seqNumString(startSeq), seqNumString(trimSeq)),
-		)
+	drained, err := checkIteratorPosition(startSeq, endSeq, trimSeq)
+	if err != nil {
+		return nil, err
+	}
+
+	if drained {
+		return &dynamodbstreams.GetRecordsOutput{Records: []streamstypes.Record{}}, nil
 	}
 
 	region := getRegionFromContext(ctx, db)
-	records, nextSeq := collectStreamRecords(tail, head, startSeq, limit, region)
+	records, nextSeq := collectStreamRecords(tail, head, startSeq, endSeq, limit, region)
 
 	telemetry.RecordStreamEvents("dynamodb", len(records))
 	db.emitStreamReturned(region, table, records)
 
-	// A closed (split) shard that has been fully drained returns a nil
-	// NextShardIterator so consumers know to advance to the child shard. AWS
-	// signals end-of-shard this way; KCL-style consumers depend on it.
-	if endSeq > 0 && nextSeq > endSeq {
+	// A closed shard whose in-range records are all returned has no next iterator.
+	if endSeq > 0 && (nextSeq > endSeq || int64(len(records)) < limit) {
 		return &dynamodbstreams.GetRecordsOutput{
 			Records:           records,
 			NextShardIterator: nil,
@@ -559,7 +595,9 @@ func (db *InMemoryDB) GetRecords(
 
 	// Generate the next opaque iterator for continued reading, preserving the
 	// owning shard's end sequence so the terminal state above is reachable.
-	nextToken, tokenErr := db.iteratorStore.PutForStream(tableName, entry.Region, entry.StreamARN, nextSeq, endSeq)
+	nextToken, tokenErr := db.iteratorStore.PutForShard(
+		tableName, entry.Region, entry.StreamARN, entry.ShardID, nextSeq, endSeq,
+	)
 	if tokenErr != nil {
 		return nil, fmt.Errorf("create next shard iterator: %w", tokenErr)
 	}
@@ -570,17 +608,66 @@ func (db *InMemoryDB) GetRecords(
 	}, nil
 }
 
+func recordsLimit(requested *int32) (int64, error) {
+	if requested == nil {
+		return int64(maxRecords), nil
+	}
+
+	// AWS: "GetRecords was called with a value of more than 1000 for the
+	// limit request parameter" (dynamodbstreams types.LimitExceededException doc).
+	if *requested > maxRecords {
+		return 0, NewLimitExceededException(
+			fmt.Sprintf("Member must have value less than or equal to %d", maxRecords),
+		)
+	}
+
+	if *requested > 0 {
+		return int64(*requested), nil
+	}
+
+	return int64(maxRecords), nil
+}
+
+// checkIteratorPosition reports drained for a closed shard whose range is exhausted or fully trimmed (empty list,
+// nil iterator), and a TrimmedDataAccessException when the position was evicted from the buffer.
+func checkIteratorPosition(startSeq, endSeq, trimSeq int64) (bool, error) {
+	if endSeq > 0 && startSeq > endSeq {
+		return true, nil
+	}
+
+	if trimSeq > 0 && startSeq < trimSeq {
+		return false, NewTrimmedDataAccessException(
+			fmt.Sprintf("Sequence number %s has been trimmed; earliest available is %s",
+				seqNumString(startSeq), seqNumString(trimSeq)),
+		)
+	}
+
+	return false, nil
+}
+
 // streamRecordsSnapshotRLocked returns the trim sequence number and
 // the ordered stream-record halves under a defer-protected table.mu.RLock, so
 // a panic while ordering the ring buffer can never leave table.mu read-locked
 // forever.
-func streamRecordsSnapshotRLocked(table *Table) (int64, []models.StreamRecord, []models.StreamRecord) {
+func streamRecordsSnapshotRLocked(
+	table *Table, shardID string,
+) (int64, []models.StreamRecord, []models.StreamRecord, int64) {
 	table.mu.RLock("GetRecords")
 	defer table.mu.RUnlock()
 
 	tail, head := table.streamRecordsInOrder()
 
-	return table.streamTrimSeq, tail, head
+	var endSeq int64
+
+	for _, s := range table.StreamShards {
+		if s.ShardID == shardID {
+			endSeq = s.EndingSequenceNum
+
+			break
+		}
+	}
+
+	return table.streamTrimSeq, tail, head, endSeq
 }
 
 // resolveIterator resolves a shard iterator token to its live entry.
@@ -832,14 +919,14 @@ func filterChildShards(shards []StreamShard, parentShardID string) []StreamShard
 // wrapped around). When the buffer is not yet full, head is nil.
 func collectStreamRecords(
 	tail, head []models.StreamRecord,
-	startSeq, limit int64,
+	startSeq, endSeq, limit int64,
 	region string,
 ) ([]streamstypes.Record, int64) {
 	records := make([]streamstypes.Record, 0)
 	nextSeq := startSeq
 
-	records, nextSeq = appendMatchingRecords(records, tail, startSeq, limit, nextSeq, region)
-	records, nextSeq = appendMatchingRecords(records, head, startSeq, limit, nextSeq, region)
+	records, nextSeq = appendMatchingRecords(records, tail, startSeq, endSeq, limit, nextSeq, region)
+	records, nextSeq = appendMatchingRecords(records, head, startSeq, endSeq, limit, nextSeq, region)
 
 	return records, nextSeq
 }
@@ -849,7 +936,7 @@ func collectStreamRecords(
 func appendMatchingRecords(
 	records []streamstypes.Record,
 	src []models.StreamRecord,
-	startSeq, limit, nextSeq int64,
+	startSeq, endSeq, limit, nextSeq int64,
 	region string,
 ) ([]streamstypes.Record, int64) {
 	if len(src) == 0 || int64(len(records)) >= limit {
@@ -866,8 +953,13 @@ func appendMatchingRecords(
 			return records, nextSeq
 		}
 		r := src[i]
+		seq, err := parseSeqNum(r.SequenceNumber)
+		if endSeq > 0 && err == nil && seq > endSeq {
+			return records, nextSeq
+		}
+
 		records = append(records, buildSDKRecord(r, region))
-		if seq, err := parseSeqNum(r.SequenceNumber); err == nil {
+		if err == nil {
 			nextSeq = seq + 1
 		}
 	}

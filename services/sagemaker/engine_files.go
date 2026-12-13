@@ -104,8 +104,10 @@ func extractEntry(tr *tar.Reader, hdr *tar.Header, dest string) error {
 
 	switch hdr.Typeflag {
 	case tar.TypeDir:
+		//nolint:gosec // G301: the staged data is mounted into the SageMaker container (another uid)
 		return os.MkdirAll(target, dirMode)
 	case tar.TypeReg:
+		//nolint:gosec // G301: the staged data is mounted into the SageMaker container (another uid)
 		if err := os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
 			return fmt.Errorf("mkdir: %w", err)
 		}
@@ -205,6 +207,7 @@ func stageS3(ctx context.Context, store ObjectStore, uri, dataType, root, sub st
 		return "", fmt.Errorf("%w: %s", errUnsafeArchive, sub)
 	}
 
+	//nolint:gosec // G301: the staged data is mounted into the SageMaker container (another uid)
 	if err = os.MkdirAll(dir, dirMode); err != nil {
 		return "", fmt.Errorf("mkdir %s: %w", dir, err)
 	}
@@ -301,10 +304,12 @@ func stageObject(ctx context.Context, store ObjectStore, bucket, key, dir, rel s
 		return fmt.Errorf("%w: %s", errUnsafeArchive, rel)
 	}
 
+	//nolint:gosec // G301: the staged data is mounted into the SageMaker container (another uid)
 	if err = os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
 		return fmt.Errorf("mkdir: %w", err)
 	}
 
+	//nolint:gosec // G306: the staged data is mounted into the SageMaker container (another uid)
 	return os.WriteFile(target, data, fileMode)
 }
 
@@ -405,15 +410,18 @@ func writeJSONFile(dir, name string, v any) error {
 		return fmt.Errorf("marshal %s: %w", name, err)
 	}
 
+	//nolint:gosec // G301: the staged data is mounted into the SageMaker container (another uid)
 	if err = os.MkdirAll(dir, dirMode); err != nil {
 		return fmt.Errorf("mkdir %s: %w", dir, err)
 	}
 
+	//nolint:gosec // G306: the staged data is mounted into the SageMaker container (another uid)
 	return os.WriteFile(filepath.Join(dir, name), data, fileMode)
 }
 
 // newStageDir creates a fresh world-accessible staging directory below the engine work dir.
 func (e *engineState) newStageDir(prefix string) (string, error) {
+	//nolint:gosec // G301: the staged data is mounted into the SageMaker container (another uid)
 	if err := os.MkdirAll(e.cfg.WorkDir, dirMode); err != nil {
 		return "", fmt.Errorf("create work dir: %w", err)
 	}
@@ -428,6 +436,7 @@ func (e *engineState) newStageDir(prefix string) (string, error) {
 
 // mkSharedDir creates dir writable by any container user.
 func mkSharedDir(dir string) error {
+	//nolint:gosec // G301: the staged data is mounted into the SageMaker container (another uid)
 	if err := os.MkdirAll(dir, dirMode); err != nil {
 		return fmt.Errorf("mkdir %s: %w", dir, err)
 	}

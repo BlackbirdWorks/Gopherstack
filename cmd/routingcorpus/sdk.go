@@ -4,6 +4,8 @@ import (
 	"os"
 	"regexp"
 	"strings"
+
+	"github.com/blackbirdworks/gopherstack/internal/sdkschema"
 )
 
 const (
@@ -25,6 +27,7 @@ const (
 	keyPath             = "/mybucket/key.txt"
 	lambdaFunctionsPath = "/2015-03-31/functions/"
 	bucketSegs          = 2
+	ssoBearerHeader     = "X-Amz-Sso_bearer_token" //nolint:gosec // G101: header name, not a credential
 )
 
 // row is one corpus request; note tags its origin and is not written out.
@@ -39,20 +42,18 @@ func (r row) key() string {
 func (r row) pkg() string { return r.note[:strings.IndexByte(r.note, ':')] }
 
 var (
-	reSigning  = regexp.MustCompile(`SetSigV4SigningName\(&props, "([^"]+)"\)`)
-	reOpSplit  = regexp.MustCompile(`func \(m \*\w+_serializeOp(\w+)\) HandleSerialize`)
-	reTarget   = regexp.MustCompile(`SetHeader\("X-Amz-Target"\)\.String\("([^"]+)"\)`)
-	reCType    = regexp.MustCompile(`SetHeader\("Content-Type"\)\.String\("([^"]+)"\)`)
-	reAction   = regexp.MustCompile(`Key\("Action"\)\.String\("([^"]+)"\)`)
-	reVersion  = regexp.MustCompile(`Key\("Version"\)\.String\("([^"]+)"\)`)
-	reBearer   = regexp.MustCompile(`locationName := "(X-Amz-Sso_bearer_token)"`)
-	reSplitURI = regexp.MustCompile(`SplitURI\("([^"]*)"\)`)
-	reMethod   = regexp.MustCompile(`request\.Method = "(\w+)"`)
-	reURLPath  = regexp.MustCompile(`req\.URL\.Path = "([^"]+)"`)
-	reProtocol = regexp.MustCompile(`options\.Protocol = (\w+)\.(\w+)\(schemas\.(\w+)\)`)
-	reSchemaOp = regexp.MustCompile(`(?s)var (\w+) = smithy\.NewSchema\(smithy\.ShapeID\{\s*Namespace:\s*"[^"]*",` +
-		`\s*Name:\s*"(\w+)",\s*\}, smithy\.ShapeTypeOperation, 0(.*?)\)\n\n`)
-	reHTTPTrait = regexp.MustCompile(`Method: "(\w+)",\s*URI:\s*"([^"]*)"`)
+	reSigning   = regexp.MustCompile(`SetSigV4SigningName\(&props, "([^"]+)"\)`)
+	reOpSplit   = regexp.MustCompile(`func \(m \*\w+_serializeOp(\w+)\) HandleSerialize`)
+	reTarget    = regexp.MustCompile(`SetHeader\("X-Amz-Target"\)\.String\("([^"]+)"\)`)
+	reCType     = regexp.MustCompile(`SetHeader\("Content-Type"\)\.String\("([^"]+)"\)`)
+	reAction    = regexp.MustCompile(`Key\("Action"\)\.String\("([^"]+)"\)`)
+	reVersion   = regexp.MustCompile(`Key\("Version"\)\.String\("([^"]+)"\)`)
+	reBearer    = regexp.MustCompile(`locationName := "(X-Amz-Sso_bearer_token)"`)
+	reSplitURI  = regexp.MustCompile(`SplitURI\("([^"]*)"\)`)
+	reMethod    = regexp.MustCompile(`request\.Method = "(\w+)"`)
+	reURLPath   = regexp.MustCompile(`req\.URL\.Path = "([^"]+)"`)
+	reInput     = regexp.MustCompile(`NewOperationSchema\(schemas\.\w+, schemas\.(\w+),`)
+	reProtocol  = regexp.MustCompile(`options\.Protocol = (\w+)\.(\w+)\(schemas\.(\w+)\)`)
 	rePlaceName = regexp.MustCompile(`\{([^}]+)\}`)
 	reNonWord   = regexp.MustCompile(`[^0-9A-Za-z_]`)
 )
@@ -101,7 +102,7 @@ func pkgRows(name, dir string) []row {
 		return nil
 	}
 
-	return schemaRows(name, sign, readFile(dir+"/api_client.go"), schemas)
+	return schemaRows(name, sign, dir, schemas)
 }
 
 func substPlaceholders(p string) string {
@@ -190,16 +191,28 @@ func serializerRow(note, sign, body string) (row, bool) {
 	return row{}, false
 }
 
-func schemaRows(name, sign, apiClient, schemas string) []row {
-	pm := reProtocol.FindStringSubmatch(apiClient)
+func schemaRows(name, sign, dir, schemas string) []row {
+	pm := reProtocol.FindStringSubmatch(readFile(dir + "/api_client.go"))
 	if pm == nil {
 		return nil
 	}
 
+	model, err := sdkschema.Parse(schemas)
+	if err != nil {
+		return nil
+	}
+
+	svc, err := model.ServiceName(pm[3])
+	if err != nil {
+		return nil
+	}
+
+	version, _ := model.ServiceVersion(pm[3])
+
 	var rows []row
 
-	for _, om := range reSchemaOp.FindAllStringSubmatch(schemas+"\n\n", -1) {
-		note := name + ":" + om[2]
+	for _, opName := range model.Operations() {
+		note := name + ":" + opName
 
 		switch pm[1] {
 		case "awsjson":
@@ -208,16 +221,45 @@ func schemaRows(name, sign, apiClient, schemas string) []row {
 				ct = json10
 			}
 
-			rows = append(rows, row{methodPost, host, "/", sign, ct, pm[3] + "." + om[2], "{}", "", note})
+			rows = append(rows, row{methodPost, host, "/", sign, ct, svc + "." + opName, "{}", "", note})
+		case "awsquery", "ec2query":
+			rows = append(rows, row{
+				methodPost, host, "/", sign, "application/x-www-form-urlencoded", "",
+				"Action=" + opName + "&Version=" + version, "", note,
+			})
 		case "rpcv2":
-			uri := "/service/" + pm[3] + "/operation/" + om[2]
+			uri := "/service/" + svc + "/operation/" + opName
 			rows = append(rows, row{methodPost, host, uri, sign, "application/cbor", "", "", cborHeader, note})
 		default:
-			if hm := reHTTPTrait.FindStringSubmatch(om[3]); hm != nil {
-				rows = append(rows, row{hm[1], host, restURI(hm[2], false), sign, "", "", "", "", note})
+			if sh, serr := model.Exported(opName); serr == nil && sh.Traits.HasHTTP {
+				rows = append(rows, row{
+					sh.Traits.HTTPMethod, host, restURI(sh.Traits.HTTPURI, false), sign, "", "", "",
+					bearerHeader(model, dir, opName), note,
+				})
 			}
 		}
 	}
 
 	return rows
+}
+
+// bearerHeader is the SSO bearer-token header an operation's input binds, "" when it binds none.
+func bearerHeader(model *sdkschema.Model, dir, op string) string {
+	m := reInput.FindStringSubmatch(readFile(dir + "/api_op_" + op + ".go"))
+	if m == nil {
+		return ""
+	}
+
+	in, err := model.Exported(m[1])
+	if err != nil {
+		return ""
+	}
+
+	for _, mem := range in.Members {
+		if mem.Traits.Header && strings.EqualFold(mem.Traits.HeaderName, ssoBearerHeader) {
+			return ssoBearerHeader + ":token"
+		}
+	}
+
+	return ""
 }

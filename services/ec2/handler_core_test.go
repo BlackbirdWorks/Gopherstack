@@ -136,7 +136,7 @@ func TestHandlerCoreResourceOperations(t *testing.T) {
 			name:         "ImportKeyPair_success",
 			body:         "Action=ImportKeyPair&Version=2016-11-15&KeyName=imported-key&PublicKeyMaterial=dGVzdA==",
 			wantCode:     http.StatusOK,
-			wantContains: []string{"CreateKeyPairResponse", "imported-key"},
+			wantContains: []string{"ImportKeyPairResponse", "imported-key"},
 		},
 		{
 			name:         "CreateVolume_success",

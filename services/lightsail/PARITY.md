@@ -10,7 +10,7 @@
 # build`/`go vet`/`go test -race`/`golangci-lint` against the already-committed tree, plus direct
 # reading of services/lightsail/*.go and the relevant internal/app/cli.go wiring lines, never modifying either).
 service: lightsail
-sdk_module: aws-sdk-go-v2/service/lightsail@v1.66.4   # gopherstack-u8my: was recorded v1.58.3 but
+sdk_module: aws-sdk-go-v2/service/lightsail@v1.73.0   # gopherstack-u8my: was recorded v1.58.3 but
 # go.mod actually pinned v1.58.4 -- the "confirmed unchanged" claim below was wrong. Diffed v1.58.3
 # vs v1.58.4: types/{types,enums,errors}.go, serializers.go, deserializers.go, validators.go are all
 # byte-identical; only client middleware plumbing differs. No wire-shape claim in this file rested
@@ -95,7 +95,8 @@ families:
   profile: {status: ok, note: "GetProfile (profile.go): Lightsailor by default; LightsailPartner with partner {tierName, status, enrolledAt epoch-seconds} once InMemoryBackend.SetPartnerProfile seeds enrollment (no Lightsail API enrolls an account). Persisted in backendSnapshot.partner, cleared by Reset."}
   misc: {status: partial, note: "2 ops, tagging_vpc_misc.go. GetActiveNames is fully real (backed directly by the activeNames global-uniqueness index every other family maintains). GetCostEstimate (tagging_vpc_misc.go:729) deliberately returns a real, well-formed, EMPTY cost-estimate response after existence validation -- a real cost estimate needs real usage-based billing logic this emulator has no grounds to fabricate, disclosed at the call site."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "service/lightsail@v1.73.0 added 5 operations that are not implemented: CheckSubdomainAvailability, CreateSubdomain, DeleteSubdomain, GetSubdomains, UpdateSubdomainAssociation. New SDK surface, not yet modelled."
 structural_gaps:
   - "5 of 8 wire exceptions (AccessDenied/AccountSetupInProgress/OperationFailure/RegionSetupInProgress/Unauthenticated) are classified in errors.go but never raised: each needs a permission or account/region provisioning-state model this backend lacks."
   - "RelationalDatabase.PendingMaintenanceActions is never set: these are raised by AWS-initiated engine maintenance, which has no analogue here (user-requested changes surface as PendingModifiedValues)."

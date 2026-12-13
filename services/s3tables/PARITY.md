@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: s3tables
-sdk_module: aws-sdk-go-v2/service/s3tables@v1.23.3   # version audited against
+sdk_module: aws-sdk-go-v2/service/s3tables@v1.30.0   # version audited against
 last_audit_commit: 6c5c49416
 last_audit_date: 2026-10-10
 overall: A            # 2026-09-04 FIXED: two missing-precondition bugs (see Notes). DeleteTable silently
@@ -99,6 +99,7 @@ families:
   naming-rules: {status: ok, note: "FIXED this pass (gopherstack-spp4): CreateTableBucket/CreateNamespace/CreateTable now enforce real S3 Tables naming rules (validation.go), field-diffed against https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-buckets-naming.html -- bucket names: 3-63 chars, lowercase+digits+hyphens only, must begin/end with letter or number, no underscore/period, reserved prefix denylist (xn--, sthree-, amzn-s3-demo-, aws) and reserved suffix denylist (-s3alias, --ol-s3, --x-s3, --table-s3); namespace/table names: 1-255 chars, lowercase+digits+underscores ONLY (no hyphens/periods), must begin with letter or number, namespace additionally rejects the reserved 'aws' prefix (table names do not have this restriction). Real error: BadRequestException (new ErrInvalidBucketName/ErrInvalidName sentinels), matching the exception type actually present in types/errors.go (there is no dedicated naming-violation exception). This was previously blocked on a test-fixture migration (~10+ files used hyphenated namespace/table names and underscore-containing bucket-name suffixes derived from t.Name()) -- that migration was done this pass rather than deferred again: every hyphenated namespace/table literal across handler_namespaces_test.go, handler_table_maintenance_test.go, handler_tables_test.go, persistence_test.go, tables_test.go, table_buckets_test.go, and test/integration/s3tables_test.go was renamed to the real underscore-only convention, and every bucket name built from a table-test case's name now runs through a new bucketSuffix() helper (lowercases + swaps '_' for '-') in handler_test.go. New table tests: TestBackend_CreateTableBucket_NameValidation, TestBackend_CreateNamespace_NameValidation, TestBackend_CreateTable_NameValidation."}
 gaps: []
 items_still_open:
+  - "service/s3tables@v1.30.0 added 15 operations that are not implemented: CompleteTableMigration, DeleteStorageLensConfiguration, DisassociateTableReplication, GetChannel, GetStorageLensConfiguration, GetTableBucketLogging, GetTableMigration, ListStorageLensConfigurations, ListTableMigrations, PutRows, PutStorageLensConfiguration, PutTableBucketLogging, StartTableMigration, SyncTableMigration, UpdateTableMigration. New SDK surface, not yet modelled."
 leaks: {status: clean, note: "no goroutines/janitors in this service; all state lives in InMemoryBackend's store.Table/map fields guarded by lockmetrics.RWMutex, snapshotted via Handler.Snapshot/Restore delegation to InMemoryBackend"}
 ---
 

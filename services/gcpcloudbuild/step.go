@@ -324,10 +324,12 @@ func (r *runner) scriptsDir() string { return filepath.Join(r.auxDir(), "scripts
 func (r *runner) volumeDir(name string) (string, error) {
 	dir := filepath.Join(r.auxDir(), "volumes", name)
 
+	//nolint:gosec // G301: bind-mounted into build step containers (another uid)
 	if err := os.MkdirAll(dir, workDirPerm); err != nil {
 		return "", fmt.Errorf("create volume %q: %w", name, err)
 	}
 
+	//nolint:gosec // G302: bind-mounted into build step containers (another uid)
 	if err := os.Chmod(dir, workDirPerm); err != nil {
 		return "", fmt.Errorf("create volume %q: %w", name, err)
 	}
@@ -337,6 +339,7 @@ func (r *runner) volumeDir(name string) (string, error) {
 
 // writeScript stores a step's script outside the workspace and returns its path inside the container.
 func (r *runner) writeScript(i int, script string) (string, error) {
+	//nolint:gosec // G301: bind-mounted into build step containers (another uid)
 	if err := os.MkdirAll(r.scriptsDir(), workDirPerm); err != nil {
 		return "", fmt.Errorf("create script dir: %w", err)
 	}
@@ -347,6 +350,7 @@ func (r *runner) writeScript(i int, script string) (string, error) {
 
 	name := "step-" + strconv.Itoa(i) + ".sh"
 
+	//nolint:gosec // G306: bind-mounted into build step containers (another uid)
 	if err := os.WriteFile(filepath.Join(r.scriptsDir(), name), []byte(script), scriptPerm); err != nil {
 		return "", fmt.Errorf("write script: %w", err)
 	}

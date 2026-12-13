@@ -106,46 +106,99 @@ func TestDataCatalogEncryptionSettings(t *testing.T) {
 	}
 }
 
-// TestDataCatalogExportConfiguration verifies the default-disabled state, an
-// ENABLED transition with encryption config round-tripping, and ExportSetting validation.
 func TestDataCatalogExportConfiguration(t *testing.T) {
 	t.Parallel()
-	h := newGlueHandler(t)
 
-	out := dispatchNewOp(t, h, "GetDataCatalogExportConfiguration", map[string]any{})
-	assert.Equal(t, "DISABLED", out["ExportSetting"])
-	assert.Equal(t, "DISABLED", out["Status"])
-	assert.Nil(t, out["CreatedAt"])
+	enc := map[string]any{"EncryptionConfiguration": map[string]any{
+		"SseAlgorithm": "aws:kms", "KmsKeyArn": "arn:aws:kms:us-east-1:123456789012:key/test-key",
+	}}
 
-	putOut := dispatchNewOp(t, h, "PutDataCatalogExportConfiguration", map[string]any{
-		"ExportSetting": "ENABLED",
-		"EncryptionConfiguration": map[string]any{
-			"SseAlgorithm": "aws:kms",
-			"KmsKeyArn":    "arn:aws:kms:us-east-1:123456789012:key/test-key",
+	tests := []struct {
+		check func(t *testing.T, got map[string]any)
+		want  map[string]string
+		name  string
+		puts  []map[string]any
+		code  int
+	}{
+		{
+			name: "default",
+			want: map[string]string{"Assets": "DISABLED", "DataQuality": "DISABLED", "Lineage": "DISABLED"},
+			code: http.StatusOK,
+			check: func(t *testing.T, got map[string]any) {
+				t.Helper()
+				assert.Nil(t, got["CreatedAt"])
+				assert.Nil(t, got["S3TablesConfiguration"])
+			},
 		},
-	})
-	assert.Equal(t, "ENABLED", putOut["ExportSetting"])
-	encConf, _ := putOut["EncryptionConfiguration"].(map[string]any)
-	require.NotNil(t, encConf)
-	assert.Equal(t, "aws:kms", encConf["SseAlgorithm"])
-	// Output carries no Status/S3TableBucketArn/timestamps at all.
-	assert.Nil(t, putOut["Status"])
-	assert.Nil(t, putOut["S3TableBucketArn"])
+		{
+			name: "enable assets with encryption",
+			puts: []map[string]any{{
+				"Assets": map[string]any{"S3TablesExport": "ENABLED"}, "S3TablesConfiguration": enc,
+			}},
+			want: map[string]string{"Assets": "ENABLED", "DataQuality": "DISABLED", "Lineage": "DISABLED"},
+			code: http.StatusOK,
+			check: func(t *testing.T, got map[string]any) {
+				t.Helper()
+				assert.NotNil(t, got["CreatedAt"])
+				assert.NotNil(t, got["UpdatedAt"])
+				cfg, _ := got["S3TablesConfiguration"].(map[string]any)
+				require.NotNil(t, cfg)
+				encCfg, _ := cfg["EncryptionConfiguration"].(map[string]any)
+				assert.Equal(t, "aws:kms", encCfg["SseAlgorithm"])
+				assert.Nil(t, cfg["TableBucketArn"])
+			},
+		},
+		{
+			name: "categories merge",
+			puts: []map[string]any{
+				{"Assets": map[string]any{"S3TablesExport": "ENABLED"}},
+				{"Lineage": map[string]any{"S3TablesExport": "ENABLED"}},
+				{"Assets": map[string]any{"S3TablesExport": "DISABLED"}},
+			},
+			want: map[string]string{"Assets": "DISABLED", "DataQuality": "DISABLED", "Lineage": "ENABLED"},
+			code: http.StatusOK,
+		},
+		{
+			name: "invalid setting",
+			puts: []map[string]any{{"DataQuality": map[string]any{"S3TablesExport": "MAYBE"}}},
+			code: http.StatusBadRequest,
+		},
+	}
 
-	getOut := dispatchNewOp(t, h, "GetDataCatalogExportConfiguration", map[string]any{})
-	assert.Equal(t, "ENABLED", getOut["ExportSetting"])
-	assert.Equal(t, "ENABLED", getOut["Status"])
-	assert.NotNil(t, getOut["CreatedAt"])
-	assert.NotNil(t, getOut["UpdatedAt"])
-	// S3TableBucketArn has no corresponding input anywhere in this API -- must
-	// never be fabricated (see PARITY.md gaps).
-	assert.Nil(t, getOut["S3TableBucketArn"])
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	rr := doGlueOp(t, h, "PutDataCatalogExportConfiguration", map[string]any{
-		"ExportSetting": "MAYBE",
-	})
-	assert.Equal(t, http.StatusBadRequest, rr.Code)
-	assert.Contains(t, rr.Body.String(), "InvalidInputException")
+			h := newGlueHandler(t)
+
+			for _, p := range tt.puts {
+				rr := doGlueOp(t, h, "PutDataCatalogExportConfiguration", p)
+				if tt.code != http.StatusOK {
+					assert.Equal(t, tt.code, rr.Code)
+					assert.Contains(t, rr.Body.String(), "InvalidInputException")
+
+					return
+				}
+
+				require.Equal(t, http.StatusOK, rr.Code)
+			}
+
+			got := dispatchNewOp(t, h, "GetDataCatalogExportConfiguration", map[string]any{})
+
+			for category, setting := range tt.want {
+				res, _ := got[category].(map[string]any)
+				require.NotNil(t, res, category)
+				assert.Equal(t, setting, res["S3TablesExport"], category)
+
+				state, _ := res["S3TablesExportState"].(map[string]any)
+				assert.Equal(t, setting, state["Status"], category)
+			}
+
+			if tt.check != nil {
+				tt.check(t, got)
+			}
+		})
+	}
 }
 
 // TestCatalogImport_Lifecycle verifies that ImportCatalogToGlue sets the

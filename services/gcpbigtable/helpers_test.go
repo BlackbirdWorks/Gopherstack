@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"cloud.google.com/go/bigtable"
+	admin "cloud.google.com/go/bigtable/admin/apiv2"
+	"cloud.google.com/go/bigtable/admin/apiv2/adminpb"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/api/option"
 	"google.golang.org/grpc"
@@ -25,8 +27,8 @@ const (
 type env struct {
 	handler *gcpbigtable.Handler
 	conn    *grpc.ClientConn
-	iac     *bigtable.InstanceAdminClient
-	ac      *bigtable.AdminClient
+	iac     *instanceAdmin
+	ac      *tableAdmin
 }
 
 func newEnv(t *testing.T) *env {
@@ -48,15 +50,19 @@ func newEnvWithBackend(t *testing.T, b *gcpbigtable.InMemoryBackend) *env {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
 
-	iac, err := bigtable.NewInstanceAdminClient(t.Context(), project, option.WithGRPCConn(conn))
+	iamc := newIAMClients(conn)
+
+	iac, err := admin.NewBigtableInstanceAdminClient(t.Context(), option.WithGRPCConn(conn))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = iac.Close() })
 
-	ac, err := bigtable.NewAdminClient(t.Context(), project, instance, option.WithGRPCConn(conn))
+	ac, err := admin.NewBigtableTableAdminClient(t.Context(), option.WithGRPCConn(conn))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ac.Close() })
 
-	return &env{handler: h, conn: conn, iac: iac, ac: ac}
+	return &env{
+		handler: h, conn: conn, iac: &instanceAdmin{c: iac, iamc: iamc}, ac: &tableAdmin{c: ac, iamc: iamc},
+	}
 }
 
 func (e *env) createInstance(t *testing.T, id string) {
@@ -93,10 +99,10 @@ func (e *env) client(t *testing.T) *bigtable.Client {
 	return c
 }
 
-func tableConf(table string, families ...string) *bigtable.TableConf {
-	conf := &bigtable.TableConf{TableID: table, ColumnFamilies: map[string]bigtable.Family{}}
+func tableConf(table string, families ...string) *tableSpec {
+	conf := &tableSpec{id: table, families: map[string]*adminpb.ColumnFamily{}}
 	for _, f := range families {
-		conf.ColumnFamilies[f] = bigtable.Family{}
+		conf.families[f] = &adminpb.ColumnFamily{}
 	}
 
 	return conf

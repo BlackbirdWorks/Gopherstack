@@ -44,6 +44,7 @@ import (
 	"github.com/blackbirdworks/gopherstack/pkgs/service"
 	"github.com/blackbirdworks/gopherstack/pkgs/testleak"
 	cloudtrailbackend "github.com/blackbirdworks/gopherstack/services/cloudtrail"
+	ddbbackend "github.com/blackbirdworks/gopherstack/services/dynamodb"
 )
 
 const (
@@ -523,7 +524,14 @@ func TestServerSoak_BoundedGrowth(t *testing.T) {
 	ct, ok := serviceByName(services)["CloudTrail"].(*cloudtrailbackend.Handler)
 	require.True(t, ok)
 
-	env := &leakEnv{cfg: soakConfig(t, srv.URL), resetBounded: ct.Reset}
+	ddb, ok := serviceByName(services)["DynamoDB"].(*ddbbackend.DynamoDBHandler)
+	require.True(t, ok)
+
+	env := &leakEnv{
+		cfg:          soakConfig(t, srv.URL),
+		resetBounded: ct.Reset,
+		drainDeleted: func() { ddb.DrainDeletedTables(context.Background()) },
+	}
 
 	clients := newSoakClients(env.cfg)
 

@@ -430,6 +430,7 @@ func (e *workerEngine) stage(in workerSpecInput) (string, error) {
 		return "", fmt.Errorf("worker dir: %w", err)
 	}
 
+	//nolint:gosec // G302: the worker directory is mounted into the Connect container (another uid)
 	if err = os.Chmod(dir, workerDirMode); err != nil {
 		_ = os.RemoveAll(dir)
 
@@ -437,6 +438,7 @@ func (e *workerEngine) stage(in workerSpecInput) (string, error) {
 	}
 
 	pluginDir := filepath.Join(dir, "plugins")
+	//nolint:gosec // G301: the worker directory is mounted into the Connect container (another uid)
 	if err = os.Mkdir(pluginDir, workerDirMode); err != nil {
 		_ = os.RemoveAll(dir)
 
@@ -455,6 +457,7 @@ func (e *workerEngine) stage(in workerSpecInput) (string, error) {
 
 	if in.conn.KafkaClusterEncryptionInTransit == workerEncryptionTLS && e.cfg.TrustCAPEM != nil {
 		if pem := e.cfg.TrustCAPEM(); len(pem) > 0 {
+			//nolint:gosec // G306: the worker directory is mounted into the Connect container (another uid)
 			if err = os.WriteFile(filepath.Join(dir, "ca.pem"), pem, workerFileMode); err != nil {
 				_ = os.RemoveAll(dir)
 
@@ -466,6 +469,7 @@ func (e *workerEngine) stage(in workerSpecInput) (string, error) {
 	}
 
 	props := workerProperties(in, trust)
+	//nolint:gosec // G306: the worker directory is mounted into the Connect container (another uid)
 	if err = os.WriteFile(filepath.Join(dir, "worker.properties"), []byte(props), workerFileMode); err != nil {
 		_ = os.RemoveAll(dir)
 
@@ -482,6 +486,7 @@ func (e *workerEngine) installPlugin(pluginDir string, p CustomPlugin) error {
 	}
 
 	dst := filepath.Join(pluginDir, safeName(p.Name))
+	//nolint:gosec // G301: the worker directory is mounted into the Connect container (another uid)
 	if err = os.Mkdir(dst, workerDirMode); err != nil {
 		return fmt.Errorf("plugin dir: %w", err)
 	}
@@ -490,6 +495,7 @@ func (e *workerEngine) installPlugin(pluginDir string, p CustomPlugin) error {
 		return unzipPlugin(data, dst)
 	}
 
+	//nolint:gosec // G306: the worker directory is mounted into the Connect container (another uid)
 	return os.WriteFile(
 		filepath.Join(dst, safeName(p.Name)+".jar"),
 		data,

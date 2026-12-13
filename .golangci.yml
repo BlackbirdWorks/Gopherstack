@@ -500,14 +500,7 @@ linters:
         linters: [ govet ]
       - path: 'kms/models.go'
         linters: [ govet ]
-      # The DAX data-plane integration tests drive the real amazon-dax-go client,
-      # which parses expressions with the old ANTLR Go runtime whose shared
-      # ATN/DFA caches are not goroutine-safe. The expression-bearing tests must
-      # therefore run sequentially, so paralleltest is not applicable here.
-      - path: 'dax/dataplane_integration_test.go'
-        linters: [ paralleltest ]
-      - path: 'dax/dataplane_errors_test.go'
-        linters: [ paralleltest ]
+      # The DAX data-plane integration tests share the container's single DAX listener.
       - path: 'test/integration/dax_dataplane_test.go'
         linters: [ paralleltest ]
       # storage_dataplane_test.go's SharedKey-auth-path subtest deliberately

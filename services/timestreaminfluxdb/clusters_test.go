@@ -40,8 +40,6 @@ func TestDBClusterLifecycle(t *testing.T) {
 			assert.Equal(t, types.FailoverModeAutomatic, c.FailoverMode)
 			assert.Equal(t, int32(8086), aws.ToInt32(c.Port))
 			assert.Equal(t, int32(400), aws.ToInt32(c.AllocatedStorage))
-			assert.Equal(t, int32(1), aws.ToInt32(c.ClusterConfiguration.IngestQueryInstances))
-			assert.Equal(t, int32(2), aws.ToInt32(c.ClusterConfiguration.QueryOnlyInstances))
 
 			members, err := f.client.ListDbInstancesForCluster(
 				t.Context(),

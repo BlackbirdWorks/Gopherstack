@@ -5,7 +5,7 @@
 # AND check the SDK module for ops added since sdk_version. Only audit changed/new surface;
 # trust rows marked ok whose files are unchanged since last_audit_commit.
 service: ssm
-sdk_module: aws-sdk-go-v2/service/ssm@v1.79.3
+sdk_module: aws-sdk-go-v2/service/ssm@v1.85.1
 last_audit_commit: a72029cb1  # 2026-09-24 automation-execution/CancelMaintenanceWindowExecution sweep
 last_audit_date: 2026-10-11
 overall: A                 # cursor-population sweep (2026-08-29, fix/wrapper-key-sweep-rds-cloudwatch-sqs-sns):
@@ -399,7 +399,8 @@ structural_gaps:
   - "StartChangeRequestExecution AutoApprove/ChangeDetails/ScheduledEndTime need a change-template approval workflow."
   - "GetMaintenanceWindowExecutionTaskInvocation Parameters: no per-invocation parameter snapshot is kept."
   - "GetDeployablePatchSnapshotForInstance BaselineOverride and DescribePatchGroupState's 6 security-update/pending-reboot counters need real per-instance effective-patch and compliance computation."
-items_still_open: []
+items_still_open:
+  - "service/ssm@v1.85.1 added 2 operations that are not implemented: DeregisterDefaultHostManagementConfiguration, RegisterDefaultHostManagementConfiguration. New SDK surface, not yet modelled."
 deferred: []              # phase-2 (2026-07-24): closed CreateAssociationInput/UpdateAssociationInput/
                            # CreateAssociationBatchRequestEntry field gaps (bd gopherstack-ouvq),
                            # CreateOpsItemInput/UpdateOpsItemInput field gaps (bd gopherstack-iq4m),

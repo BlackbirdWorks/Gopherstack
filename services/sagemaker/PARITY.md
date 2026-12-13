@@ -1,5 +1,5 @@
 service: sagemaker
-sdk_module: aws-sdk-go-v2/service/sagemaker@v1.282.2   # version audited against (parity-5)
+sdk_module: aws-sdk-go-v2/service/sagemaker@v1.297.0   # version audited against (parity-5)
 last_audit_commit: 356d8cfa9  # HEAD when this manifest was written
 last_audit_date: 2026-10-10
                        # 2026-09-20 (sagemaker-resources terraform coverage): CreateProject never
@@ -304,7 +304,8 @@ families:
 
 gaps: []
 
-items_still_open: []
+items_still_open:
+  - "service/sagemaker@v1.297.0 added 50 operations that are not implemented: AddCandidate, AddInferenceGateway, CreateClusterExtension, CreateGlobalInferenceGateway, CreateInferenceRouter, CreateLeaderboard, CreateModelMonitorConfig, CreateTrainingSession, DeleteCandidate, DeleteClusterExtension, DeleteEndpointPolicy, DeleteGlobalInferenceGateway, DeleteInferenceRouter, DeleteLeaderboard, DeleteModelMonitorConfig, DeleteTrainingSession, DescribeCapacityReservation, DescribeClusterExtension, DescribeClusterOperation, DescribeGlobalInferenceGateway, DescribeInferenceRouter, DescribeResourceAssociations, DescribeTrainingSession, GetCandidate, GetCapacityReservationUsage, GetEndpointPolicy, GetLeaderboard, GetModelMonitorConfig, GetModelMonitorExecution, ListCandidates, ListCapacityReservations, ListClusterExtensionVersions, ListClusterExtensions, ListClusterOperations, ListGlobalInferenceGateways, ListInferenceGateways, ListInferenceRouters, ListLeaderboards, ListModelMonitorConfigs, ListModelMonitorExecutions, ListTrainingSessions, MoveClusterNodes, PutEndpointPolicy, RemoveInferenceGateway, StopTrainingSession, UpdateClusterExtension, UpdateGlobalInferenceGateway, UpdateInferenceRouter, UpdateModelMonitorConfig, UpdateTrainingPlan. New SDK surface, not yet modelled."
 structural_gaps:
   - "Container-backed workloads need a reachable container runtime (SAGEMAKER_ENGINE=docker, or --engines=docker/auto): with the default stub engine endpoints and jobs stay control-plane objects and InvokeEndpoint returns ServiceUnavailable. Files created by containers running as root in new sub-directories of the staging area may not be removable by the emulator user."
   - "Presigned URL expiry (2026-10-07): ExpiresInSeconds/SessionExpirationDurationInSeconds are range-checked against the API reference but not enforced; the synthetic AuthorizedUrl is not served by anything that could expire or single-use it."

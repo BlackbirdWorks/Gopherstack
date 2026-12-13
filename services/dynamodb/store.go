@@ -551,13 +551,12 @@ func (t *Table) splitActiveShard() {
 		return // already closed
 	}
 
-	endSeq := max(t.streamSeq-int64(maxStreamRecords), last.StartingSequenceNum)
-	last.EndingSequenceNum = endSeq
+	last.EndingSequenceNum = max(t.streamSeq-1, last.StartingSequenceNum)
 	newIdx := int64(len(t.StreamShards) + 1)
 	t.StreamShards = append(t.StreamShards, StreamShard{
 		ShardID:             fmt.Sprintf("shardId-%020d-00000001", newIdx),
 		ParentShardID:       last.ShardID,
-		StartingSequenceNum: t.streamSeq - int64(maxStreamRecords) + 1,
+		StartingSequenceNum: t.streamSeq,
 	})
 }
 

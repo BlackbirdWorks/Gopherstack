@@ -147,18 +147,6 @@ func newTagHandle[V any](rec *V, get func(*V) *map[string]string) tagHandle {
 func (b *InMemoryBackend) extraTagHandleLocked(resourceARN string) (tagHandle, bool) {
 	now := time.Now()
 
-	if r, ok := b.proxies.Get(resourceARN); ok && !r.expired(now) {
-		return newTagHandle(r, func(x *proxyRecord) *map[string]string { return &x.Tags }), true
-	}
-
-	if r, ok := b.proxyConfigs.Get(resourceARN); ok {
-		return newTagHandle(r, func(x *proxyConfigRecord) *map[string]string { return &x.Tags }), true
-	}
-
-	if r, ok := b.proxyRuleGroups.Get(resourceARN); ok {
-		return newTagHandle(r, func(x *proxyRuleGroupRecord) *map[string]string { return &x.Tags }), true
-	}
-
 	if r, ok := b.vpcEndpoints.Get(resourceARN); ok && !r.expired(now) {
 		return newTagHandle(r, func(x *vpcEndpointRecord) *map[string]string { return &x.Tags }), true
 	}

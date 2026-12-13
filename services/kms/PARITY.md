@@ -1,6 +1,6 @@
 ---
 service: kms
-sdk_module: aws-sdk-go-v2/service/kms@v1.61.4
+sdk_module: aws-sdk-go-v2/service/kms@v1.64.1
 last_audit_commit: d1ed0e39b  # 2026-09-23 (gopherstack-6u8p4): AWS-managed key lazy provisioning
 last_audit_date: 2026-10-11
 overall: A            # Full sweep of the 5 gaps/2 deferred items this file previously
@@ -87,6 +87,7 @@ families:
   multi_region: {status: ok, note: "ReplicateKey/UpdatePrimaryRegion primary<->replica promotion verified by existing TestUpdatePrimaryRegion_RoleSwap; DescribeKey MultiRegionConfiguration built correctly for both primary and replica sides"}
 gaps: []
 items_still_open:
+  - "service/kms@v1.64.1 added 2 operations that are not implemented: Decapsulate, Encapsulate. New SDK surface, not yet modelled."
   - "Grants as an authorization source in IAM policy evaluation: the iam EnforcementMiddleware (services/iam/middleware.go:87 enforceIAMPolicy) evaluates identity and key policies only and does not consult KMS grants, so a grantee with no policy allow is denied there; IAM/resource-policy evaluation is out of scope (gopherstack-tnqy.6). Tokens presented to Encrypt/Decrypt/GenerateDataKey* are validated for existence, TTL, operations and constraints (grants.go:235)."
 structural_gaps:
   - "External key store proxies are never contacted: XksProxyUriUnreachable/IncorrectAuthenticationCredential/InvalidResponse, XksKeyNotFound/XksKeyInvalidConfiguration for the external key itself, and VPC endpoint service existence checks need a real proxy or VPC."

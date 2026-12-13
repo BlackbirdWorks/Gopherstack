@@ -93,6 +93,7 @@ func (c *Client) ListTagsForResource(ctx context.Context, in *ListTagsForResourc
 
 type PutMetricAlarmInput struct {
 	AlarmName                        *string
+	ActionConfiguration              *types.ActionConfiguration
 	ActionsEnabled                   *bool
 	AlarmActions                     []string
 	AlarmDescription                 *string
@@ -185,6 +186,7 @@ func (c *Client) UntagResource(ctx context.Context, in *UntagResourceInput) (*Un
 }
 
 type MetricAlarm struct {
+	ActionConfiguration                *types.ActionConfiguration
 	ActionsEnabled                     *bool
 	AlarmActions                       []string
 	AlarmArn                           *string

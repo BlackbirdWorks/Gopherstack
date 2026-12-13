@@ -1,5 +1,5 @@
 service: databrew
-sdk_module: aws-sdk-go-v2/service/databrew@v1.47.3
+sdk_module: aws-sdk-go-v2/service/databrew@v1.51.0
 last_audit_commit: 75c14a90f
 last_audit_date: 2026-10-10
 overall: A            # 2026-07-23: genuine fixes found across recipe version history, job/dataset field gaps, and an invented UpdateProject field
