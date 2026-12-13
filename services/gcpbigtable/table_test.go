@@ -1,24 +1,28 @@
 package gcpbigtable_test
 
 import (
+	"maps"
+	"slices"
 	"testing"
 	"time"
 
 	"cloud.google.com/go/bigtable"
+	"cloud.google.com/go/bigtable/admin/apiv2/adminpb"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
 )
 
-func familyPolicies(t *testing.T, e *env, table string) map[string]string {
+func familyPolicies(t *testing.T, e *env, table string) map[string]*adminpb.GcRule {
 	t.Helper()
 
 	info, err := e.ac.TableInfo(t.Context(), table)
 	require.NoError(t, err)
 
-	out := map[string]string{}
-	for _, f := range info.FamilyInfos {
-		out[f.Name] = f.GCPolicy
+	out := map[string]*adminpb.GcRule{}
+	for name, f := range info.GetColumnFamilies() {
+		out[name] = f.GetGcRule()
 	}
 
 	return out
@@ -31,15 +35,14 @@ func TestTableLifecycle(t *testing.T) {
 	e.createInstance(t, instance)
 	ctx := t.Context()
 
-	require.NoError(t, e.ac.CreateTableFromConf(ctx, &bigtable.TableConf{
-		TableID:   "alpha",
-		SplitKeys: []string{"m"},
-		ColumnFamilies: map[string]bigtable.Family{
-			"cf1": {GCPolicy: bigtable.MaxVersionsPolicy(3)},
-			"cf2": {GCPolicy: bigtable.MaxAgePolicy(24 * time.Hour)},
+	require.NoError(t, e.ac.CreateTableFromConf(ctx, &tableSpec{
+		id:     "alpha",
+		splits: []string{"m"},
+		families: map[string]*adminpb.ColumnFamily{
+			"cf1": gcFamily(maxVersions(3)),
+			"cf2": gcFamily(maxAge(24 * time.Hour)),
 			"cf3": {},
 		},
-		DeletionProtection: bigtable.Unprotected,
 	}))
 	require.NoError(t, e.ac.CreateTable(ctx, "beta"))
 
@@ -49,13 +52,13 @@ func TestTableLifecycle(t *testing.T) {
 
 	info, err := e.ac.TableInfo(ctx, "alpha")
 	require.NoError(t, err)
-	assert.ElementsMatch(t, []string{"cf1", "cf2", "cf3"}, info.Families)
-	assert.Equal(t, bigtable.Unprotected, info.DeletionProtection)
+	assert.ElementsMatch(t, []string{"cf1", "cf2", "cf3"}, slices.Collect(maps.Keys(info.GetColumnFamilies())))
+	assert.False(t, info.GetDeletionProtection())
 
 	pol := familyPolicies(t, e, "alpha")
-	assert.Equal(t, "versions() > 3", pol["cf1"])
-	assert.Equal(t, "age() > 1d", pol["cf2"])
-	assert.Equal(t, "<never>", pol["cf3"])
+	assert.True(t, proto.Equal(maxVersions(3), pol["cf1"]))
+	assert.True(t, proto.Equal(maxAge(24*time.Hour), pol["cf2"]))
+	assert.Nil(t, pol["cf3"].GetRule(), "no policy means nothing is collected")
 
 	assert.Equal(t, codes.AlreadyExists, code(e.ac.CreateTable(ctx, "alpha")))
 	assert.Equal(t, codes.InvalidArgument, code(e.ac.CreateTable(ctx, "bad table!")))
@@ -79,7 +82,7 @@ func TestColumnFamilies(t *testing.T) {
 	require.NoError(t, e.ac.CreateColumnFamily(ctx, "t", "cf"))
 	require.NoError(
 		t,
-		e.ac.CreateColumnFamilyWithConfig(ctx, "t", "cf2", bigtable.Family{GCPolicy: bigtable.MaxVersionsPolicy(1)}),
+		e.ac.CreateColumnFamilyWithConfig(ctx, "t", "cf2", gcFamily(maxVersions(1))),
 	)
 
 	assert.Equal(t, codes.AlreadyExists, code(e.ac.CreateColumnFamily(ctx, "t", "cf")))
@@ -92,16 +95,16 @@ func TestColumnFamilies(t *testing.T) {
 			ctx,
 			"t",
 			"cf",
-			bigtable.UnionPolicy(bigtable.MaxVersionsPolicy(2), bigtable.MaxAgePolicy(time.Hour)),
+			unionRule(maxVersions(2), maxAge(time.Hour)),
 		),
 	)
-	assert.Equal(t, "(versions() > 2 || age() > 1h)", familyPolicies(t, e, "t")["cf"])
+	assert.True(t, proto.Equal(unionRule(maxVersions(2), maxAge(time.Hour)), familyPolicies(t, e, "t")["cf"]))
 
-	require.NoError(t, e.ac.SetGCPolicy(ctx, "t", "cf", bigtable.NoGcPolicy()))
-	assert.Equal(t, "<never>", familyPolicies(t, e, "t")["cf"])
+	require.NoError(t, e.ac.SetGCPolicy(ctx, "t", "cf", noGCRule()))
+	assert.Nil(t, familyPolicies(t, e, "t")["cf"].GetRule())
 
-	assert.Equal(t, codes.InvalidArgument, code(e.ac.SetGCPolicy(ctx, "t", "cf", bigtable.MaxVersionsPolicy(0))))
-	assert.Equal(t, codes.NotFound, code(e.ac.SetGCPolicy(ctx, "t", "ghost", bigtable.MaxVersionsPolicy(1))))
+	assert.Equal(t, codes.InvalidArgument, code(e.ac.SetGCPolicy(ctx, "t", "cf", maxVersions(0))))
+	assert.Equal(t, codes.NotFound, code(e.ac.SetGCPolicy(ctx, "t", "ghost", maxVersions(1))))
 
 	require.NoError(t, e.ac.DeleteColumnFamily(ctx, "t", "cf2"))
 	assert.Equal(t, codes.NotFound, code(e.ac.DeleteColumnFamily(ctx, "t", "cf2")))
@@ -193,11 +196,11 @@ func TestTableUpdates(t *testing.T) {
 	require.NoError(t, e.ac.CreateTable(ctx, "t"))
 	require.NoError(t, e.ac.CreateColumnFamily(ctx, "t", "cf"))
 
-	require.NoError(t, e.ac.UpdateTableWithDeletionProtection(ctx, "t", bigtable.Protected))
+	require.NoError(t, e.ac.UpdateTableWithDeletionProtection(ctx, "t", true))
 
 	info, err := e.ac.TableInfo(ctx, "t")
 	require.NoError(t, err)
-	assert.Equal(t, bigtable.Protected, info.DeletionProtection)
+	assert.True(t, info.GetDeletionProtection())
 
 	assert.Equal(t, codes.FailedPrecondition, code(e.ac.DeleteTable(ctx, "t")))
 	assert.Equal(t, codes.FailedPrecondition, code(e.ac.DeleteColumnFamily(ctx, "t", "cf")))
@@ -206,16 +209,16 @@ func TestTableUpdates(t *testing.T) {
 
 	info, err = e.ac.TableInfo(ctx, "t")
 	require.NoError(t, err)
-	assert.Equal(t, 48*time.Hour, info.ChangeStreamRetention)
+	assert.Equal(t, 48*time.Hour, info.GetChangeStreamConfig().GetRetentionPeriod().AsDuration())
 
 	require.Error(t, e.ac.UpdateTableWithChangeStream(ctx, "t", 30*24*time.Hour), "retention above 7 days")
 	require.NoError(t, e.ac.UpdateTableDisableChangeStream(ctx, "t"))
 
 	info, err = e.ac.TableInfo(ctx, "t")
 	require.NoError(t, err)
-	assert.Nil(t, info.ChangeStreamRetention)
+	assert.Nil(t, info.GetChangeStreamConfig().GetRetentionPeriod())
 
-	require.NoError(t, e.ac.UpdateTableWithDeletionProtection(ctx, "t", bigtable.Unprotected))
+	require.NoError(t, e.ac.UpdateTableWithDeletionProtection(ctx, "t", false))
 	require.NoError(t, e.ac.DeleteTable(ctx, "t"))
 }
 
@@ -267,16 +270,16 @@ func TestBackups(t *testing.T) {
 
 	info, err := e.ac.BackupInfo(ctx, cluster, "bk")
 	require.NoError(t, err)
-	assert.Equal(t, "bk", info.Name)
-	assert.Equal(t, "READY", info.State)
-	assert.Equal(t, "src", info.SourceTable)
-	assert.Positive(t, info.SizeBytes)
-	assert.WithinDuration(t, expire, info.ExpireTime, time.Second)
+	assert.Equal(t, backupPath(cluster, "bk"), info.GetName())
+	assert.Equal(t, "READY", info.GetState().String())
+	assert.Equal(t, tableName("src"), info.GetSourceTable())
+	assert.Positive(t, info.GetSizeBytes())
+	assert.WithinDuration(t, expire, info.GetExpireTime().AsTime(), time.Second)
 
-	it := e.ac.Backups(ctx, cluster)
-	first, err := it.Next()
+	backups, err := e.ac.Backups(ctx, cluster)
 	require.NoError(t, err)
-	assert.Equal(t, "bk", first.Name)
+	require.NotEmpty(t, backups)
+	assert.Equal(t, backupPath(cluster, "bk"), backups[0].GetName())
 
 	require.NoError(t, e.ac.UpdateBackup(ctx, cluster, "bk", time.Now().Add(72*time.Hour)))
 	require.Error(t, e.ac.UpdateBackup(ctx, cluster, "bk", time.Now().Add(time.Hour)), "expiry under 6 hours")
@@ -328,8 +331,8 @@ func TestEncryptionInfo(t *testing.T) {
 	info, err := e.ac.EncryptionInfo(ctx, "t")
 	require.NoError(t, err)
 	require.Len(t, info["plain"], 1)
-	assert.Equal(t, bigtable.GoogleDefaultEncryption, info["plain"][0].Type)
+	assert.Equal(t, adminpb.EncryptionInfo_GOOGLE_DEFAULT_ENCRYPTION, info["plain"][0].GetEncryptionType())
 	require.Len(t, info["keyed"], 1)
-	assert.Equal(t, bigtable.CustomerManagedEncryption, info["keyed"][0].Type)
-	assert.Equal(t, key+"/cryptoKeyVersions/1", info["keyed"][0].KMSKeyVersion)
+	assert.Equal(t, adminpb.EncryptionInfo_CUSTOMER_MANAGED_ENCRYPTION, info["keyed"][0].GetEncryptionType())
+	assert.Equal(t, key+"/cryptoKeyVersions/1", info["keyed"][0].GetKmsKeyVersion())
 }

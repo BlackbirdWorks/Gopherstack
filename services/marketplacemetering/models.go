@@ -15,14 +15,16 @@ type Tag struct {
 
 // UsageAllocation splits a usage quantity across a unique tag set.
 type UsageAllocation struct {
-	Tags                   []Tag `json:"Tags,omitempty"`
-	AllocatedUsageQuantity int32 `json:"AllocatedUsageQuantity"`
+	AllocatedUsageQuantity          *int32  `json:"AllocatedUsageQuantity,omitempty"`
+	AllocatedUsageQuantityAsDecimal *string `json:"AllocatedUsageQuantityAsDecimal,omitempty"`
+	Tags                            []Tag   `json:"Tags,omitempty"`
 }
 
 // UsageRecord is the BatchMeterUsage record shape; timestamps are epoch-seconds numbers.
 type UsageRecord struct {
 	Timestamp            *awstime.EpochTime `json:"Timestamp,omitempty"`
 	Quantity             *int32             `json:"Quantity,omitempty"`
+	QuantityAsDecimal    *string            `json:"QuantityAsDecimal,omitempty"`
 	CustomerAWSAccountID string             `json:"CustomerAWSAccountId,omitempty"`
 	CustomerIdentifier   string             `json:"CustomerIdentifier,omitempty"`
 	Dimension            string             `json:"Dimension,omitempty"`
@@ -72,8 +74,8 @@ type StoredUsage struct {
 	CustomerAWSAccountID string            `json:"customerAwsAccountId"`
 	Dimension            string            `json:"dimension"`
 	Operation            string            `json:"operation"`
+	Quantity             Decimal           `json:"quantity"`
 	Allocations          []UsageAllocation `json:"allocations,omitempty"`
-	Quantity             int32             `json:"quantity"`
 }
 
 // License is a granted license that BatchMeterUsage records name through LicenseArn.

@@ -168,7 +168,13 @@ func apiGatewayConfigURL(base, serverID, user, ip string) (string, error) {
 		return "", fmt.Errorf("%w: identity provider url must target API Gateway", errSFTPDenied)
 	}
 
-	u = u.JoinPath("servers", serverID, "users", user, "config")
+	for _, seg := range []string{serverID, user} {
+		if seg == "." || seg == ".." {
+			return "", fmt.Errorf("%w: invalid path segment", errSFTPDenied)
+		}
+	}
+
+	u = u.JoinPath("servers", url.PathEscape(serverID), "users", url.PathEscape(user), "config")
 	q := u.Query()
 	q.Set("protocol", protocolSFTP)
 	q.Set("sourceIp", ip)

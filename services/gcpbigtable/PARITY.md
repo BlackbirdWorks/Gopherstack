@@ -1,6 +1,6 @@
 ---
 service: gcpbigtable
-sdk_module: cloud.google.com/go/bigtable@v1.58.0
+sdk_module: cloud.google.com/go/bigtable@v1.60.0
 last_audit_commit: fa4903d9d
 last_audit_date: 2026-10-25
 overall: B
@@ -87,7 +87,7 @@ items_still_open:
 leaks: {status: clean, note: "The only background resources are the grpc.Server and its serve goroutine; Shutdown stops the server and joins it."}
 ---
 
-Initial implementation (2026-10-25): google.bigtable.admin.v2 BigtableInstanceAdmin and BigtableTableAdmin plus google.bigtable.v2 Bigtable verified against cloud.google.com/go/bigtable v1.58.0 through the official admin, instance admin and data clients in the package tests.
+Initial implementation (2026-10-25): google.bigtable.admin.v2 BigtableInstanceAdmin and BigtableTableAdmin plus google.bigtable.v2 Bigtable verified against cloud.google.com/go/bigtable v1.58.0 (re-checked against v1.60.0, which sends MergeBytesToCell input as bytes_value) through the official admin, instance admin and data clients in the package tests.
 
 ## Emulator choices where the vendor is silent
 

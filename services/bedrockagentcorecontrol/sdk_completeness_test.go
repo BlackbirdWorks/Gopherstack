@@ -13,5 +13,9 @@ func TestSDKCompleteness(t *testing.T) {
 	t.Parallel()
 
 	h := bedrockagentcorecontrol.NewHandler(bedrockagentcorecontrol.NewInMemoryBackend("123456789012", "us-east-1"))
-	sdkcheck.CheckCompleteness(t, &sdk.Client{}, h.GetSupportedOperations(), []string{})
+	sdkcheck.CheckCompleteness(t, &sdk.Client{}, h.GetSupportedOperations(), []string{
+		"GetAgentInsightStore",
+		"ListAgentInsightStores",
+		"UpdateAgentInsightStore",
+	})
 }

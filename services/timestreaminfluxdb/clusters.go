@@ -17,6 +17,7 @@ const (
 
 // ClusterInput holds CreateDbCluster parameters.
 type ClusterInput struct {
+	Deployment       *DeploymentConfig
 	Tags             map[string]string
 	LogDelivery      *LogDelivery
 	Maintenance      *Maintenance
@@ -53,11 +54,16 @@ func (in *ClusterInput) defaults() {
 }
 
 func validateClusterInput(in *ClusterInput) error {
+	typeCheck := oneOf("dbInstanceType", in.DBInstanceType, instanceTypes())
+	if in.Deployment != nil && in.DBInstanceType == "" {
+		typeCheck = nil
+	}
+
 	checks := []error{
 		validateName(in.Name),
 		validateCredentials(in.Username, in.Password, in.Organization, in.Bucket),
 		validateNetwork(in.SubnetIDs, in.SecurityGroupIDs),
-		oneOf("dbInstanceType", in.DBInstanceType, instanceTypes()),
+		typeCheck,
 		oneOf("dbStorageType", in.DBStorageType, storageTypes()),
 		oneOf("deploymentType", in.DeploymentType, []string{deployReadReplicas}),
 		oneOf("networkType", in.NetworkType, networkTypes()),
@@ -178,6 +184,10 @@ func (b *InMemoryBackend) buildClusterLocked(sc scope, in *ClusterInput) *DBClus
 		PubliclyAccessible: in.Publicly,
 	}
 
+	if in.Deployment != nil {
+		p.Port = defaultPortV3
+	}
+
 	if in.AllocatedStorage != nil {
 		p.AllocatedStorage = *in.AllocatedStorage
 	}
@@ -186,17 +196,24 @@ func (b *InMemoryBackend) buildClusterLocked(sc scope, in *ClusterInput) *DBClus
 		p.Port = *in.Port
 	}
 
-	one, two := int32(1), int32(clusterNodes-1)
-	no := false
-
-	return &DBCluster{
+	c := &DBCluster{
 		ID: id, Name: in.Name, ARN: sc.arn("db-cluster/" + id), AccountID: sc.account, Region: sc.region,
 		Username: in.Username, Organization: in.Organization, Bucket: in.Bucket, Password: in.Password,
 		EngineType: engineV2, FailoverMode: in.FailoverMode, Tags: maps.Clone(in.Tags), CreatedAt: b.now(),
-		Token:     newToken(),
-		Config:    &ClusterConfig{DedicatedCompactor: &no, IngestQueryInstances: &one, QueryOnlyInstances: &two},
-		Placement: p, Pending: b.pend(statusCreating, false),
+		Token: newToken(), Placement: p, Pending: b.pend(statusCreating, false),
 	}
+
+	if in.Deployment != nil {
+		c.EngineType, c.Deployment = engineV3Enterprise, in.Deployment.clone()
+
+		return c
+	}
+
+	one, two := int32(1), int32(clusterNodes-1)
+	no := false
+	c.Config = &ClusterConfig{DedicatedCompactor: &no, IngestQueryInstances: &one, QueryOnlyInstances: &two}
+
+	return c
 }
 
 func (b *InMemoryBackend) buildMemberLocked(sc scope, c *DBCluster, n int) *DBInstance {
@@ -211,24 +228,32 @@ func (b *InMemoryBackend) buildMemberLocked(sc scope, c *DBCluster, n int) *DBIn
 	p.DeploymentType = deploySingleAZ
 	p.SubnetIDs, p.SecurityGroupIDs = slices.Clone(p.SubnetIDs), slices.Clone(p.SecurityGroupIDs)
 
+	var modes []string
+
+	if c.Deployment != nil {
+		nd := c.Deployment.nodes()[n-1]
+		mode, modes, p.DBInstanceType = "", nd.modes, nd.instanceType
+	}
+
 	return &DBInstance{
-		ID:           id,
-		Name:         fmt.Sprintf("%s-%d", c.Name, n),
-		ARN:          sc.arn("db-instance/" + id),
-		AccountID:    sc.account,
-		Region:       sc.region,
-		ClusterID:    c.ID,
-		Mode:         mode,
-		Username:     c.Username,
-		Organization: c.Organization,
-		Password:     c.Password,
-		Token:        c.Token,
-		Bucket:       c.Bucket,
-		AZ:           sc.region + string(rune('a'+(n-1)%clusterNodes)),
-		EngineType:   c.EngineType,
-		CreatedAt:    b.now(),
-		Placement:    p,
-		Pending:      c.Pending,
+		InstanceModes: modes,
+		ID:            id,
+		Name:          fmt.Sprintf("%s-%d", c.Name, n),
+		ARN:           sc.arn("db-instance/" + id),
+		AccountID:     sc.account,
+		Region:        sc.region,
+		ClusterID:     c.ID,
+		Mode:          mode,
+		Username:      c.Username,
+		Organization:  c.Organization,
+		Password:      c.Password,
+		Token:         c.Token,
+		Bucket:        c.Bucket,
+		AZ:            sc.region + string(rune('a'+(n-1)%clusterNodes)),
+		EngineType:    c.EngineType,
+		CreatedAt:     b.now(),
+		Placement:     p,
+		Pending:       c.Pending,
 	}
 }
 
@@ -239,12 +264,20 @@ func (b *InMemoryBackend) putMembersLocked(sc scope, c *DBCluster, restoreFrom s
 		kind = statusRestoring
 	}
 
-	for n := 1; n <= clusterNodes; n++ {
+	for n := 1; n <= c.nodeCount(); n++ {
 		m := b.buildMemberLocked(sc, c, n)
 		m.RestoreFrom = restoreFrom
 		b.instances.Put(m)
 		b.startEngineLocked(m, kind)
 	}
+}
+
+func (c *DBCluster) nodeCount() int {
+	if c.Deployment == nil {
+		return clusterNodes
+	}
+
+	return len(c.Deployment.nodes())
 }
 
 // clusterStateLocked is the cluster status; a member that is not available holds the cluster back.
@@ -255,6 +288,10 @@ func (b *InMemoryBackend) clusterStateLocked(c *DBCluster) string {
 	}
 
 	for _, m := range b.membersLocked(c.ID) {
+		if m.Pending.Kind == statusDeleting {
+			continue
+		}
+
 		if ms := b.state(m.Pending); ms != statusAvailable {
 			return ms
 		}
@@ -348,6 +385,7 @@ func (b *InMemoryBackend) ListDBClusters(
 
 // ClusterUpdate holds UpdateDbCluster parameters.
 type ClusterUpdate struct {
+	Deployment       *DeploymentConfig
 	LogDelivery      *LogDelivery
 	Maintenance      *Maintenance
 	Port             *int32
@@ -359,6 +397,10 @@ type ClusterUpdate struct {
 }
 
 func validateClusterUpdate(u ClusterUpdate) error {
+	if u.Deployment != nil && u.DBInstanceType != "" {
+		return invalid("dbInstanceType and deploymentConfiguration can't both be specified")
+	}
+
 	for _, err := range []error{
 		validateLogDelivery(u.LogDelivery), validateMaintenance(u.Maintenance), validateBackupConfigs(u.BackupConfigs),
 	} {
@@ -410,6 +452,10 @@ func (b *InMemoryBackend) UpdateDBCluster(ctx context.Context, id string, u Clus
 		return "", conflict("DB cluster %s is %s", id, st)
 	}
 
+	if u.Deployment != nil && c.Deployment == nil {
+		return "", invalid("deploymentConfiguration is supported only by %s clusters", engineV3Enterprise)
+	}
+
 	if ierr := b.groupExistsLocked(sc, u.ParameterGroupID); ierr != nil {
 		return "", ierr
 	}
@@ -421,11 +467,20 @@ func (b *InMemoryBackend) UpdateDBCluster(ctx context.Context, id string, u Clus
 		kind = statusUpdatingInstanceType
 		b.setMemberType(c.ID, u.DBInstanceType)
 		c.Placement.DBInstanceType = u.DBInstanceType
+
+		if c.Deployment != nil {
+			c.Deployment.setInstanceType(u.DBInstanceType)
+		}
+	}
+
+	if u.Deployment != nil {
+		c.Deployment = u.Deployment.clone()
 	}
 
 	b.applyClusterUpdate(c, u)
 	c.Pending = b.pend(kind, false)
 	b.setMembersLocked(id, c.Pending, nil)
+	b.reconcileMembersLocked(sc, c)
 
 	if groupChanged {
 		b.recreateMembersLocked(id, kind)
@@ -569,5 +624,33 @@ func (b *InMemoryBackend) restartMembersLocked(clusterID string, only []string) 
 		if len(only) == 0 || slices.Contains(only, m.ID) {
 			b.restartEngineLocked(m, statusRebooting)
 		}
+	}
+}
+
+// reconcileMembersLocked makes the members match the topology: nodes keep their instance by position, new nodes
+// get a new instance and surplus instances start deleting.
+func (b *InMemoryBackend) reconcileMembersLocked(sc scope, c *DBCluster) {
+	if c.Deployment == nil {
+		return
+	}
+
+	want := c.Deployment.nodes()
+	have := slices.DeleteFunc(
+		b.membersLocked(c.ID),
+		func(m *DBInstance) bool { return m.Pending.Kind == statusDeleting },
+	)
+
+	for i, nd := range want {
+		if i < len(have) {
+			have[i].InstanceModes, have[i].Placement.DBInstanceType = nd.modes, nd.instanceType
+
+			continue
+		}
+
+		b.instances.Put(b.buildMemberLocked(sc, c, i+1))
+	}
+
+	for _, m := range have[min(len(want), len(have)):] {
+		m.Pending = b.pend(statusDeleting, false)
 	}
 }

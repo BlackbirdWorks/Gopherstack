@@ -1,6 +1,7 @@
 package marketplacemetering_test
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -37,7 +38,7 @@ func TestMeterUsage(t *testing.T) {
 		},
 		{
 			name:     "negative quantity",
-			mutate:   func(in *sdk.MeterUsageInput, _ time.Time) { in.UsageQuantity = new(int32(-1)) },
+			mutate:   func(in *sdk.MeterUsageInput, _ time.Time) { in.UsageQuantityAsDecimal = aws.String("-1") },
 			wantCode: "ValidationException",
 		},
 		{
@@ -53,15 +54,15 @@ func TestMeterUsage(t *testing.T) {
 		{
 			name: "allocations add up",
 			mutate: func(in *sdk.MeterUsageInput, _ time.Time) {
-				in.UsageQuantity = new(int32(5))
+				in.UsageQuantityAsDecimal = aws.String("5")
 				in.UsageAllocations = []types.UsageAllocation{
 					{
-						AllocatedUsageQuantity: new(int32(2)),
-						Tags:                   []types.Tag{{Key: aws.String("team"), Value: aws.String("a")}},
+						AllocatedUsageQuantityAsDecimal: aws.String("2"),
+						Tags:                            []types.Tag{{Key: aws.String("team"), Value: aws.String("a")}},
 					},
 					{
-						AllocatedUsageQuantity: new(int32(3)),
-						Tags:                   []types.Tag{{Key: aws.String("team"), Value: aws.String("b")}},
+						AllocatedUsageQuantityAsDecimal: aws.String("3"),
+						Tags:                            []types.Tag{{Key: aws.String("team"), Value: aws.String("b")}},
 					},
 				}
 			},
@@ -69,17 +70,20 @@ func TestMeterUsage(t *testing.T) {
 		{
 			name: "allocations do not add up",
 			mutate: func(in *sdk.MeterUsageInput, _ time.Time) {
-				in.UsageQuantity = new(int32(5))
-				in.UsageAllocations = []types.UsageAllocation{{AllocatedUsageQuantity: new(int32(2))}}
+				in.UsageQuantityAsDecimal = aws.String("5")
+				in.UsageAllocations = []types.UsageAllocation{{AllocatedUsageQuantityAsDecimal: aws.String("2")}}
 			},
 			wantCode: "InvalidUsageAllocationsException",
 		},
 		{
 			name: "duplicate allocation tags",
 			mutate: func(in *sdk.MeterUsageInput, _ time.Time) {
-				in.UsageQuantity = new(int32(4))
+				in.UsageQuantityAsDecimal = aws.String("4")
 				in.UsageAllocations = []types.UsageAllocation{
-					{AllocatedUsageQuantity: new(int32(2))}, {AllocatedUsageQuantity: new(int32(2))},
+					{
+						AllocatedUsageQuantityAsDecimal: aws.String("2"),
+					},
+					{AllocatedUsageQuantityAsDecimal: aws.String("2")},
 				}
 			},
 			wantCode: "InvalidUsageAllocationsException",
@@ -87,11 +91,11 @@ func TestMeterUsage(t *testing.T) {
 		{
 			name: "bad allocation tag",
 			mutate: func(in *sdk.MeterUsageInput, _ time.Time) {
-				in.UsageQuantity = new(int32(1))
+				in.UsageQuantityAsDecimal = aws.String("1")
 				in.UsageAllocations = []types.UsageAllocation{
 					{
-						AllocatedUsageQuantity: new(int32(1)),
-						Tags:                   []types.Tag{{Key: aws.String("k"), Value: aws.String("v<>")}},
+						AllocatedUsageQuantityAsDecimal: aws.String("1"),
+						Tags:                            []types.Tag{{Key: aws.String("k"), Value: aws.String("v<>")}},
 					},
 				}
 			},
@@ -146,7 +150,7 @@ func TestMeterUsage(t *testing.T) {
 
 			in := &sdk.MeterUsageInput{
 				ProductCode: aws.String(testProduct), UsageDimension: aws.String("Hosts"),
-				Timestamp: aws.Time(f.now().Add(-10 * time.Minute)), UsageQuantity: new(int32(3)),
+				Timestamp: aws.Time(f.now().Add(-10 * time.Minute)), UsageQuantityAsDecimal: aws.String("3"),
 			}
 			tt.mutate(in, f.now())
 
@@ -174,9 +178,9 @@ func TestMeterUsageIdempotency(t *testing.T) {
 			ProductCode: aws.String(
 				testProduct,
 			),
-			UsageDimension: aws.String("Hosts"),
-			Timestamp:      ts,
-			UsageQuantity:  new(int32(3)),
+			UsageDimension:         aws.String("Hosts"),
+			Timestamp:              ts,
+			UsageQuantityAsDecimal: aws.String("3"),
 		}
 	}
 
@@ -188,7 +192,7 @@ func TestMeterUsageIdempotency(t *testing.T) {
 	assert.Equal(t, first.MeteringRecordId, again.MeteringRecordId)
 
 	changed := base()
-	changed.UsageQuantity = new(int32(4))
+	changed.UsageQuantityAsDecimal = aws.String("4")
 	_, err = f.client.MeterUsage(t.Context(), changed)
 	assert.Equal(t, "DuplicateRequestException", apiCode(err))
 
@@ -202,7 +206,7 @@ func TestMeterUsageIdempotency(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, one.MeteringRecordId, replay.MeteringRecordId)
 
-	tokened.UsageQuantity = new(int32(9))
+	tokened.UsageQuantityAsDecimal = aws.String("9")
 	_, err = f.client.MeterUsage(t.Context(), tokened)
 	assert.Equal(t, "IdempotencyConflictException", apiCode(err))
 
@@ -235,10 +239,10 @@ func TestMeterUsageHourRounding(t *testing.T) {
 			start := f.now().Add(-3 * time.Hour).Truncate(time.Hour)
 			call := func(ts time.Time, q int32) (*sdk.MeterUsageOutput, error) {
 				return f.client.MeterUsage(t.Context(), &sdk.MeterUsageInput{
-					ProductCode:    aws.String(testProduct),
-					UsageDimension: aws.String("Hosts"),
-					Timestamp:      aws.Time(ts),
-					UsageQuantity:  aws.Int32(q),
+					ProductCode:            aws.String(testProduct),
+					UsageDimension:         aws.String("Hosts"),
+					Timestamp:              aws.Time(ts),
+					UsageQuantityAsDecimal: aws.String(strconv.Itoa(int(q))),
 				})
 			}
 
@@ -288,7 +292,7 @@ func TestBatchMeterUsage(t *testing.T) {
 				"Users",
 			),
 			Timestamp:          ts,
-			Quantity:           new(int32(2)),
+			QuantityAsDecimal:  aws.String("2"),
 			CustomerIdentifier: aws.String(sub.CustomerIdentifier),
 		}
 		mod(&r)

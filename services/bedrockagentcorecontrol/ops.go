@@ -65,7 +65,8 @@ func (h *Handler) ops() map[string]restroute.OpFunc {
 	}
 
 	ctxSpecial := map[string]ctxCallFn{
-		"SynchronizeGatewayTargets": b.synchronizeTargets,
+		"SynchronizeGatewayTargets":  b.synchronizeTargets,
+		"ResetTokenVaultKeyMaterial": b.resetTokenVaultKeyMaterial,
 	}
 
 	special := map[string]callFn{

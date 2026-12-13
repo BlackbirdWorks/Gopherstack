@@ -506,9 +506,10 @@ func (b *InMemoryBackend) list(sc scope, k *kindSpec, op string, in args) (*repl
 func (b *InMemoryBackend) filter(items []*Resource, op string, in args) []*Resource {
 	sp := specs()[op]
 	out := items[:0:0]
+	f := in.obj(keyFilter)
 
 	for _, r := range items {
-		if b.matches(r, sp, in) {
+		if b.matches(r, sp, in) && (f == nil || matchesCountFilter(r, f)) {
 			out = append(out, r)
 		}
 	}

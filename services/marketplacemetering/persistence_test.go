@@ -26,7 +26,7 @@ func TestSnapshotRestoreRoundTrip(t *testing.T) {
 
 	rec, err := src.client.MeterUsage(t.Context(), &sdk.MeterUsageInput{
 		ProductCode: aws.String("persisted"), UsageDimension: aws.String("Users"),
-		Timestamp: aws.Time(src.now().Add(-time.Minute)), UsageQuantity: new(int32(2)),
+		Timestamp: aws.Time(src.now().Add(-time.Minute)), UsageQuantityAsDecimal: aws.String("2"),
 	})
 	require.NoError(t, err)
 
@@ -42,10 +42,16 @@ func TestSnapshotRestoreRoundTrip(t *testing.T) {
 
 	dup, err := dst.client.BatchMeterUsage(t.Context(), &sdk.BatchMeterUsageInput{
 		ProductCode: aws.String("persisted"),
-		UsageRecords: []types.UsageRecord{{
-			Dimension: aws.String("Users"), Timestamp: aws.Time(got[0].Timestamp.Time), Quantity: new(int32(2)),
-			CustomerAWSAccountId: aws.String(testAccount),
-		}},
+		UsageRecords: []types.UsageRecord{
+			{
+				Dimension: aws.String(
+					"Users",
+				),
+				Timestamp:            aws.Time(got[0].Timestamp.Time),
+				QuantityAsDecimal:    aws.String("2"),
+				CustomerAWSAccountId: aws.String(testAccount),
+			},
+		},
 	})
 	require.NoError(t, err)
 	require.Len(t, dup.Results, 1)
@@ -75,7 +81,7 @@ func TestSnapshotRestoreLicenses(t *testing.T) {
 
 	out, err := dst.client.BatchMeterUsage(t.Context(), &sdk.BatchMeterUsageInput{
 		UsageRecords: []types.UsageRecord{{
-			Dimension: aws.String("Users"), Quantity: new(int32(1)), Timestamp: aws.Time(dst.now()),
+			Dimension: aws.String("Users"), QuantityAsDecimal: aws.String("1"), Timestamp: aws.Time(dst.now()),
 			LicenseArn: aws.String(lic.Arn),
 		}},
 	})

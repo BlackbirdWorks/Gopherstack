@@ -481,6 +481,11 @@ tasks:
     cmds:
       - go run ./cmd/rpcv2cborgen
 
+  rest-ops-gen:
+    desc: Regenerate services/*/ops.json (REST route and member tables) from the pinned aws-sdk-go-v2 modules; run after every SDK bump
+    cmds:
+      - go run ./cmd/restopsgen
+
   sfn-schema-gen:
     desc: Regenerate the SDK wire tables derived from the pinned aws-sdk-go-v2 modules (Step Functions sdkwire registry, models and dispatch; Cloud Control wire structs); run after every SDK bump
     cmds:

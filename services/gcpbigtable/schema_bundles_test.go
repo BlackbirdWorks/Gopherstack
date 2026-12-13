@@ -3,7 +3,7 @@ package gcpbigtable_test
 import (
 	"testing"
 
-	"cloud.google.com/go/bigtable"
+	"cloud.google.com/go/bigtable/admin/apiv2/adminpb"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -30,6 +30,13 @@ func field(name string, num int32, typ descriptorpb.FieldDescriptorProto_Type) *
 	}
 }
 
+func bundle(raw []byte, etag string) *adminpb.SchemaBundle {
+	return &adminpb.SchemaBundle{
+		Etag: etag,
+		Type: &adminpb.SchemaBundle_ProtoSchema{ProtoSchema: &adminpb.ProtoSchema{ProtoDescriptors: raw}},
+	}
+}
+
 func TestSchemaBundleLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -43,20 +50,12 @@ func TestSchemaBundleLifecycle(t *testing.T) {
 		field("y", 2, descriptorpb.FieldDescriptorProto_TYPE_STRING))
 	broken := descriptorSet(t, field("x", 1, descriptorpb.FieldDescriptorProto_TYPE_STRING))
 
-	conf := func(raw []byte) bigtable.SchemaBundleConf {
-		return bigtable.SchemaBundleConf{
-			TableID: "t", SchemaBundleID: "sb", ProtoSchema: &bigtable.ProtoSchemaInfo{ProtoDescriptors: raw},
-		}
-	}
-
-	require.NoError(t, e.ac.CreateSchemaBundle(ctx, &bigtable.SchemaBundleConf{
-		TableID: "t", SchemaBundleID: "sb", ProtoSchema: &bigtable.ProtoSchemaInfo{ProtoDescriptors: v1},
-	}))
+	require.NoError(t, e.ac.CreateSchemaBundle(ctx, "t", "sb", bundle(v1, "")))
 
 	info, err := e.ac.GetSchemaBundle(ctx, "t", "sb")
 	require.NoError(t, err)
-	assert.Equal(t, v1, info.SchemaBundle)
-	assert.NotEmpty(t, info.Etag)
+	assert.Equal(t, v1, info.GetProtoSchema().GetProtoDescriptors())
+	assert.NotEmpty(t, info.GetEtag())
 
 	names, err := e.ac.SchemaBundles(ctx, "t")
 	require.NoError(t, err)
@@ -64,23 +63,14 @@ func TestSchemaBundleLifecycle(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		update bigtable.UpdateSchemaBundleConf
+		etag   string
+		raw    []byte
 		want   codes.Code
+		ignore bool
 	}{
-		{name: "stale etag", want: codes.Aborted, update: bigtable.UpdateSchemaBundleConf{
-			SchemaBundleConf: bigtable.SchemaBundleConf{
-				TableID: "t", SchemaBundleID: "sb", Etag: "stale",
-				ProtoSchema: &bigtable.ProtoSchemaInfo{ProtoDescriptors: v2},
-			},
-		}},
-		{
-			name:   "incompatible",
-			want:   codes.FailedPrecondition,
-			update: bigtable.UpdateSchemaBundleConf{SchemaBundleConf: conf(broken)},
-		},
-		{name: "incompatible ignored", want: codes.OK, update: bigtable.UpdateSchemaBundleConf{
-			SchemaBundleConf: conf(broken), IgnoreWarnings: true,
-		}},
+		{name: "stale etag", want: codes.Aborted, etag: "stale", raw: v2},
+		{name: "incompatible", want: codes.FailedPrecondition, raw: broken},
+		{name: "incompatible ignored", want: codes.OK, raw: broken, ignore: true},
 	}
 
 	for _, tt := range tests {
@@ -89,24 +79,30 @@ func TestSchemaBundleLifecycle(t *testing.T) {
 
 			env := newEnv(t)
 			_ = env.seeded(t, "t", "cf")
-			require.NoError(t, env.ac.CreateSchemaBundle(t.Context(), &bigtable.SchemaBundleConf{
-				TableID: "t", SchemaBundleID: "sb", ProtoSchema: &bigtable.ProtoSchemaInfo{ProtoDescriptors: v1},
-			}))
-			assert.Equal(t, tt.want, code(env.ac.UpdateSchemaBundle(t.Context(), tt.update)))
+			require.NoError(t, env.ac.CreateSchemaBundle(t.Context(), "t", "sb", bundle(v1, "")))
+			assert.Equal(
+				t,
+				tt.want,
+				code(
+					env.ac.UpdateSchemaBundle(
+						t.Context(),
+						"t",
+						"sb",
+						bundle(tt.raw, tt.etag),
+						tt.ignore,
+						"proto_schema",
+					),
+				),
+			)
 		})
 	}
 
-	require.NoError(t, e.ac.UpdateSchemaBundle(ctx, bigtable.UpdateSchemaBundleConf{
-		SchemaBundleConf: bigtable.SchemaBundleConf{
-			TableID: "t", SchemaBundleID: "sb", Etag: info.Etag,
-			ProtoSchema: &bigtable.ProtoSchemaInfo{ProtoDescriptors: v2},
-		},
-	}))
+	require.NoError(t, e.ac.UpdateSchemaBundle(ctx, "t", "sb", bundle(v2, info.GetEtag()), false, "proto_schema"))
 
 	updated, err := e.ac.GetSchemaBundle(ctx, "t", "sb")
 	require.NoError(t, err)
-	assert.Equal(t, v2, updated.SchemaBundle)
-	assert.NotEqual(t, info.Etag, updated.Etag)
+	assert.Equal(t, v2, updated.GetProtoSchema().GetProtoDescriptors())
+	assert.NotEqual(t, info.GetEtag(), updated.GetEtag())
 
 	require.NoError(t, e.ac.DeleteSchemaBundle(ctx, "t", "sb"))
 
@@ -132,9 +128,7 @@ func TestSchemaBundleCreateErrors(t *testing.T) {
 
 			e := newEnv(t)
 			_ = e.seeded(t, "t", "cf")
-			err := e.ac.CreateSchemaBundle(t.Context(), &bigtable.SchemaBundleConf{
-				TableID: "t", SchemaBundleID: "sb", ProtoSchema: &bigtable.ProtoSchemaInfo{ProtoDescriptors: tt.raw},
-			})
+			err := e.ac.CreateSchemaBundle(t.Context(), "t", "sb", bundle(tt.raw, ""))
 			assert.Equal(t, tt.want, code(err))
 		})
 	}
@@ -146,14 +140,12 @@ func TestSchemaBundlePersistence(t *testing.T) {
 	src := newEnv(t)
 	_ = src.seeded(t, "t", "cf")
 	raw := descriptorSet(t, field("x", 1, descriptorpb.FieldDescriptorProto_TYPE_INT32))
-	require.NoError(t, src.ac.CreateSchemaBundle(t.Context(), &bigtable.SchemaBundleConf{
-		TableID: "t", SchemaBundleID: "sb", ProtoSchema: &bigtable.ProtoSchemaInfo{ProtoDescriptors: raw},
-	}))
+	require.NoError(t, src.ac.CreateSchemaBundle(t.Context(), "t", "sb", bundle(raw, "")))
 
 	dst := newEnv(t)
 	require.NoError(t, dst.handler.Backend.Restore(t.Context(), src.handler.Backend.Snapshot(t.Context())))
 
 	info, err := dst.ac.GetSchemaBundle(t.Context(), "t", "sb")
 	require.NoError(t, err)
-	assert.Equal(t, raw, info.SchemaBundle)
+	assert.Equal(t, raw, info.GetProtoSchema().GetProtoDescriptors())
 }

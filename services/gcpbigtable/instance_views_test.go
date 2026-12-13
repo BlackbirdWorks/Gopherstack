@@ -3,12 +3,20 @@ package gcpbigtable_test
 import (
 	"testing"
 
-	"cloud.google.com/go/bigtable"
+	"cloud.google.com/go/bigtable/admin/apiv2/adminpb"
 	btpb "cloud.google.com/go/bigtable/apiv2/bigtablepb"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 )
+
+func logicalView(query string, protected bool) *adminpb.LogicalView {
+	return &adminpb.LogicalView{Query: query, DeletionProtection: protected}
+}
+
+func materializedView(query string, protected bool) *adminpb.MaterializedView {
+	return &adminpb.MaterializedView{Query: query, DeletionProtection: protected}
+}
 
 func TestLogicalViewLifecycle(t *testing.T) {
 	t.Parallel()
@@ -17,33 +25,32 @@ func TestLogicalViewLifecycle(t *testing.T) {
 	e.createInstance(t, instance)
 	ctx := t.Context()
 
-	require.NoError(t, e.iac.CreateLogicalView(ctx, instance, &bigtable.LogicalViewInfo{
-		LogicalViewID: "lv", Query: "SELECT _key FROM t", DeletionProtection: bigtable.Protected,
-	}))
+	require.NoError(t, e.iac.CreateLogicalView(ctx, instance, "lv", logicalView("SELECT _key FROM t", true)))
 
 	got, err := e.iac.LogicalViewInfo(ctx, instance, "lv")
 	require.NoError(t, err)
-	assert.Equal(t, "SELECT _key FROM t", got.Query)
-	assert.Equal(t, bigtable.Protected, got.DeletionProtection)
+	assert.Equal(t, "SELECT _key FROM t", got.GetQuery())
+	assert.True(t, got.GetDeletionProtection())
 
 	list, err := e.iac.LogicalViews(ctx, instance)
 	require.NoError(t, err)
 	require.Len(t, list, 1)
-	assert.Equal(t, "lv", list[0].LogicalViewID)
+	assert.Equal(t, "lv", lastSegment(list[0].GetName()))
 
-	assert.Equal(t, codes.AlreadyExists, code(e.iac.CreateLogicalView(ctx, instance, &bigtable.LogicalViewInfo{
-		LogicalViewID: "lv", Query: "SELECT 1",
-	})))
+	assert.Equal(
+		t,
+		codes.AlreadyExists,
+		code(e.iac.CreateLogicalView(ctx, instance, "lv", logicalView("SELECT 1", false))),
+	)
 	assert.Equal(t, codes.FailedPrecondition, code(e.iac.DeleteLogicalView(ctx, instance, "lv")))
 
-	require.NoError(t, e.iac.UpdateLogicalView(ctx, instance, bigtable.LogicalViewInfo{
-		LogicalViewID: "lv", Query: "SELECT _key, cf FROM t", DeletionProtection: bigtable.Unprotected,
-	}))
+	require.NoError(t, e.iac.UpdateLogicalView(ctx, instance, "lv",
+		logicalView("SELECT _key, cf FROM t", false), "query", "deletion_protection"))
 
 	got, err = e.iac.LogicalViewInfo(ctx, instance, "lv")
 	require.NoError(t, err)
-	assert.Equal(t, "SELECT _key, cf FROM t", got.Query)
-	assert.Equal(t, bigtable.Unprotected, got.DeletionProtection)
+	assert.Equal(t, "SELECT _key, cf FROM t", got.GetQuery())
+	assert.False(t, got.GetDeletionProtection())
 
 	require.NoError(t, e.iac.DeleteLogicalView(ctx, instance, "lv"))
 
@@ -58,14 +65,12 @@ func TestMaterializedViewLifecycle(t *testing.T) {
 	e.createInstance(t, instance)
 	ctx := t.Context()
 
-	require.NoError(t, e.iac.CreateMaterializedView(ctx, instance, &bigtable.MaterializedViewInfo{
-		MaterializedViewID: "mv", Query: "SELECT _key, COUNT(*) FROM t GROUP BY _key",
-		DeletionProtection: bigtable.Protected,
-	}))
+	require.NoError(t, e.iac.CreateMaterializedView(ctx, instance, "mv",
+		materializedView("SELECT _key, COUNT(*) FROM t GROUP BY _key", true)))
 
 	got, err := e.iac.MaterializedViewInfo(ctx, instance, "mv")
 	require.NoError(t, err)
-	assert.Equal(t, bigtable.Protected, got.DeletionProtection)
+	assert.True(t, got.GetDeletionProtection())
 
 	list, err := e.iac.MaterializedViews(ctx, instance)
 	require.NoError(t, err)
@@ -73,14 +78,15 @@ func TestMaterializedViewLifecycle(t *testing.T) {
 
 	assert.Equal(t, codes.FailedPrecondition, code(e.iac.DeleteMaterializedView(ctx, instance, "mv")))
 
-	require.NoError(t, e.iac.UpdateMaterializedView(ctx, instance, bigtable.MaterializedViewInfo{
-		MaterializedViewID: "mv", DeletionProtection: bigtable.Unprotected,
-	}))
+	require.NoError(
+		t,
+		e.iac.UpdateMaterializedView(ctx, instance, "mv", materializedView("", false), "deletion_protection"),
+	)
 
 	got, err = e.iac.MaterializedViewInfo(ctx, instance, "mv")
 	require.NoError(t, err)
-	assert.Equal(t, bigtable.Unprotected, got.DeletionProtection)
-	assert.Equal(t, "SELECT _key, COUNT(*) FROM t GROUP BY _key", got.Query, "the query is immutable")
+	assert.False(t, got.GetDeletionProtection())
+	assert.Equal(t, "SELECT _key, COUNT(*) FROM t GROUP BY _key", got.GetQuery(), "the query is immutable")
 
 	require.NoError(t, e.iac.DeleteMaterializedView(ctx, instance, "mv"))
 }
@@ -94,21 +100,13 @@ func TestInstanceViewErrors(t *testing.T) {
 		want codes.Code
 	}{
 		{name: "logical empty query", want: codes.InvalidArgument, run: func(e *env) error {
-			return e.iac.CreateLogicalView(t.Context(), instance, &bigtable.LogicalViewInfo{LogicalViewID: "lv"})
+			return e.iac.CreateLogicalView(t.Context(), instance, "lv", logicalView("", false))
 		}},
 		{name: "logical bad id", want: codes.InvalidArgument, run: func(e *env) error {
-			return e.iac.CreateLogicalView(
-				t.Context(),
-				instance,
-				&bigtable.LogicalViewInfo{LogicalViewID: "-x", Query: "q"},
-			)
+			return e.iac.CreateLogicalView(t.Context(), instance, "-x", logicalView("q", false))
 		}},
 		{name: "materialized empty query", want: codes.InvalidArgument, run: func(e *env) error {
-			return e.iac.CreateMaterializedView(
-				t.Context(),
-				instance,
-				&bigtable.MaterializedViewInfo{MaterializedViewID: "mv"},
-			)
+			return e.iac.CreateMaterializedView(t.Context(), instance, "mv", materializedView("", false))
 		}},
 		{name: "materialized missing", want: codes.NotFound, run: func(e *env) error {
 			_, err := e.iac.MaterializedViewInfo(t.Context(), instance, "none")
@@ -138,23 +136,19 @@ func TestInstanceViewsPersistence(t *testing.T) {
 
 	src := newEnv(t)
 	src.createInstance(t, instance)
-	require.NoError(t, src.iac.CreateLogicalView(t.Context(), instance, &bigtable.LogicalViewInfo{
-		LogicalViewID: "lv", Query: "SELECT 1", DeletionProtection: bigtable.Protected,
-	}))
-	require.NoError(t, src.iac.CreateMaterializedView(t.Context(), instance, &bigtable.MaterializedViewInfo{
-		MaterializedViewID: "mv", Query: "SELECT 2",
-	}))
+	require.NoError(t, src.iac.CreateLogicalView(t.Context(), instance, "lv", logicalView("SELECT 1", true)))
+	require.NoError(t, src.iac.CreateMaterializedView(t.Context(), instance, "mv", materializedView("SELECT 2", false)))
 
 	dst := newEnv(t)
 	require.NoError(t, dst.handler.Backend.Restore(t.Context(), src.handler.Backend.Snapshot(t.Context())))
 
 	lv, err := dst.iac.LogicalViewInfo(t.Context(), instance, "lv")
 	require.NoError(t, err)
-	assert.Equal(t, bigtable.Protected, lv.DeletionProtection)
+	assert.True(t, lv.GetDeletionProtection())
 
 	mv, err := dst.iac.MaterializedViewInfo(t.Context(), instance, "mv")
 	require.NoError(t, err)
-	assert.Equal(t, "SELECT 2", mv.Query)
+	assert.Equal(t, "SELECT 2", mv.GetQuery())
 }
 
 func TestMaterializedViewReadsAreUnimplemented(t *testing.T) {

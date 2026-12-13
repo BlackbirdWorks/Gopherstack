@@ -58,7 +58,7 @@ func TestBatchMeterUsageLicenses(t *testing.T) {
 			require.NoError(t, err)
 
 			rec := types.UsageRecord{
-				Dimension: aws.String("Users"), Quantity: new(int32(1)), Timestamp: aws.Time(f.now()),
+				Dimension: aws.String("Users"), QuantityAsDecimal: aws.String("1"), Timestamp: aws.Time(f.now()),
 				LicenseArn: aws.String(lic.Arn),
 			}
 			tt.mutate(f, &rec, lic)

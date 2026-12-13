@@ -87,12 +87,13 @@ type wCluster struct {
 	LastMaintenanceTime                 *string         `json:"lastMaintenanceTime,omitempty"`
 	NextMaintenanceTime                 *string         `json:"nextMaintenanceTime,omitempty"`
 	ClusterConfiguration                *wClusterConfig `json:"clusterConfiguration,omitempty"`
+	DeploymentConfiguration             *wDeployment    `json:"deploymentConfiguration,omitempty"`
 	LogDeliveryConfiguration            *wLogDelivery   `json:"logDeliveryConfiguration,omitempty"`
 	MaintenanceSchedule                 *wMaintenance   `json:"maintenanceSchedule,omitempty"`
 	Arn                                 string          `json:"arn"`
 	ID                                  string          `json:"id"`
 	Name                                string          `json:"name"`
-	DBInstanceType                      string          `json:"dbInstanceType"`
+	DBInstanceType                      string          `json:"dbInstanceType,omitempty"`
 	DBParameterGroupIdentifier          string          `json:"dbParameterGroupIdentifier,omitempty"`
 	DBStorageType                       string          `json:"dbStorageType"`
 	DeploymentType                      string          `json:"deploymentType"`
@@ -116,7 +117,7 @@ type wClusterSummary struct {
 	Arn              string `json:"arn"`
 	ID               string `json:"id"`
 	Name             string `json:"name"`
-	DBInstanceType   string `json:"dbInstanceType"`
+	DBInstanceType   string `json:"dbInstanceType,omitempty"`
 	DBStorageType    string `json:"dbStorageType"`
 	DeploymentType   string `json:"deploymentType"`
 	Endpoint         string `json:"endpoint,omitempty"`
@@ -145,12 +146,13 @@ type wParameterGroupSummary struct {
 
 type wBackup struct {
 	ClusterConfiguration     *wClusterConfig `json:"clusterConfiguration,omitempty"`
+	DeploymentConfiguration  *wDeployment    `json:"deploymentConfiguration,omitempty"`
 	LogDeliveryConfiguration *wLogDelivery   `json:"logDeliveryConfiguration,omitempty"`
 	MaintenanceSchedule      *wMaintenance   `json:"maintenanceSchedule,omitempty"`
 	ExpiresAfter             string          `json:"expiresAfter,omitempty"`
 	KMSKeyID                 string          `json:"kmsKeyId,omitempty"`
 	Name                     string          `json:"name"`
-	DBInstanceType           string          `json:"dbInstanceType"`
+	DBInstanceType           string          `json:"dbInstanceType,omitempty"`
 	DBParameterGroupID       string          `json:"dbParameterGroupId,omitempty"`
 	DBResourceID             string          `json:"dbResourceId"`
 	DBStorageType            string          `json:"dbStorageType"`
@@ -353,7 +355,10 @@ func (b *InMemoryBackend) wireInstance(sc scope, i *DBInstance) wInstance {
 		InfluxAuthSecretARN:    strPtr(i.SecretARN),
 	}
 
-	if i.Mode != "" {
+	switch {
+	case len(i.InstanceModes) > 0:
+		w.InstanceModes = slices.Clone(i.InstanceModes)
+	case i.Mode != "":
 		w.InstanceModes = []string{i.Mode}
 	}
 
@@ -411,6 +416,7 @@ func (b *InMemoryBackend) wireCluster(sc scope, c *DBCluster) wCluster {
 		Port:                                p.Port,
 		PubliclyAccessible:                  p.PubliclyAccessible,
 		ClusterConfiguration:                wireClusterConfig(c.Config),
+		DeploymentConfiguration:             wireDeployment(c.Deployment),
 		LogDeliveryConfiguration:            wireLogDelivery(p.LogDelivery),
 		MaintenanceSchedule:                 wireMaintenance(p.Maintenance),
 		DBBackupConfigurations:              b.wireBackupConfigs(p.BackupConfigs),
@@ -470,6 +476,7 @@ func (b *InMemoryBackend) wireBackup(bk *DBBackup) wBackup {
 		ClusterConfiguration: wireClusterConfig(
 			bk.ClusterConfig,
 		),
+		DeploymentConfiguration:  wireDeployment(bk.Deployment),
 		LogDeliveryConfiguration: wireLogDelivery(p.LogDelivery),
 		MaintenanceSchedule:      wireMaintenance(p.Maintenance),
 	}

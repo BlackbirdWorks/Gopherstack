@@ -19,6 +19,8 @@ cloud.google.com/go/bigquery v1.86.4 h1:sxL6//g7a8ClT3XTT3tW6pRSDVTd2o7ionDpKjFe
 cloud.google.com/go/bigquery v1.86.4/go.mod h1:ARaEi5nWkz0WD4Ecxm4l9lioP2p1RP3lxGljJbmyMvA=
 cloud.google.com/go/bigtable v1.58.0 h1:fkf7bI0DBkKN85uRrfEEpkbufSc48b4PVIZCRud3xRk=
 cloud.google.com/go/bigtable v1.58.0/go.mod h1:fZ/QM3mBog9JYJ5KV1z2xqv2+vfHGvoazGJllGQClds=
+cloud.google.com/go/bigtable v1.60.0 h1:HLaCZ+9i27KyNORWWfSUiY+6zkV+3YtykFfPPrpmE0Y=
+cloud.google.com/go/bigtable v1.60.0/go.mod h1:RcUDdcFTmaUxes3xjZzsdC3AQBxKRqcfLjz86iFbFek=
 cloud.google.com/go/cloudbuild v1.38.0 h1:4GY3LvE61/+oTTOPFOr5R/TF0g9BGIdLVc9hMJabEQk=
 cloud.google.com/go/cloudbuild v1.38.0/go.mod h1:MFzzeTWk6JAJzwsXkwQzNkZBwXLze4TfEFGfpqQjOVA=
 cloud.google.com/go/cloudtasks v1.21.1 h1:1lmHhUXtVKfgTl3VQ9zRqZWttOraVKnevyqGSsKojmM=
@@ -318,6 +320,8 @@ github.com/aws/aws-sdk-go-v2/service/bedrockagentcore v1.63.0 h1:TOxN66avW6igLdt
 github.com/aws/aws-sdk-go-v2/service/bedrockagentcore v1.63.0/go.mod h1:hwVjv06bxJmJSMxAiSkFhxSHs0fyqnwOrDGX5ugrOr4=
 github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol v1.73.0 h1:78d6F47xqGbz6oE7b6YzVMLnQZwpA49ZIdF18HRp4Lg=
 github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol v1.73.0/go.mod h1:UyjBGRvvrJ+qriFGIAKGsl/OGjGOAzhG2s16pUtJ9xE=
+github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol v1.87.0 h1:VJoJMKfsUvorMFVPFgh/JYCKmJ2ztl1xcSADukRTzhk=
+github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol v1.87.0/go.mod h1:KIGn2pjaZI8eYzTlm1d4F+oSXfBwZFHCSeP+FnUJea8=
 github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.65.0 h1:nW8KQxV2bHVnrH5wHz+GH/lR4Il5Vk8XVP1EP7eQn54=
 github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.65.0/go.mod h1:hXwfheG7PoG2R1AEHXR5pser5gflS4inHRKoHKzPp9Y=
 github.com/aws/aws-sdk-go-v2/service/budgets v1.55.0 h1:rjSgpDLuqDQ70UlWumAJj/TLrTPs33x93p6yT42HQYE=
@@ -498,6 +502,8 @@ github.com/aws/aws-sdk-go-v2/service/marketplaceentitlementservice v1.47.0 h1:hk
 github.com/aws/aws-sdk-go-v2/service/marketplaceentitlementservice v1.47.0/go.mod h1:VxQFMW0Gfnh0LMpUazLJdIMWl7McL47VkXROsOkr6Ok=
 github.com/aws/aws-sdk-go-v2/service/marketplacemetering v1.46.2 h1:bYcDlzrqYLzUONG2ZGHOS6zTXS/thQw5O93XkenmDco=
 github.com/aws/aws-sdk-go-v2/service/marketplacemetering v1.46.2/go.mod h1:Fmb0SDxdIK+wBPIFlE5xs2YTHbiO+wHuel7quzzdQzk=
+github.com/aws/aws-sdk-go-v2/service/marketplacemetering v1.48.0 h1:VpmiLgBPrlGp8xaZwL+LEsnoZb+Xnfj6n9sS7VZKrXc=
+github.com/aws/aws-sdk-go-v2/service/marketplacemetering v1.48.0/go.mod h1:KbB9EWPXTYDBMw0hEsczwAgImutYJf8I2z1ILkxlHS4=
 github.com/aws/aws-sdk-go-v2/service/mediaconvert v1.110.0 h1:V5Y3U/fEGqLwX10JT8im4wBO4FOcVt1o+aQrmEVbN+U=
 github.com/aws/aws-sdk-go-v2/service/mediaconvert v1.110.0/go.mod h1:uYOqGVZvuiU35nzQXtmvunNeFkP4D+dtwsDkKsBQI2w=
 github.com/aws/aws-sdk-go-v2/service/medialive v1.120.0 h1:JmYV8LRG0TAHq/dXn15UJIJvfxhf18jrDvLcEc26NXA=
@@ -654,6 +660,8 @@ github.com/aws/aws-sdk-go-v2/service/textract v1.52.0 h1:sZcFujTrwDVp/2OOrkcOTh0
 github.com/aws/aws-sdk-go-v2/service/textract v1.52.0/go.mod h1:gmrOaAaF4QgktJGUm712jaHNvVUcIlKap2KMcc2pWy4=
 github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.29.4 h1:1Ai4beGZTaImiJlmU0NvAVloROPTOXmyumDwYTRrkus=
 github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.29.4/go.mod h1:xh5sBHU5x4uhMmH4YVOww3mQYx3l+aUDyA1iyKraEVQ=
+github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.34.0 h1:6j+27dFD+lCZMzmw1VQgikiwKPxq1gzvcC1lJOuI6d8=
+github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.34.0/go.mod h1:R6Z8DT9ZRLebqzUJPxerTakPzrL8HeayZgNKGFk4WV4=
 github.com/aws/aws-sdk-go-v2/service/timestreamquery v1.47.0 h1:Re2TnLQAXjryz9sbm6DwERkuwejgXhY7+z93tJbGF1g=
 github.com/aws/aws-sdk-go-v2/service/timestreamquery v1.47.0/go.mod h1:VPF0X8W66V00a5Zu6wJxdNzL6llxq172afO9K1YeESg=
 github.com/aws/aws-sdk-go-v2/service/timestreamwrite v1.46.0 h1:GW3xBTYquqHGoczm/HSpYw5XRCxsponXSxFjGY8c6b0=

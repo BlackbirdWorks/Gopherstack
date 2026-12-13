@@ -9,7 +9,7 @@ require (
 	cloud.google.com/go/artifactregistry v1.28.1
 	cloud.google.com/go/batch v1.26.0
 	cloud.google.com/go/bigquery v1.86.4
-	cloud.google.com/go/bigtable v1.58.0
+	cloud.google.com/go/bigtable v1.60.0
 	cloud.google.com/go/cloudbuild v1.38.0
 	cloud.google.com/go/cloudtasks v1.21.1
 	cloud.google.com/go/compute v1.72.0
@@ -116,7 +116,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/bedrock v1.76.0
 	github.com/aws/aws-sdk-go-v2/service/bedrockagent v1.72.0
 	github.com/aws/aws-sdk-go-v2/service/bedrockagentcore v1.63.0
-	github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol v1.73.0
+	github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol v1.87.0
 	github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.65.0
 	github.com/aws/aws-sdk-go-v2/service/budgets v1.55.0
 	github.com/aws/aws-sdk-go-v2/service/cleanrooms v1.62.0
@@ -201,7 +201,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/macie2 v1.61.0
 	github.com/aws/aws-sdk-go-v2/service/managedblockchain v1.41.0
 	github.com/aws/aws-sdk-go-v2/service/marketplaceentitlementservice v1.47.0
-	github.com/aws/aws-sdk-go-v2/service/marketplacemetering v1.46.2
+	github.com/aws/aws-sdk-go-v2/service/marketplacemetering v1.48.0
 	github.com/aws/aws-sdk-go-v2/service/mediaconvert v1.110.0
 	github.com/aws/aws-sdk-go-v2/service/medialive v1.120.0
 	github.com/aws/aws-sdk-go-v2/service/mediapackage v1.49.0
@@ -279,7 +279,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/support v1.44.0
 	github.com/aws/aws-sdk-go-v2/service/swf v1.45.1
 	github.com/aws/aws-sdk-go-v2/service/textract v1.52.0
-	github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.29.4
+	github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.34.0
 	github.com/aws/aws-sdk-go-v2/service/timestreamquery v1.47.0
 	github.com/aws/aws-sdk-go-v2/service/timestreamwrite v1.46.0
 	github.com/aws/aws-sdk-go-v2/service/transcribe v1.69.0

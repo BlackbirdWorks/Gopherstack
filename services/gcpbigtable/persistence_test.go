@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestSnapshotRestore(t *testing.T) {
@@ -17,7 +18,7 @@ func TestSnapshotRestore(t *testing.T) {
 	ctx := t.Context()
 	tbl := src.seeded(t, "t", "cf", "cf2")
 
-	require.NoError(t, src.ac.SetGCPolicy(ctx, "t", "cf", bigtable.MaxVersionsPolicy(2)))
+	require.NoError(t, src.ac.SetGCPolicy(ctx, "t", "cf", maxVersions(2)))
 	put(
 		t,
 		tbl,
@@ -33,13 +34,13 @@ func TestSnapshotRestore(t *testing.T) {
 		seedCell{"r\xff\x00bin", "cf2", "q\x01", "\x00\x01\x02", 4000},
 	)
 
-	_, err := src.iac.CreateAppProfile(ctx, bigtable.ProfileConf{
-		ProfileID: "p", InstanceID: instance, Description: "kept",
-		RoutingConfig: &bigtable.SingleClusterRoutingConfig{ClusterID: cluster, AllowTransactionalWrites: true},
-	})
+	kept := singleClusterRouting(cluster, true)
+	kept.Description = "kept"
+
+	_, err := src.iac.CreateAppProfile(ctx, instance, "p", kept)
 	require.NoError(t, err)
 
-	require.NoError(t, src.ac.UpdateTableWithDeletionProtection(ctx, "t", bigtable.Protected))
+	require.NoError(t, src.ac.UpdateTableWithDeletionProtection(ctx, "t", true))
 	require.NoError(t, src.ac.CreateBackup(ctx, "t", cluster, "bk", time.Now().Add(48*time.Hour)))
 
 	pol, err := src.iac.InstanceIAM(instance).Policy(ctx)
@@ -63,8 +64,8 @@ func TestSnapshotRestore(t *testing.T) {
 
 	ti, err := dst.ac.TableInfo(ctx, "t")
 	require.NoError(t, err)
-	assert.Equal(t, bigtable.Protected, ti.DeletionProtection)
-	assert.Equal(t, "versions() > 2", familyPolicies(t, dst, "t")["cf"])
+	assert.True(t, ti.GetDeletionProtection())
+	assert.True(t, proto.Equal(maxVersions(2), familyPolicies(t, dst, "t")["cf"]))
 
 	got := readAll(t, dst.client(t).Open("t"), bigtable.RowRange{})
 	assert.Equal(t, []string{
@@ -73,7 +74,7 @@ func TestSnapshotRestore(t *testing.T) {
 
 	bk, err := dst.ac.BackupInfo(ctx, cluster, "bk")
 	require.NoError(t, err)
-	assert.Equal(t, "READY", bk.State)
+	assert.Equal(t, "READY", bk.GetState().String())
 
 	require.NoError(t, dst.ac.RestoreTable(ctx, "from-backup", cluster, "bk"))
 

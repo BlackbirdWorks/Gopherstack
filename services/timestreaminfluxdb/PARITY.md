@@ -1,12 +1,12 @@
 ---
 service: timestreaminfluxdb
-sdk_module: aws-sdk-go-v2/service/timestreaminfluxdb@v1.29.4
+sdk_module: aws-sdk-go-v2/service/timestreaminfluxdb@v1.34.0
 last_audit_commit: c1af87ba3
 last_audit_date: 2026-10-18
 overall: B            # all 24 SDK operations are real state verified through the SDK client; B until the engine integration test has run against Docker in CI and the open items close.
 ops:
   CreateDbBackup: {wire: ok, errors: ok, state: ok, persist: ok, note: "IN_PROGRESS then COMPLETED; snapshots the placement of the instance or cluster; with the docker engine runs influx backup inside the server (FAILED if it errors) and a restore replays it; ExpiresAfter is an RFC 3339 timestamp"}
-  CreateDbCluster: {wire: ok, errors: ok, state: ok, persist: ok, note: "three member instances (PRIMARY, REPLICA, REPLICA) named <cluster>-1..3; INFLUXDB_V2 engine type; MULTI_NODE_READ_REPLICAS only"}
+  CreateDbCluster: {wire: ok, errors: ok, state: ok, persist: ok, note: "three member instances (PRIMARY, REPLICA, REPLICA) named <cluster>-1..3; INFLUXDB_V2 engine type; MULTI_NODE_READ_REPLICAS only. DeploymentConfiguration (InfluxDBv3Enterprise node groups) makes an INFLUXDB_V3_ENTERPRISE cluster with one member per node (port 8181, DbInstanceType optional); the topology is validated (counts 1-13, 1-4 unique modes, 1-4 INGEST nodes, 0-14 QUERY nodes, exactly one COMPACT node) and members carry their group instanceType and instanceModes"}
   CreateDbInstance: {wire: ok, errors: ok, state: ok, persist: ok, note: "CREATING until the lifecycle dwell (500ms default), or until the InfluxDB server accepts connections when the docker engine is on; Endpoint appears once past CREATING; InfluxAuthParametersSecretArn is a Secrets Manager secret (username, password, organization, bucket, token; key names not verified against AWS) deleted with the instance; defaults port 8086, SINGLE_AZ, InfluxIOIncludedT1, IPV4, maintenance Sun:02:00-Sun:06:00 UTC; name unique per account and Region (case-insensitive)"}
   CreateDbParameterGroup: {wire: ok, errors: ok, state: ok, persist: ok, note: "union checked: exactly one of InfluxDBv2, InfluxDBv3Core, InfluxDBv3Enterprise holding known parameter names; logLevel, tracingType and Duration shapes validated"}
   DeleteDbBackup: {wire: ok, errors: ok, state: ok, persist: ok}
@@ -27,11 +27,11 @@ ops:
   RestoreFromDbBackup: {wire: ok, errors: ok, state: ok, persist: ok, note: "NEW_RESOURCE creates an instance or cluster in RESTORING; REPLACE_EXISTING resets the original resource to the backup settings; restoreToTime is only valid for a CONTINUOUS backup"}
   TagResource: {wire: ok, errors: ok, state: ok, persist: ok}
   UntagResource: {wire: ok, errors: ok, state: ok, persist: ok}
-  UpdateDbCluster: {wire: ok, errors: ok, state: ok, persist: ok}
+  UpdateDbCluster: {wire: ok, errors: ok, state: ok, persist: ok, note: "DeploymentConfiguration reshapes an INFLUXDB_V3_ENTERPRISE cluster (members keep their ids by position, extra nodes are created, surplus members are deleted); it cannot be combined with DbInstanceType and is refused for INFLUXDB_V2 clusters (emulator choice; the SDK does not say)"}
   UpdateDbInstance: {wire: ok, errors: ok, state: ok, persist: ok, note: "UPDATING, UPDATING_INSTANCE_TYPE or UPDATING_DEPLOYMENT_TYPE; storage can only grow; cluster members are refused; with the docker engine a changed DbParameterGroupIdentifier recreates the container on the same port and data directory with the new INFLUXD_* settings, instance type and storage changes are metadata"}
 families:
   DbInstance: {status: ok, note: "Status is a lazy deadline (pending kind until it elapses, then AVAILABLE); with the docker engine the status leaves CREATING only when the container reports healthy, FAILED when it cannot start."}
-  DbCluster: {status: ok, note: "Member instances share the cluster status; updates to type and port propagate to members; reboot can target a subset of members."}
+  DbCluster: {status: ok, note: "Member instances share the cluster status; updates to type and port propagate to members; reboot can target a subset of members. INFLUXDB_V2 clusters return the deprecated clusterConfiguration; INFLUXDB_V3_ENTERPRISE clusters return deploymentConfiguration only; both come back on backups of the cluster."}
   DbParameterGroup: {status: ok, note: "No delete or update operation exists in the SDK; groups are referenced by instances and clusters by Id."}
   DbBackup: {status: ok, note: "On-demand backups and scheduled HOURLY, DAILY, WEEKLY, MONTHLY and CUSTOM_SCHEDULE (cron(min hour dom month dow year), pattern from the CLI reference, dom or dow must be ?, UTC) backups (taken on the backend clock by RunScheduled, every 30s in the app), expired after RetentionDays."}
   Tags: {status: ok, note: "Instances, clusters, parameter groups and backups are taggable."}

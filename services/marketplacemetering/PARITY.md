@@ -1,11 +1,11 @@
 ---
 service: marketplacemetering
-sdk_module: aws-sdk-go-v2/service/marketplacemetering@v1.46.2
+sdk_module: aws-sdk-go-v2/service/marketplacemetering@v1.48.0
 last_audit_commit: 8d07d8213
 last_audit_date: 2026-10-18
 overall: B            # all 4 SDK operations are backed by real state and verified through the SDK client in-package; B until an SDK-driven integration suite exists and the open items close.
 ops:
-  BatchMeterUsage: {wire: ok, errors: ok, state: ok, persist: ok, note: "1-25 records; per-record Success, DuplicateRecord (same product/customer/dimension/timestamp, original MeteringRecordId returned) or CustomerNotSubscribed; invalid dimension, timestamp outside the window, negative quantity or bad allocations go to UnprocessedRecords"}
+  BatchMeterUsage: {wire: ok, errors: ok, state: ok, persist: ok, note: "1-25 records; per-record Success, DuplicateRecord (same product/customer/dimension/timestamp, original MeteringRecordId returned) or CustomerNotSubscribed; invalid dimension, timestamp outside the window, negative whole quantity or bad allocation sums go to UnprocessedRecords; both Quantity and QuantityAsDecimal, a malformed decimal or allocations of the other quantity kind fail the whole request"}
   MeterUsage: {wire: ok, errors: ok, state: ok, persist: ok, note: "timestamp window now-6h..now+1h (TimestampOutOfBoundsException); same key + same quantity returns the original MeteringRecordId, different quantity is DuplicateRequestException; ClientToken replays and conflicts (IdempotencyConflictException, 409); DryRun validates then returns DryRunOperation; UsageAllocations must add up to UsageQuantity with unique tag sets"}
   RegisterUsage: {wire: ok, errors: ok, state: ok, persist: ok, note: "PublicKeyVersion must equal the product's current version; declared products require a subscription for the caller account (CustomerNotEntitledException); returns an HS256 JWT signature over product, nonce and account"}
   ResolveCustomer: {wire: ok, errors: ok, state: ok, persist: ok, note: "registration tokens are HMAC-signed with a 4 hour life (InvalidTokenException / ExpiredTokenException); resolving subscribes the account and grants the product's entitlements"}
@@ -31,6 +31,10 @@ Wiring: `internal/app/marketplace_wiring.go` sets the Entitlement Service backen
 ## 2026-11-13 MeterUsage hour rounding
 
 MeterUsage rounds Timestamp down to the hour for the once-per-hour idempotency/DuplicateRequestException rule (API_MeterUsage.html); IdempotencyConflictException answers 400 as documented (was 409).
+
+## Decimal quantities (v1.48.0)
+
+`UsageQuantityAsDecimal`, `QuantityAsDecimal` and `AllocatedUsageQuantityAsDecimal` are accepted next to the deprecated whole-number fields (`TestDeprecatedQuantityStillAccepted` drives them with raw requests). A request carries one kind: sending both quantity fields is a ValidationException, and every allocation must carry exactly one amount of the same kind as the request quantity (`InvalidUsageAllocationsException`). Decimals match `^[0-9]+(\.[0-9]+)?$` (no sign, no exponent); quantities and allocation sums are compared by value, so 17, 17.0 and 17.00 are one quantity. Stored records keep the canonical text (`StoredUsage.Quantity`, JSON `quantity`, which still reads the number older snapshots hold).
 
 ## Emulator choices where the vendor is silent
 
