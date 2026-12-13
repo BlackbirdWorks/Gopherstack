@@ -107,7 +107,7 @@ func NewInMemoryBackend() *InMemoryBackend {
 		startupTimeout: DefaultStartupTimeout,
 		clock:          gcpscale.RealClock{},
 		idleTimeout:    gcpscale.DefaultIdleTimeout,
-		retryMin:       DefaultRetryMin,
+		retryMin:       DefaultRetryFloor,
 		retryMax:       DefaultRetryMax,
 		retention:      DefaultRetention,
 		evWG:           &sync.WaitGroup{},

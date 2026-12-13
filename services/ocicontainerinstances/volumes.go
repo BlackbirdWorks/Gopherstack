@@ -29,6 +29,7 @@ func newScratch() (*scratch, error) {
 		return nil, fmt.Errorf("create scratch dir: %w", err)
 	}
 
+	//nolint:gosec // G302: the volume scratch is bind-mounted into the instance containers (another uid)
 	if err = os.Chmod(root, scratchPerm); err != nil {
 		_ = os.RemoveAll(root)
 
@@ -54,10 +55,12 @@ func (s *scratch) fill(vols []Volume, dns *DNSConfig) error {
 			}
 		}
 
+		//nolint:gosec // G301: the volume scratch is bind-mounted into the instance containers (another uid)
 		if err := os.MkdirAll(dir, scratchPerm); err != nil {
 			return fmt.Errorf("create volume %q: %w", v.Name, err)
 		}
 
+		//nolint:gosec // G302: the volume scratch is bind-mounted into the instance containers (another uid)
 		_ = os.Chmod(dir, scratchPerm)
 		s.dirs[v.Name] = dir
 
@@ -69,6 +72,7 @@ func (s *scratch) fill(vols []Volume, dns *DNSConfig) error {
 	if dns != nil {
 		s.dns = filepath.Join(s.root, "resolv.conf")
 
+		//nolint:gosec // G306: the volume scratch is bind-mounted into the instance containers (another uid)
 		if err := os.WriteFile(s.dns, []byte(resolvConf(dns)), filePerm); err != nil {
 			return fmt.Errorf("write resolv.conf: %w", err)
 		}
@@ -145,7 +149,9 @@ func (s *scratch) binds(mounts []VolumeMount) []string {
 		src := s.dirs[m.VolumeName]
 		if m.SubPath != "" {
 			src = filepath.Join(src, filepath.FromSlash(m.SubPath))
+			//nolint:gosec // G301: the volume scratch is bind-mounted into the instance containers (another uid)
 			_ = os.MkdirAll(src, scratchPerm)
+			//nolint:gosec // G302: the volume scratch is bind-mounted into the instance containers (another uid)
 			_ = os.Chmod(src, scratchPerm)
 		}
 

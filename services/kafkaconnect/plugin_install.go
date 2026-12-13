@@ -49,6 +49,7 @@ func extractZipEntry(f *zip.File, dst string, budget int64) (int64, error) {
 	}
 
 	if f.FileInfo().IsDir() {
+		//nolint:gosec // G301: the worker directory is mounted into the Connect container (another uid)
 		if err := os.MkdirAll(target, workerDirMode); err != nil {
 			return 0, fmt.Errorf("plugin dir: %w", err)
 		}
@@ -56,6 +57,7 @@ func extractZipEntry(f *zip.File, dst string, budget int64) (int64, error) {
 		return 0, nil
 	}
 
+	//nolint:gosec // G301: the worker directory is mounted into the Connect container (another uid)
 	if err := os.MkdirAll(filepath.Dir(target), workerDirMode); err != nil {
 		return 0, fmt.Errorf("plugin dir: %w", err)
 	}
@@ -67,6 +69,7 @@ func extractZipEntry(f *zip.File, dst string, budget int64) (int64, error) {
 
 	defer rc.Close()
 
+	//nolint:gosec // G302: the worker directory is mounted into the Connect container (another uid)
 	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, workerFileMode)
 	if err != nil {
 		return 0, fmt.Errorf("plugin file: %w", err)

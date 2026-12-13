@@ -195,10 +195,12 @@ func (e *airflowEngine) stageStatic(ctx context.Context, dir string, in airflowL
 		return fmt.Errorf("startup script: %w", err)
 	}
 
+	//nolint:gosec // G301: bind-mounted into the Airflow container (another uid)
 	if err = os.MkdirAll(filepath.Join(dir, "state"), airflowDirMode); err != nil {
 		return fmt.Errorf("create state dir: %w", err)
 	}
 
+	//nolint:gosec // G302: bind-mounted into the Airflow container (another uid)
 	_ = os.Chmod(filepath.Join(dir, "state"), airflowDirMode)
 
 	passwords, _ := json.Marshal(map[string]string{airflowAdminUser: in.adminPass}, jsonx.V1())
@@ -280,10 +282,12 @@ func readZipEntry(f *zip.File) ([]byte, error) {
 
 // mirrorDir makes dir contain exactly files: changed files are rewritten atomically, extras removed.
 func mirrorDir(dir string, files map[string][]byte) error {
+	//nolint:gosec // G301: bind-mounted into the Airflow container (another uid)
 	if err := os.MkdirAll(dir, airflowDirMode); err != nil {
 		return fmt.Errorf("create %s: %w", dir, err)
 	}
 
+	//nolint:gosec // G302: bind-mounted into the Airflow container (another uid)
 	_ = os.Chmod(dir, airflowDirMode)
 
 	want := make(map[string]struct{}, len(files))
@@ -341,12 +345,14 @@ func safeJoin(dir, rel string) (string, error) {
 }
 
 func writeFileAtomic(target string, data []byte) error {
+	//nolint:gosec // G301: bind-mounted into the Airflow container (another uid)
 	if err := os.MkdirAll(filepath.Dir(target), airflowDirMode); err != nil {
 		return fmt.Errorf("create dir for %s: %w", target, err)
 	}
 
 	tmp := target + ".tmp"
 
+	//nolint:gosec // G306: read by the Airflow container (another uid)
 	if err := os.WriteFile(tmp, data, airflowFileMode); err != nil {
 		return fmt.Errorf("write %s: %w", target, err)
 	}

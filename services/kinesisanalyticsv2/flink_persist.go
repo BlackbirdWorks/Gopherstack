@@ -64,6 +64,7 @@ func (e *flinkEngine) ensureStateDir(key string) (string, error) {
 		return "", fmt.Errorf("create savepoint dir: %w", err)
 	}
 
+	//nolint:gosec // G302: the state directory is bind-mounted into the Flink container (another uid)
 	if err := os.Chmod(d, flinkDirMode); err != nil {
 		return "", fmt.Errorf("chmod savepoint dir: %w", err)
 	}

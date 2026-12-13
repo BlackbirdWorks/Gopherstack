@@ -18,7 +18,7 @@ import (
 // render time. README.md links to them by relative path.
 const (
 	badgesDir  = ".badges"
-	badgeMode  = 0o755
+	badgeMode  = 0o750
 	goModPath  = "go.mod"
 	unknownGo  = "unknown"
 	badgeLabel = "#555" // shields' standard dark-grey label-section fill.

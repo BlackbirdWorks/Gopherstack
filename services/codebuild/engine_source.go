@@ -175,6 +175,7 @@ func writeSafeFile(dir, rel string, data []byte) error {
 		return fmt.Errorf("mkdir %s: %w", filepath.Dir(full), err)
 	}
 
+	//nolint:gosec // G306: the source tree is mounted into the build container (another uid)
 	if err = os.WriteFile(full, data, filePerm); err != nil {
 		return fmt.Errorf("write %s: %w", full, err)
 	}
@@ -230,11 +231,13 @@ func extractEntry(f *zip.File, dir string) error {
 		return fmt.Errorf("mkdir %s: %w", filepath.Dir(full), err)
 	}
 
+	//nolint:gosec // G306: the source tree is mounted into the build container (another uid)
 	if err = os.WriteFile(full, body, filePerm); err != nil {
 		return fmt.Errorf("write %s: %w", full, err)
 	}
 
 	if f.Mode()&0o111 != 0 {
+		//nolint:gosec // G302: the staged source tree is mounted into the build container (another uid)
 		_ = os.Chmod(full, dirPerm)
 	}
 

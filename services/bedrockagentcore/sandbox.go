@@ -160,6 +160,7 @@ func (sb *sandbox) stageScript(code, ext string) (string, error) {
 	sb.execSeq++
 	name := "exec-" + strconv.Itoa(sb.execSeq) + ext
 
+	//nolint:gosec // G306: the scratch directory is mounted into the sandbox container (another uid)
 	if err := os.WriteFile(filepath.Join(sb.scratch, name), []byte(code), fileMode); err != nil {
 		return "", internal("staging the code failed")
 	}

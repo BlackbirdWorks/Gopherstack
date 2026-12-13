@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	pathpkg "path"
+	"strings"
 	"time"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
@@ -101,7 +103,13 @@ func (m *Manager) post(
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, ep.JoinPath(path).String(), bytes.NewReader(body))
+	target := ep
+
+	for seg := range strings.SplitSeq(strings.Trim(pathpkg.Clean("/"+path), "/"), "/") {
+		target = target.JoinPath(url.PathEscape(seg))
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target.String(), bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}

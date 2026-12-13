@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	siteDirMode      = 0o755
+	siteDirMode      = 0o750
 	logoSrcPath      = "assets/logo.png"
 	faviconSrcPath   = "dashboard/static/favicon.png"
 	examplesDirName  = "examples"

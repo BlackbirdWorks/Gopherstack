@@ -31,7 +31,6 @@ const (
 func (r *DNSResolver) forward(rule *ResolverRule, req *dns.Msg) *dns.Msg {
 	targets := make([]TargetIP, len(rule.TargetIps))
 	copy(targets, rule.TargetIps)
-	//nolint:gosec // non-cryptographic target ordering
 	rand.Shuffle(len(targets), func(i, j int) { targets[i], targets[j] = targets[j], targets[i] })
 
 	for _, t := range targets {

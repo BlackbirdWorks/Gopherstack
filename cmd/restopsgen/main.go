@@ -24,6 +24,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/blackbirdworks/gopherstack/internal/sdkschema"
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 )
 
@@ -139,7 +140,7 @@ func generate(sdkDir string) ([]byte, error) {
 		return nil, err
 	}
 
-	m, err := parseModel(string(src))
+	m, err := sdkschema.Parse(string(src))
 	if err != nil {
 		return nil, err
 	}

@@ -131,6 +131,7 @@ func Encrypt(plaintext []byte, encCtx map[string]string, dk *DataKey) ([]byte, e
 	}
 
 	out := slices.Clone(header)
+	//nolint:gosec // G407: the ESDK message format fixes an all-zero IV for the header auth tag
 	out = append(out, aead.Seal(nil, make([]byte, esdkIVLen), nil, header)...)
 
 	return esdkAppendBody(out, aead, msgID, plaintext), nil

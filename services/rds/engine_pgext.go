@@ -95,6 +95,7 @@ func pgExtRoot() (string, error) {
 }
 
 func writePgExtAWS(dir string) error {
+	//nolint:gosec // G301: bind-mounted into the postgres container (another uid)
 	if err := os.MkdirAll(dir, pgExtDirMode); err != nil {
 		return fmt.Errorf("create %s: %w", dir, err)
 	}
@@ -114,6 +115,7 @@ func writePgExtAWS(dir string) error {
 			return fmt.Errorf("read embedded %s: %w", ent.Name(), rerr)
 		}
 
+		//nolint:gosec // G306: read by the postgres container (another uid)
 		if werr := os.WriteFile(filepath.Join(dir, ent.Name()), data, pgExtFileMode); werr != nil {
 			return fmt.Errorf("write %s: %w", ent.Name(), werr)
 		}

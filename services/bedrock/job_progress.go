@@ -54,7 +54,7 @@ func (b *InMemoryBackend) AdvanceEvaluationAndInvocationJobStatuses(minAge time.
 		j.LastModifiedTime = now
 		advanced++
 
-		if reached >= invocationPhaseCount {
+		if reached >= min(invocationPhaseCount, len(phases)) {
 			j.Status = statusCompleted
 			j.EndTime = &now
 

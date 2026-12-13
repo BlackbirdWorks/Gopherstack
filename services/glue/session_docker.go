@@ -131,15 +131,18 @@ func prepareExchangeDir(base string) (string, error) {
 	}
 
 	for _, d := range []string{dir, filepath.Join(dir, "req"), filepath.Join(dir, "resp"), filepath.Join(dir, "cancel")} {
+		//nolint:gosec // G301: the session directory is mounted into the Glue container (another uid)
 		if err = os.MkdirAll(d, dirPerm); err != nil {
 			return dir, fmt.Errorf("create %s: %w", d, err)
 		}
 
+		//nolint:gosec // G302: the session directory is mounted into the Glue container (another uid)
 		if err = os.Chmod(d, dirPerm); err != nil {
 			return dir, fmt.Errorf("chmod %s: %w", d, err)
 		}
 	}
 
+	//nolint:gosec // G306: the session directory is mounted into the Glue container (another uid)
 	if err = os.WriteFile(filepath.Join(dir, "repl.py"), sessionReplScript, filePerm); err != nil {
 		return dir, fmt.Errorf("write repl: %w", err)
 	}
@@ -260,6 +263,7 @@ type replResponse struct {
 
 func writeAtomic(path string, data []byte) error {
 	tmp := path + ".tmp"
+	//nolint:gosec // G306: the session directory is mounted into the Glue container (another uid)
 	if err := os.WriteFile(tmp, data, filePerm); err != nil {
 		return fmt.Errorf("write %s: %w", tmp, err)
 	}

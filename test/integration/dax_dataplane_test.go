@@ -1,8 +1,5 @@
 package integration_test
 
-// aws-dax-go is built on aws-sdk-go v1, so its v1 imports below are deliberate;
-// aws-dax-go-v2 is driven alongside it.
-
 import (
 	"context"
 	"net"
@@ -11,57 +8,20 @@ import (
 	"time"
 
 	daxv2 "github.com/aws/aws-dax-go-v2/dax"
-	daxgo "github.com/aws/aws-dax-go/dax"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	daxsdk "github.com/aws/aws-sdk-go-v2/service/dax"
 	daxtypes "github.com/aws/aws-sdk-go-v2/service/dax/types"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
-	v1creds "github.com/aws/aws-sdk-go/aws/credentials"     //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
-	v1dynamodb "github.com/aws/aws-sdk-go/service/dynamodb" //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
 	"github.com/aws/smithy-go"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func newIntegDaxDataClient(t *testing.T) *daxgo.Dax {
-	t.Helper()
-
-	addr := daxDataPlaneAddr
-
-	cfg := daxgo.DefaultConfig()
-	cfg.HostPorts = []string{addr}
-	cfg.Region = "us-east-1"
-	cfg.Credentials = v1creds.NewStaticCredentials("test", "test", "")
-	cfg.RequestTimeout = 10 * time.Second
-	cfg.WriteRetries = 0
-	// Endpoint discovery advertises the container-internal 127.0.0.1:8111,
-	// unreachable under a random host-port mapping, so route every dial to the mapped address.
-	cfg.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
-		var d net.Dialer
-
-		return d.DialContext(ctx, network, strings.TrimPrefix(addr, "dax://"))
-	}
-	cfg.ReadRetries = 0
-
-	client, err := daxgo.New(cfg)
-	require.NoError(t, err, "daxgo.New")
-	t.Cleanup(func() { _ = client.Close() })
-
-	return client
-}
-
-func daxStr(v string) *v1dynamodb.AttributeValue { return &v1dynamodb.AttributeValue{S: aws.String(v)} }
-
-func daxKey(sk string) map[string]*v1dynamodb.AttributeValue {
-	return map[string]*v1dynamodb.AttributeValue{"pk": daxStr("p"), "sk": daxStr(sk)}
-}
-
-// TestIntegration_DAX_DataPlane drives DynamoDB through the real aws-dax-go
-// client against the container's data-plane listener. It is not parallel:
-// aws-dax-go's expression parser cache is not goroutine-safe.
+// TestIntegration_DAX_DataPlane drives DynamoDB through the real aws-dax-go-v2
+// client against the container's data-plane listener.
 func TestIntegration_DAX_DataPlane(t *testing.T) {
 	dumpContainerLogsOnFailure(t)
 
@@ -144,7 +104,7 @@ func TestIntegration_DAX_DataPlane(t *testing.T) {
 	require.NotEmpty(t, discovery)
 
 	// The advertised discovery endpoint is a synthetic hostname, not dialable from the host.
-	dax := newIntegDaxDataClient(t)
+	dax := newIntegDaxV2Client(t)
 	getDDB := func(sk string) map[string]types.AttributeValue {
 		out, getErr := ddbClient.GetItem(ctx, &dynamodb.GetItemInput{
 			TableName: aws.String(table),
@@ -159,17 +119,20 @@ func TestIntegration_DAX_DataPlane(t *testing.T) {
 		return out.Item
 	}
 
+	str := func(v string) types.AttributeValue { return &types.AttributeValueMemberS{Value: v} }
+	one := map[string]types.AttributeValue{":one": &types.AttributeValueMemberN{Value: "1"}}
+
 	t.Run("get_item_written_via_dynamodb", func(t *testing.T) {
-		out, getErr := dax.GetItem(&v1dynamodb.GetItemInput{TableName: aws.String(table), Key: daxKey("ddb")})
+		out, getErr := dax.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String(table), Key: v2DaxKey("ddb")})
 		require.NoError(t, getErr)
-		require.NotNil(t, out.Item["version"])
-		assert.Equal(t, "9007199254740993", aws.ToString(out.Item["version"].S))
+		require.Contains(t, out.Item, "version")
+		assert.Equal(t, "9007199254740993", out.Item["version"].(*types.AttributeValueMemberS).Value)
 	})
 
 	t.Run("put_item_via_dax_visible_in_dynamodb", func(t *testing.T) {
-		item := daxKey("dax")
-		item["from"] = daxStr("dax")
-		_, putErr := dax.PutItem(&v1dynamodb.PutItemInput{TableName: aws.String(table), Item: item})
+		item := v2DaxKey("dax")
+		item["from"] = str("dax")
+		_, putErr := dax.PutItem(ctx, &dynamodb.PutItemInput{TableName: aws.String(table), Item: item})
 		require.NoError(t, putErr)
 
 		got := getDDB("dax")
@@ -178,28 +141,26 @@ func TestIntegration_DAX_DataPlane(t *testing.T) {
 	})
 
 	t.Run("query_and_scan", func(t *testing.T) {
-		q, qErr := dax.Query(&v1dynamodb.QueryInput{
+		q, qErr := dax.Query(ctx, &dynamodb.QueryInput{
 			TableName:                 aws.String(table),
 			KeyConditionExpression:    aws.String("pk = :p"),
-			ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{":p": daxStr("p")},
+			ExpressionAttributeValues: map[string]types.AttributeValue{":p": str("p")},
 		})
 		require.NoError(t, qErr)
 		assert.Len(t, q.Items, 2)
 
-		s, sErr := dax.Scan(&v1dynamodb.ScanInput{TableName: aws.String(table)})
+		s, sErr := dax.Scan(ctx, &dynamodb.ScanInput{TableName: aws.String(table)})
 		require.NoError(t, sErr)
 		assert.Len(t, s.Items, 2)
 	})
 
 	t.Run("update_add_on_string_attribute_fails", func(t *testing.T) {
-		_, upErr := dax.UpdateItem(&v1dynamodb.UpdateItemInput{
-			TableName:                aws.String(table),
-			Key:                      daxKey("ddb"),
-			UpdateExpression:         aws.String("ADD #v :one"),
-			ExpressionAttributeNames: map[string]*string{"#v": aws.String("version")},
-			ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-				":one": {N: aws.String("1")},
-			},
+		_, upErr := dax.UpdateItem(ctx, &dynamodb.UpdateItemInput{
+			TableName:                 aws.String(table),
+			Key:                       v2DaxKey("ddb"),
+			UpdateExpression:          aws.String("ADD #v :one"),
+			ExpressionAttributeNames:  map[string]string{"#v": "version"},
+			ExpressionAttributeValues: one,
 		})
 		require.Error(t, upErr)
 		assert.Contains(t, upErr.Error(), "ValidationException")
@@ -210,16 +171,16 @@ func TestIntegration_DAX_DataPlane(t *testing.T) {
 	})
 
 	t.Run("transact_write_cancellation_reasons", func(t *testing.T) {
-		var tce *v1dynamodb.TransactionCanceledException
+		var tce *types.TransactionCanceledException
 
-		_, txErr := dax.TransactWriteItems(&v1dynamodb.TransactWriteItemsInput{
-			TransactItems: []*v1dynamodb.TransactWriteItem{
-				{ConditionCheck: &v1dynamodb.ConditionCheck{
+		_, txErr := dax.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{
+			TransactItems: []types.TransactWriteItem{
+				{ConditionCheck: &types.ConditionCheck{
 					TableName:           aws.String(table),
-					Key:                 daxKey("ddb"),
+					Key:                 v2DaxKey("ddb"),
 					ConditionExpression: aws.String("attribute_not_exists(pk)"),
 				}},
-				{Put: &v1dynamodb.Put{TableName: aws.String(table), Item: daxKey("txn-new")}},
+				{Put: &types.Put{TableName: aws.String(table), Item: v2DaxKey("txn-new")}},
 			},
 		})
 		require.ErrorAs(t, txErr, &tce)
@@ -228,15 +189,13 @@ func TestIntegration_DAX_DataPlane(t *testing.T) {
 		assert.Equal(t, "None", aws.ToString(tce.CancellationReasons[1].Code))
 		assert.Empty(t, getDDB("txn-new"))
 
-		_, txErr = dax.TransactWriteItems(&v1dynamodb.TransactWriteItemsInput{
-			TransactItems: []*v1dynamodb.TransactWriteItem{{Update: &v1dynamodb.Update{
-				TableName:                aws.String(table),
-				Key:                      daxKey("ddb"),
-				UpdateExpression:         aws.String("ADD #v :one"),
-				ExpressionAttributeNames: map[string]*string{"#v": aws.String("version")},
-				ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-					":one": {N: aws.String("1")},
-				},
+		_, txErr = dax.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{
+			TransactItems: []types.TransactWriteItem{{Update: &types.Update{
+				TableName:                 aws.String(table),
+				Key:                       v2DaxKey("ddb"),
+				UpdateExpression:          aws.String("ADD #v :one"),
+				ExpressionAttributeNames:  map[string]string{"#v": "version"},
+				ExpressionAttributeValues: one,
 			}}},
 		})
 		require.ErrorAs(t, txErr, &tce)
@@ -248,12 +207,12 @@ func TestIntegration_DAX_DataPlane(t *testing.T) {
 	})
 
 	t.Run("update_delete_all_set_members", func(t *testing.T) {
-		_, upErr := dax.UpdateItem(&v1dynamodb.UpdateItemInput{
+		_, upErr := dax.UpdateItem(ctx, &dynamodb.UpdateItemInput{
 			TableName:        aws.String(table),
-			Key:              daxKey("ddb"),
+			Key:              v2DaxKey("ddb"),
 			UpdateExpression: aws.String("DELETE ids :ids"),
-			ExpressionAttributeValues: map[string]*v1dynamodb.AttributeValue{
-				":ids": {SS: []*string{aws.String("a"), aws.String("b")}},
+			ExpressionAttributeValues: map[string]types.AttributeValue{
+				":ids": &types.AttributeValueMemberSS{Value: []string{"a", "b"}},
 			},
 		})
 		require.NoError(t, upErr)
@@ -264,7 +223,7 @@ func TestIntegration_DAX_DataPlane(t *testing.T) {
 	})
 
 	t.Run("delete_item_via_dax", func(t *testing.T) {
-		_, delErr := dax.DeleteItem(&v1dynamodb.DeleteItemInput{TableName: aws.String(table), Key: daxKey("dax")})
+		_, delErr := dax.DeleteItem(ctx, &dynamodb.DeleteItemInput{TableName: aws.String(table), Key: v2DaxKey("dax")})
 		require.NoError(t, delErr)
 		assert.Empty(t, getDDB("dax"))
 	})
@@ -504,7 +463,7 @@ func TestIntegration_DAX_DataPlaneV2(t *testing.T) {
 }
 
 // TestIntegration_DAX_ItemCache enables the item cache through a custom parameter group and shows that a
-// write straight to DynamoDB stays invisible through DAX until the TTL passes, with both client libraries.
+// write straight to DynamoDB stays invisible through DAX until the TTL passes.
 func TestIntegration_DAX_ItemCache(t *testing.T) {
 	dumpContainerLogsOnFailure(t)
 
@@ -561,7 +520,6 @@ func TestIntegration_DAX_ItemCache(t *testing.T) {
 	}
 
 	v2c := newIntegDaxV2Client(t)
-	v1c := newIntegDaxDataClient(t)
 
 	readers := map[string]func(sk string) string{
 		"v2 get": func(sk string) string {
@@ -588,16 +546,6 @@ func TestIntegration_DAX_ItemCache(t *testing.T) {
 			}
 
 			return out.Responses[table][0]["v"].(*types.AttributeValueMemberS).Value
-		},
-		"v1 get": func(sk string) string {
-			out, gErr := v1c.GetItem(&v1dynamodb.GetItemInput{TableName: aws.String(table), Key: daxKey(sk)})
-			require.NoError(t, gErr)
-
-			if len(out.Item) == 0 {
-				return ""
-			}
-
-			return aws.ToString(out.Item["v"].S)
 		},
 	}
 

@@ -168,7 +168,7 @@ func udfShuffle(_ *fnCtx, args []driver.Value) (driver.Value, error) {
 		return nil, err
 	}
 
-	rand.Shuffle(len(x), func(i, j int) { x[i], x[j] = x[j], x[i] }) //nolint:gosec // not security sensitive
+	rand.Shuffle(len(x), func(i, j int) { x[i], x[j] = x[j], x[i] })
 
 	return x.encode(), nil
 }

@@ -161,7 +161,11 @@ func AltGates() map[string]service.AltGate {
 				"/query-executions", "/resource-dashboard/", "/sessions", "/system-tables", "/tags/", "/workgroups",
 			},
 		},
-		"MemoryDB": {Target: []string{"AmazonMemoryDB."}, Scope: []string{"memorydb"}},
+		"MemoryDB": {
+			Target: []string{"AmazonMemoryDB."},
+			Path:   []string{"/service/AmazonMemoryDB/"},
+			Scope:  []string{"memorydb"},
+		},
 		"Route53RecoveryCluster": {
 			Target: []string{"ToggleCustomerAPI."}, Scope: []string{"route53-recovery-cluster"},
 		},

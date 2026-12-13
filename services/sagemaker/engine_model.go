@@ -326,6 +326,7 @@ func (e *engineState) stageModelData(ctx context.Context, uri, dir string) error
 
 	_, key, _ := parseS3URI(uri)
 
+	//nolint:gosec // G306: the staged data is mounted into the SageMaker container (another uid)
 	return os.WriteFile(filepath.Join(dir, path.Base(key)), data, fileMode)
 }
 

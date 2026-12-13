@@ -42,6 +42,7 @@ func (b *InMemoryBackend) saveDirLocked(key string) (string, error) {
 		return "", fmt.Errorf("create savepoint dir: %w", err)
 	}
 
+	//nolint:gosec // G302: the state directory is bind-mounted into the Flink container (another uid)
 	if err = os.Chmod(d, flinkDirMode); err != nil {
 		_ = os.RemoveAll(d)
 

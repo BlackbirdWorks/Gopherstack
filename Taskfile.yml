@@ -7,7 +7,7 @@ vars:
     sh: git describe --tags --always --dirty 2>/dev/null || echo "dev"
   # Single source of truth for the golangci-lint version. ci.yml and
   # copilot-setup-steps.yml sed this line (keep it at 2-space indent, unquoted).
-  GOLANGCI_LINT_VERSION: 2.15.0
+  GOLANGCI_LINT_VERSION: 2.16.0
 
 tasks:
   default:
@@ -485,6 +485,11 @@ tasks:
     desc: Regenerate services/*/ops.json (REST route and member tables) from the pinned aws-sdk-go-v2 modules; run after every SDK bump
     cmds:
       - go run ./cmd/restopsgen
+
+  routing-corpus-gen:
+    desc: Regenerate testdata/routing/corpus.tsv request columns from the pinned aws-sdk-go-v2 modules; run after every SDK bump, then UPDATE_ROUTING_GOLDEN=1 go test -run TestRoutingEquivalence ./internal/app/
+    cmds:
+      - go run ./cmd/routingcorpus
 
   sfn-schema-gen:
     desc: Regenerate the SDK wire tables derived from the pinned aws-sdk-go-v2 modules (Step Functions sdkwire registry, models and dispatch; Cloud Control wire structs); run after every SDK bump

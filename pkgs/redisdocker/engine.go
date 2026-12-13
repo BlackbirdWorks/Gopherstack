@@ -207,6 +207,7 @@ func (g *Group) start(ctx context.Context) error {
 
 	g.dir = dir
 
+	//nolint:gosec // G302: the directory is bind-mounted into the redis container (another uid)
 	if err = os.Chmod(dir, dirMode); err != nil {
 		return fmt.Errorf("group directory mode: %w", err)
 	}

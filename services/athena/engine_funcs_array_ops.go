@@ -115,7 +115,7 @@ func udfShuffle(_ *fnCtx, args []driver.Value) (driver.Value, error) {
 		return sqlNull(), nil
 	}
 
-	rand.Shuffle(len(a), func(i, j int) { a[i], a[j] = a[j], a[i] }) //nolint:gosec // not security-sensitive
+	rand.Shuffle(len(a), func(i, j int) { a[i], a[j] = a[j], a[i] })
 
 	return jsonText(a), nil
 }

@@ -19,24 +19,24 @@ import (
 )
 
 const (
-	defaultListPage  = 100
-	contentTypeJSON  = "application/json"
-	subscriptionAck  = 60
-	subscriptionKeep = 24 * 60 * 60
-	defaultRetryMin  = 10 * time.Second
-	defaultRetryMax  = 600 * time.Second
-	suffixLen        = 8
-	pushPath         = "/_eventarc/push/"
-	kindTriggers     = "triggers"
-	kindChannels     = "channels"
-	updateMaskAll    = "*"
-	maskEventFilters = "event_filters"
-	maskServiceAcct  = "service_account"
-	maskDestination  = "destination"
-	maskLabels       = "labels"
-	maskRetry        = "retry_policy"
-	maskContentType  = "event_data_content_type"
-	maskCryptoKey    = "crypto_key_name"
+	defaultListPage   = 100
+	contentTypeJSON   = "application/json"
+	subscriptionAck   = 60
+	subscriptionKeep  = 24 * 60 * 60
+	defaultRetryFloor = 10 * time.Second
+	defaultRetryMax   = 600 * time.Second
+	suffixLen         = 8
+	pushPath          = "/_eventarc/push/"
+	kindTriggers      = "triggers"
+	kindChannels      = "channels"
+	updateMaskAll     = "*"
+	maskEventFilters  = "event_filters"
+	maskServiceAcct   = "service_account"
+	maskDestination   = "destination"
+	maskLabels        = "labels"
+	maskRetry         = "retry_policy"
+	maskContentType   = "event_data_content_type"
+	maskCryptoKey     = "crypto_key_name"
 )
 
 var (

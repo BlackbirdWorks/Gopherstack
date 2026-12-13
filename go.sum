@@ -17,8 +17,6 @@ cloud.google.com/go/batch v1.26.0 h1:eUEluy/sZxgxT8hN6dF3kei+2KgHfPBuxLUlXpBdW1Y
 cloud.google.com/go/batch v1.26.0/go.mod h1:e+oCbSPkmndnuwPa4MkUxkpYpomaOcPjh5ecago3DCs=
 cloud.google.com/go/bigquery v1.86.4 h1:sxL6//g7a8ClT3XTT3tW6pRSDVTd2o7ionDpKjFeSw8=
 cloud.google.com/go/bigquery v1.86.4/go.mod h1:ARaEi5nWkz0WD4Ecxm4l9lioP2p1RP3lxGljJbmyMvA=
-cloud.google.com/go/bigtable v1.58.0 h1:fkf7bI0DBkKN85uRrfEEpkbufSc48b4PVIZCRud3xRk=
-cloud.google.com/go/bigtable v1.58.0/go.mod h1:fZ/QM3mBog9JYJ5KV1z2xqv2+vfHGvoazGJllGQClds=
 cloud.google.com/go/bigtable v1.60.0 h1:HLaCZ+9i27KyNORWWfSUiY+6zkV+3YtykFfPPrpmE0Y=
 cloud.google.com/go/bigtable v1.60.0/go.mod h1:RcUDdcFTmaUxes3xjZzsdC3AQBxKRqcfLjz86iFbFek=
 cloud.google.com/go/cloudbuild v1.38.0 h1:4GY3LvE61/+oTTOPFOr5R/TF0g9BGIdLVc9hMJabEQk=
@@ -228,8 +226,6 @@ github.com/alicebob/miniredis/v2 v2.41.0 h1:LnpAh9DPc7EVkpykUnub2L+yPnZF1INHaNvd
 github.com/alicebob/miniredis/v2 v2.41.0/go.mod h1:TcL7YfarKPGDAthEtl5NBeHZfeUQj6OXMm/+iu5cLMM=
 github.com/andybalholm/brotli v1.3.0 h1:IdkhjSe/+34U+fP7FSR2Q6Poj1hnHUa2GoWmzXJd6qY=
 github.com/andybalholm/brotli v1.3.0/go.mod h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY=
-github.com/antlr/antlr4 v0.0.0-20181218183524-be58ebffde8e h1:yxMh4HIdsSh2EqxUESWvzszYMNzOugRyYCeohfwNULM=
-github.com/antlr/antlr4 v0.0.0-20181218183524-be58ebffde8e/go.mod h1:T7PbCXFs94rrTttyxjbyT5+/1V8T2TYDejxUfHJjw1Y=
 github.com/antlr4-go/antlr/v4 v4.13.1 h1:SqQKkuVZ+zWkMMNkjy5FZe5mr5WURWnlpmOuzYWrPrQ=
 github.com/antlr4-go/antlr/v4 v4.13.1/go.mod h1:GKmUxMtwp6ZgGwZSva4eWPC5mS6vUAmOABFgjdkM7Nw=
 github.com/apache/arrow-go/v18 v18.9.0 h1:o+CdPvv7G7tXRc3UCq7sAkMOEEzvPFhunnWPMtIDZeQ=
@@ -242,12 +238,8 @@ github.com/arbovm/levenshtein v0.0.0-20160628152529-48b4e1c0c4d0 h1:jfIu9sQUG6Ig
 github.com/arbovm/levenshtein v0.0.0-20160628152529-48b4e1c0c4d0/go.mod h1:t2tdKJDJF9BV14lnkjHmOQgcvEKgtqs5a1N3LNdJhGE=
 github.com/armon/go-socks5 v0.0.0-20160902184237-e75332964ef5 h1:0CwZNZbxp69SHPdPJAN/hZIm0C4OItdklCFmMRWYpio=
 github.com/armon/go-socks5 v0.0.0-20160902184237-e75332964ef5/go.mod h1:wHh0iHkYZB8zMSxRWpUBQtwG5a7fFgvEO+odwuTv2gs=
-github.com/aws/aws-dax-go v1.2.15 h1:30rH3+QgjpjemrVg0NGIG5FnB1izJZ7jUZuBb1Fy8ak=
-github.com/aws/aws-dax-go v1.2.15/go.mod h1:4f/qGLBQlPYd+fmAfG4n4oSvN19JdKNYYmsr90/MPso=
 github.com/aws/aws-dax-go-v2 v1.0.3 h1:/ZmLkmwp/Pw0fTUo4x0uqbrIqLEvn9jW4Vk3CXkoplc=
 github.com/aws/aws-dax-go-v2 v1.0.3/go.mod h1:rSCyTSD90oj3hSq6/P1pWzKCpLn0rp/2j5hDJyhstDc=
-github.com/aws/aws-sdk-go v1.55.8 h1:JRmEUbU52aJQZ2AjX4q4Wu7t4uZjOu71uyNmaWlUkJQ=
-github.com/aws/aws-sdk-go v1.55.8/go.mod h1:ZkViS9AqA6otK+JBBNH2++sx1sgxrPKcSzPPvQkUtXk=
 github.com/aws/aws-sdk-go-v2 v1.49.1 h1:JzGbKNAFBhJKsO0zT6XjHwOGtKpWU2WoQBA9frs/8Qg=
 github.com/aws/aws-sdk-go-v2 v1.49.1/go.mod h1:Lv3znSd2Ifs7tuw9jT40tYvtFTH72fG6nnxdDzf+RZQ=
 github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.30 h1:ULfQHRKZ397PYQfjD3onMvalTt1LT/gQ10/FaCyg3Es=
@@ -302,8 +294,6 @@ github.com/aws/aws-sdk-go-v2/service/appsync v1.63.0 h1:CZy+uD6NXsVQDswPXpzyDNqQ
 github.com/aws/aws-sdk-go-v2/service/appsync v1.63.0/go.mod h1:0FbnmSJUowx8evIwL2wHS+l6zBLtuFmPOZu/rdmvcTs=
 github.com/aws/aws-sdk-go-v2/service/arczonalshift v1.35.1 h1:5WdfhkmLpaK5LyZC3V1jDbS5I/eAZCBY7/FkmtudXw4=
 github.com/aws/aws-sdk-go-v2/service/arczonalshift v1.35.1/go.mod h1:2JugTjGVVR2xeLJ7EHtYwJFA3vq/p77vQY83S18TXQk=
-github.com/aws/aws-sdk-go-v2/service/athena v1.66.3 h1:drpJGocsq2q9B4MDx7AyFO0b4UF3r8s+Q7fYrChsEls=
-github.com/aws/aws-sdk-go-v2/service/athena v1.66.3/go.mod h1:2n0eQrrAv2CyTJL4l/kovX5xVgzJYd0gapb2a6m+yU8=
 github.com/aws/aws-sdk-go-v2/service/athena v1.71.0 h1:GnhBrLk1UD4+p3uixyaytm4W9CcxFdUln+zus+VIhpc=
 github.com/aws/aws-sdk-go-v2/service/athena v1.71.0/go.mod h1:3sEr7dDWbepyTi6xFO8e148PJ8530hUxICR9kix6wbA=
 github.com/aws/aws-sdk-go-v2/service/autoscaling v1.83.1 h1:h1lWEDJsjmurRNYklOLquCojuyNTkgsLx1JqZMGWCxY=
@@ -320,8 +310,6 @@ github.com/aws/aws-sdk-go-v2/service/bedrockagent v1.72.0 h1:08on0hlMgdcmH8CyA59
 github.com/aws/aws-sdk-go-v2/service/bedrockagent v1.72.0/go.mod h1:6KYW+LNrFTFhtbl5AvuKjPPYln9ENh9Ok1TuslSJrko=
 github.com/aws/aws-sdk-go-v2/service/bedrockagentcore v1.63.0 h1:TOxN66avW6igLdtPjRZ2gbUr6FLizVyCkZNi2Lmb+40=
 github.com/aws/aws-sdk-go-v2/service/bedrockagentcore v1.63.0/go.mod h1:hwVjv06bxJmJSMxAiSkFhxSHs0fyqnwOrDGX5ugrOr4=
-github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol v1.73.0 h1:78d6F47xqGbz6oE7b6YzVMLnQZwpA49ZIdF18HRp4Lg=
-github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol v1.73.0/go.mod h1:UyjBGRvvrJ+qriFGIAKGsl/OGjGOAzhG2s16pUtJ9xE=
 github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol v1.87.0 h1:VJoJMKfsUvorMFVPFgh/JYCKmJ2ztl1xcSADukRTzhk=
 github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol v1.87.0/go.mod h1:KIGn2pjaZI8eYzTlm1d4F+oSXfBwZFHCSeP+FnUJea8=
 github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.65.0 h1:nW8KQxV2bHVnrH5wHz+GH/lR4Il5Vk8XVP1EP7eQn54=
@@ -442,8 +430,6 @@ github.com/aws/aws-sdk-go-v2/service/glacier v1.42.0 h1:LH+XAyo+BcwKgioN1VqkNqAl
 github.com/aws/aws-sdk-go-v2/service/glacier v1.42.0/go.mod h1:soTC7FAiegn08/vPINmO9O6vTV7ZwmJxa/1DpQ/U/0w=
 github.com/aws/aws-sdk-go-v2/service/globalaccelerator v1.46.0 h1:PMyLDq+agJCViFoIq3NOK3D4AgI2GS056OBmcvdHbWI=
 github.com/aws/aws-sdk-go-v2/service/globalaccelerator v1.46.0/go.mod h1:p+nqWhJ1Gb+wWFTpZ4FpD3/TvklqnMR9LA7XddF4aNE=
-github.com/aws/aws-sdk-go-v2/service/glue v1.170.0 h1:3nfQnqbDMikK3RN1ZfBqrTXDRvhiGNldqQlBzCTD3P0=
-github.com/aws/aws-sdk-go-v2/service/glue v1.170.0/go.mod h1:O7YQ999OSGnEw178qfCXFuqessDHkNJCLGEbvxBJ/s8=
 github.com/aws/aws-sdk-go-v2/service/glue v1.179.0 h1:dIAIsxUxHbjfM4u/Hnc4SBG9BB7VnpLmhr+JdfzFrFc=
 github.com/aws/aws-sdk-go-v2/service/glue v1.179.0/go.mod h1:t2baOGMiKV54QTIv1H8b/477BzaovvSXrWAhLwnREMo=
 github.com/aws/aws-sdk-go-v2/service/grafana v1.46.0 h1:owvjcQ2TMqt7R4TiYBkrl/NnGw2i/QfNRyjDgA43f3M=
@@ -504,8 +490,6 @@ github.com/aws/aws-sdk-go-v2/service/managedblockchain v1.41.0 h1:dI3gbdGSl8BYbp
 github.com/aws/aws-sdk-go-v2/service/managedblockchain v1.41.0/go.mod h1:5wyowjBLRRfrrxl/C0x3iTiJXAp7bgZDavkhDVFEWr8=
 github.com/aws/aws-sdk-go-v2/service/marketplaceentitlementservice v1.47.0 h1:hkUrQyTp5d/YuU9a/C1UaZ9vn+Vsxl5JQw7lH9wnibU=
 github.com/aws/aws-sdk-go-v2/service/marketplaceentitlementservice v1.47.0/go.mod h1:VxQFMW0Gfnh0LMpUazLJdIMWl7McL47VkXROsOkr6Ok=
-github.com/aws/aws-sdk-go-v2/service/marketplacemetering v1.46.2 h1:bYcDlzrqYLzUONG2ZGHOS6zTXS/thQw5O93XkenmDco=
-github.com/aws/aws-sdk-go-v2/service/marketplacemetering v1.46.2/go.mod h1:Fmb0SDxdIK+wBPIFlE5xs2YTHbiO+wHuel7quzzdQzk=
 github.com/aws/aws-sdk-go-v2/service/marketplacemetering v1.48.0 h1:VpmiLgBPrlGp8xaZwL+LEsnoZb+Xnfj6n9sS7VZKrXc=
 github.com/aws/aws-sdk-go-v2/service/marketplacemetering v1.48.0/go.mod h1:KbB9EWPXTYDBMw0hEsczwAgImutYJf8I2z1ILkxlHS4=
 github.com/aws/aws-sdk-go-v2/service/mediaconvert v1.110.0 h1:V5Y3U/fEGqLwX10JT8im4wBO4FOcVt1o+aQrmEVbN+U=
@@ -532,8 +516,6 @@ github.com/aws/aws-sdk-go-v2/service/neptune v1.56.1 h1:lbD8hy0Ek8ALvAsXStBrUluN
 github.com/aws/aws-sdk-go-v2/service/neptune v1.56.1/go.mod h1:xjHP9Z2YfZYNnfcfoEYxmMU9T57NpXs3AdhehbdQI74=
 github.com/aws/aws-sdk-go-v2/service/neptunedata v1.28.0 h1:AkOG4TEXCkDYrzkZ7EojH1XjhnDv2IPI03/NkpX3Ckg=
 github.com/aws/aws-sdk-go-v2/service/neptunedata v1.28.0/go.mod h1:nBZvJOErhyQ7AOcuWRrwxRjxBuolM0/2YMSHml9mJBM=
-github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.76.1 h1:5vjcmM/0scMQ7T2Gf9QxAqUehUbLeyl6viZZj+bYdKw=
-github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.76.1/go.mod h1:UwfhRPgauP3bzV9eY3M94mpRATlNTzzlYtPTGjd85Zk=
 github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.83.0 h1:Moa8LtL9trM7R9SEFPNvIQDwXMVAVKfdIMmi+s8BLNs=
 github.com/aws/aws-sdk-go-v2/service/networkfirewall v1.83.0/go.mod h1:FR2yEvqTpKu/q1LHn4cfp64N0B8Y3J2zQrr/A886YOw=
 github.com/aws/aws-sdk-go-v2/service/networkmanager v1.56.0 h1:xtwiabv856CWJRZjRK1yePVmEjMW6YkVDRtUPq5WcL4=
@@ -664,8 +646,6 @@ github.com/aws/aws-sdk-go-v2/service/swf v1.45.1 h1:ZrRsPA9NyGKRjPQJstEJbtt9SbwF
 github.com/aws/aws-sdk-go-v2/service/swf v1.45.1/go.mod h1:QCaAU6fOFuOZ58qyjUMc1LGH+Vcuizu1dRqyn4f2pB4=
 github.com/aws/aws-sdk-go-v2/service/textract v1.52.0 h1:sZcFujTrwDVp/2OOrkcOTh006sBZswU1EKx9OR++83s=
 github.com/aws/aws-sdk-go-v2/service/textract v1.52.0/go.mod h1:gmrOaAaF4QgktJGUm712jaHNvVUcIlKap2KMcc2pWy4=
-github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.29.4 h1:1Ai4beGZTaImiJlmU0NvAVloROPTOXmyumDwYTRrkus=
-github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.29.4/go.mod h1:xh5sBHU5x4uhMmH4YVOww3mQYx3l+aUDyA1iyKraEVQ=
 github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.34.0 h1:6j+27dFD+lCZMzmw1VQgikiwKPxq1gzvcC1lJOuI6d8=
 github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.34.0/go.mod h1:R6Z8DT9ZRLebqzUJPxerTakPzrL8HeayZgNKGFk4WV4=
 github.com/aws/aws-sdk-go-v2/service/timestreamquery v1.47.0 h1:Re2TnLQAXjryz9sbm6DwERkuwejgXhY7+z93tJbGF1g=
@@ -975,10 +955,6 @@ github.com/jfreymuth/oggvorbis v1.0.6 h1:tDsGSDyyvonacsvge6mUP9lN4T+7PZZ/CnTUcEt
 github.com/jfreymuth/oggvorbis v1.0.6/go.mod h1:B7bS+pWCtjSqks+24YBvmwTL6YbMWx15/Jx2lXlXFfc=
 github.com/jinzhu/copier v0.3.5 h1:GlvfUwHk62RokgqVNvYsku0TATCF7bAHVwEXoBh3iJg=
 github.com/jinzhu/copier v0.3.5/go.mod h1:DfbEm0FYsaqBcKcFuvmOZb218JkPGtvSHsKg8S8hyyg=
-github.com/jmespath/go-jmespath v0.4.0 h1:BEgLn5cpjn8UN1mAw4NjwDrS35OdebyEtFe+9YPoQUg=
-github.com/jmespath/go-jmespath v0.4.0/go.mod h1:T8mJZnbsbmF+m6zOOFylbeCJqk5+pHWvzYPziyZiYoo=
-github.com/jmespath/go-jmespath/internal/testify v1.5.1 h1:shLQSRRSCCPj3f2gpwzGwWFoC7ycTf1rcQZHOlsJ6N8=
-github.com/jmespath/go-jmespath/internal/testify v1.5.1/go.mod h1:L3OGu8Wl2/fWfCI6z80xFu9LTZmf1ZRjMHUOPmWr69U=
 github.com/joho/godotenv v1.5.1 h1:7eLL/+HRGLY0ldzfGMeQkb7vMd0as4CfYvUVzLqw0N0=
 github.com/joho/godotenv v1.5.1/go.mod h1:f4LDr5Voq0i2e/R5DDNOoa2zzDfwtkZa6DnEwAbqwq4=
 github.com/json-iterator/go v1.1.12 h1:PV8peI4a0ysnczrg+LtxykD8LfKY9ML6u2jnxaEnrnM=
@@ -1419,9 +1395,6 @@ gopkg.in/inf.v0 v0.9.1 h1:73M5CoZyi3ZLMOyDlQh031Cx6N9NDJ2Vvfl76EDAgDc=
 gopkg.in/inf.v0 v0.9.1/go.mod h1:cWUDdTG/fYaXco+Dcufb5Vnc6Gp2YChqWtbxRZE0mXw=
 gopkg.in/natefinch/lumberjack.v2 v2.2.1 h1:bBRl1b0OH9s/DuPhuXpNl+VtCaJXFZ5/uEFST95x9zc=
 gopkg.in/natefinch/lumberjack.v2 v2.2.1/go.mod h1:YD8tP3GAjkrDg1eZH7EGmyESg/lsYskCTPBJVb9jqSc=
-gopkg.in/yaml.v2 v2.2.8/go.mod h1:hI93XBmqTisBFMUTm0b8Fm+jr3Dg1NNxqwp+5A1VGuI=
-gopkg.in/yaml.v2 v2.4.0 h1:D8xgwECY7CYvx+Y2n4sBz93Jn9JRvxdiyyo8CTfuKaY=
-gopkg.in/yaml.v2 v2.4.0/go.mod h1:RDklbk79AGWmwhnvt/jBztapEOGDOx6ZbXqjP6csGnQ=
 gopkg.in/yaml.v3 v3.0.0-20200313102051-9f266ea9e77c/go.mod h1:K4uyk7z7BCEPqu6E+C64Yfv1cQ7kz7rIZviUmN+EgEM=
 gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
 gopkg.in/yaml.v3 v3.0.1/go.mod h1:K4uyk7z7BCEPqu6E+C64Yfv1cQ7kz7rIZviUmN+EgEM=

@@ -16,9 +16,9 @@ import (
 )
 
 const (
-	fiveMinutes          = 5 * time.Minute
-	tenMinutes           = 10 * time.Minute
-	fifteenMinutes       = 15 * time.Minute
+	uptimeEvery5m        = 5 * time.Minute
+	uptimeEvery10m       = 10 * time.Minute
+	uptimeEvery15m       = 15 * time.Minute
 	errUnsupportedM      = "unsupported content matcher"
 	defaultUptimePeriod  = time.Minute
 	defaultUptimeTimeout = 10 * time.Second
@@ -61,7 +61,7 @@ func uptimeHost(c *monitoringpb.UptimeCheckConfig) string {
 func validatePeriod(c *monitoringpb.UptimeCheckConfig) error {
 	p := c.GetPeriod().AsDuration()
 
-	if slices.Contains([]time.Duration{time.Minute, fiveMinutes, tenMinutes, fifteenMinutes}, p) {
+	if slices.Contains([]time.Duration{time.Minute, uptimeEvery5m, uptimeEvery10m, uptimeEvery15m}, p) {
 		return nil
 	}
 

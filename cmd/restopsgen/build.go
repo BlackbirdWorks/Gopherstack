@@ -7,11 +7,14 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/blackbirdworks/gopherstack/internal/sdkschema"
 )
 
 const (
 	timeEpoch    = "epoch"
 	timeDateTime = "datetime"
+	nilIdent     = "nil"
 )
 
 var (
@@ -85,12 +88,12 @@ func scanOps(sdkDir string) ([]opRef, error) {
 }
 
 type builder struct {
-	model    *model
+	model    *sdkschema.Model
 	required map[string][]string
 	enums    map[string][]string
 }
 
-func newBuilder(sdkDir string, m *model) (*builder, error) {
+func newBuilder(sdkDir string, m *sdkschema.Model) (*builder, error) {
 	validators, err := os.ReadFile(filepath.Join(sdkDir, "validators.go"))
 	if err != nil {
 		return nil, err
@@ -119,15 +122,15 @@ func newBuilder(sdkDir string, m *model) (*builder, error) {
 }
 
 func (b *builder) build(op opRef) (*opSpec, error) {
-	sh, err := b.model.exported(op.name)
+	sh, err := b.model.Exported(op.name)
 	if err != nil {
 		return nil, err
 	}
 
-	spec := &opSpec{Method: sh.traits.httpMethod, Path: sh.traits.httpURI}
+	spec := &opSpec{Method: sh.Traits.HTTPMethod, Path: sh.Traits.HTTPURI}
 
 	if op.input != nilIdent {
-		in, ierr := b.model.exported(op.input)
+		in, ierr := b.model.Exported(op.input)
 		if ierr != nil {
 			return nil, ierr
 		}
@@ -136,7 +139,7 @@ func (b *builder) build(op opRef) (*opSpec, error) {
 	}
 
 	if op.output != nilIdent {
-		out, oerr := b.model.exported(op.output)
+		out, oerr := b.model.Exported(op.output)
 		if oerr != nil {
 			return nil, oerr
 		}
@@ -147,22 +150,22 @@ func (b *builder) build(op opRef) (*opSpec, error) {
 	return spec, nil
 }
 
-func (b *builder) bindInput(spec *opSpec, op string, in *shape) {
-	for _, m := range in.members {
+func (b *builder) bindInput(spec *opSpec, op string, in *sdkschema.Shape) {
+	for _, m := range in.Members {
 		switch {
-		case m.traits.label, m.traits.header:
-		case m.traits.query != "":
+		case m.Traits.Label, m.Traits.Header:
+		case m.Traits.Query != "":
 			spec.bindQuery(m)
 		default:
-			spec.Body = append(spec.Body, m.wireName())
+			spec.Body = append(spec.Body, m.WireName())
 		}
 
-		if m.kind == kindEnum && !m.traits.label && !m.traits.header {
+		if m.Kind == sdkschema.KindEnum && !m.Traits.Label && !m.Traits.Header {
 			if spec.Enums == nil {
 				spec.Enums = map[string][]string{}
 			}
 
-			spec.Enums[m.wireName()] = b.enums[m.target]
+			spec.Enums[m.WireName()] = b.enums[m.Target]
 		}
 	}
 
@@ -170,18 +173,18 @@ func (b *builder) bindInput(spec *opSpec, op string, in *shape) {
 	slices.Sort(spec.Body)
 
 	for _, goName := range b.required[op] {
-		for _, m := range in.members {
-			if strings.EqualFold(m.name, goName) {
-				spec.Required = append(spec.Required, m.wireName())
+		for _, m := range in.Members {
+			if strings.EqualFold(m.Name, goName) {
+				spec.Required = append(spec.Required, m.WireName())
 			}
 		}
 	}
 }
 
-func (s *opSpec) bindQuery(m *member) {
-	s.Query = append(s.Query, m.traits.query)
+func (s *opSpec) bindQuery(m *sdkschema.Member) {
+	s.Query = append(s.Query, m.Traits.Query)
 
-	ty := queryType(m.kind)
+	ty := queryType(m.Kind)
 	if ty == "" {
 		return
 	}
@@ -190,7 +193,7 @@ func (s *opSpec) bindQuery(m *member) {
 		s.QueryTy = map[string]string{}
 	}
 
-	s.QueryTy[m.traits.query] = ty
+	s.QueryTy[m.Traits.Query] = ty
 }
 
 // queryType names the JSON type a query-string member decodes to; "" is a plain string.
@@ -202,25 +205,25 @@ func queryType(kind string) string {
 		return "float"
 	case "ShapeTypeBoolean":
 		return "bool"
-	case kindList:
+	case sdkschema.KindList:
 		return "list"
 	}
 
 	return ""
 }
 
-func timeFormat(t traits) string {
-	if t.timestampFormat == "date-time" {
+func timeFormat(t sdkschema.Traits) string {
+	if t.TimestampFormat == "date-time" {
 		return timeDateTime
 	}
 
 	return timeEpoch
 }
 
-func memberNames(ms []*member) []string {
+func memberNames(ms []*sdkschema.Member) []string {
 	names := make([]string, 0, len(ms))
 	for _, m := range ms {
-		names = append(names, m.wireName())
+		names = append(names, m.WireName())
 	}
 
 	slices.Sort(names)
@@ -228,11 +231,11 @@ func memberNames(ms []*member) []string {
 	return names
 }
 
-func elementTimes(ms []*member) map[string]string {
+func elementTimes(ms []*sdkschema.Member) map[string]string {
 	var out map[string]string
 
 	for _, m := range ms {
-		if m.kind != kindTimestamp {
+		if m.Kind != sdkschema.KindTimestamp {
 			continue
 		}
 
@@ -240,33 +243,34 @@ func elementTimes(ms []*member) map[string]string {
 			out = map[string]string{}
 		}
 
-		out[m.wireName()] = timeFormat(m.traits)
+		out[m.WireName()] = timeFormat(m.Traits)
 	}
 
 	return out
 }
 
-func bindOutput(spec *opSpec, out *shape) {
-	for _, m := range out.members {
-		if m.traits.header || m.traits.responseCode {
+func bindOutput(spec *opSpec, out *sdkschema.Shape) {
+	for _, m := range out.Members {
+		if m.Traits.Header || m.Traits.ResponseCode {
 			continue
 		}
 
-		f := outField{Key: m.wireName()}
+		f := outField{Key: m.WireName()}
 
-		switch m.kind {
-		case kindTimestamp:
+		switch m.Kind {
+		case sdkschema.KindTimestamp:
 			if spec.OutTimes == nil {
 				spec.OutTimes = map[string]string{}
 			}
 
-			spec.OutTimes[f.Key] = timeFormat(m.traits)
-		case kindStruct, kindUnion:
-			f.Elem, f.Times = memberNames(m.members), elementTimes(m.members)
-		case kindList:
-			if len(m.members) == 1 && (m.members[0].kind == kindStruct || m.members[0].kind == kindUnion) {
+			spec.OutTimes[f.Key] = timeFormat(m.Traits)
+		case sdkschema.KindStruct, sdkschema.KindUnion:
+			f.Elem, f.Times = memberNames(m.Members), elementTimes(m.Members)
+		case sdkschema.KindList:
+			if len(m.Members) == 1 &&
+				(m.Members[0].Kind == sdkschema.KindStruct || m.Members[0].Kind == sdkschema.KindUnion) {
 				f.List = true
-				f.Elem, f.Times = memberNames(m.members[0].members), elementTimes(m.members[0].members)
+				f.Elem, f.Times = memberNames(m.Members[0].Members), elementTimes(m.Members[0].Members)
 			}
 		}
 

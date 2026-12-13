@@ -11,13 +11,13 @@ import (
 )
 
 const (
-	pipelineMinAttempts = 1
-	pipelineMaxAttempts = 100
-	pipelineMinDelay    = time.Second
-	pipelineMaxDelay    = 600 * time.Second
-	pipelineDefaultTry  = 5
-	pipelineDefaultMin  = 5 * time.Second
-	pipelineDefaultMax  = 60 * time.Second
+	pipelineMinAttempts  = 1
+	pipelineMaxAttempts  = 100
+	pipelineMinDelay     = time.Second
+	pipelineMaxDelay     = 600 * time.Second
+	pipelineDefaultTry   = 5
+	pipelineDefaultFloor = 5 * time.Second
+	pipelineDefaultMax   = 60 * time.Second
 )
 
 func (b *InMemoryBackend) validateAdvanced(m proto.Message) error {

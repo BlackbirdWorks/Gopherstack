@@ -7,7 +7,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	v2dynamodb "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	v2types "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
-	v1dynamodb "github.com/aws/aws-sdk-go/service/dynamodb" //nolint:staticcheck // SA1019: aws-dax-go is v1-only.
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -142,51 +141,4 @@ func TestDataPlaneV2BatchGetProjectionMultiTable(t *testing.T) {
 	require.Len(t, out.Responses[v2Table2], 1)
 	assert.Equal(t, map[string]v2types.AttributeValue{"v": v2Str("x")}, out.Responses[v2Table][0])
 	assert.Equal(t, projectionSeedItem(), out.Responses[v2Table2][0])
-}
-
-func TestDataPlaneV1BatchGetProjection(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		names      map[string]*string
-		name       string
-		projection string
-		wantKeys   []string
-	}{
-		{name: "key names via placeholders", projection: "#a, #b", names: map[string]*string{
-			"#a": aws.String("pk"), "#b": aws.String("sk"),
-		}, wantKeys: []string{"pk", "sk"}},
-		{name: "non key attribute", projection: "v", wantKeys: []string{"v"}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			endpoint, db := newSharedFixture(t, "us-east-1")
-			createV2Table(t, db)
-			v2DirectPut(t, db, projectionSeedItem())
-
-			out, err := newDaxClient(t, endpoint).BatchGetItem(&v1dynamodb.BatchGetItemInput{
-				RequestItems: map[string]*v1dynamodb.KeysAndAttributes{
-					v2Table: {
-						Keys: []map[string]*v1dynamodb.AttributeValue{
-							{"pk": {S: aws.String("a")}, "sk": {S: aws.String("m")}},
-						},
-						ProjectionExpression:     aws.String(tt.projection),
-						ExpressionAttributeNames: tt.names,
-					},
-				},
-			})
-			require.NoError(t, err)
-			require.Len(t, out.Responses[v2Table], 1)
-
-			got := make([]string, 0, len(out.Responses[v2Table][0]))
-			for k := range out.Responses[v2Table][0] {
-				got = append(got, k)
-			}
-
-			assert.ElementsMatch(t, tt.wantKeys, got)
-		})
-	}
 }

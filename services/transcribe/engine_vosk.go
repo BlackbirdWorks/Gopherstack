@@ -121,6 +121,7 @@ func (e *VoskEngine) Recognize(ctx context.Context, language string, sampleRate 
 	name := awsid.New("job-") + ".wav"
 	host := filepath.Join(work, name)
 
+	//nolint:gosec // G306: read by the Vosk container (another uid)
 	if err = os.WriteFile(host, monoWAV(pcm, sampleRate), voskFileMode); err != nil {
 		return nil, fmt.Errorf("write audio: %w", err)
 	}
@@ -187,6 +188,7 @@ func (e *VoskEngine) ensureContainer(ctx context.Context, model VoskModel) (stri
 			return "", "", fmt.Errorf("work dir: %w", err)
 		}
 
+		//nolint:gosec // G306: read by the Vosk container (another uid)
 		if err = os.WriteFile(filepath.Join(e.workDir, voskScriptName), []byte(voskScript), voskFileMode); err != nil {
 			return "", "", fmt.Errorf("write script: %w", err)
 		}
@@ -254,6 +256,7 @@ func (e *VoskEngine) ensureModel(ctx context.Context, model VoskModel) (string, 
 		return dir, nil
 	}
 
+	//nolint:gosec // G301: bind-mounted into the Vosk container (another uid)
 	if err = os.MkdirAll(root, voskDirMode); err != nil {
 		return "", fmt.Errorf("model cache: %w", err)
 	}
@@ -347,6 +350,7 @@ func unzipSafe(archive, dest string) error {
 		}
 
 		if f.FileInfo().IsDir() {
+			//nolint:gosec // G301: bind-mounted into the Vosk container (another uid)
 			if err = os.MkdirAll(target, voskDirMode); err != nil {
 				return fmt.Errorf("extract: %w", err)
 			}
@@ -363,6 +367,7 @@ func unzipSafe(archive, dest string) error {
 }
 
 func extractZipFile(f *zip.File, target string) error {
+	//nolint:gosec // G301: bind-mounted into the Vosk container (another uid)
 	if err := os.MkdirAll(filepath.Dir(target), voskDirMode); err != nil {
 		return fmt.Errorf("extract: %w", err)
 	}
@@ -374,6 +379,7 @@ func extractZipFile(f *zip.File, target string) error {
 
 	defer src.Close()
 
+	//nolint:gosec // G302: read by the Vosk container (another uid)
 	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, voskFileMode)
 	if err != nil {
 		return fmt.Errorf("extract: %w", err)

@@ -79,9 +79,6 @@ So no answer keeps a client on its seed, and the choices are:
    client, err := daxv2.New(cfg)
    ```
 
-   For v1 set the same `DialContext` field on `daxgo.DefaultConfig()` (`HostPorts`
-   holds the seed).
-
 `test/integration/dax_dataplane_test.go` uses the dialer override because the
 container's port is mapped at random.
 
@@ -190,7 +187,7 @@ statusCode]` info array. On success the operation-specific body follows.
 
 ## What works end to end
 
-Verified with the **real `amazon-dax-go` client** in
+Verified with the **real `aws-dax-go-v2` client** in
 `services/dax/dataplane_integration_test.go`:
 
 - the full handshake + auth + `defineKeySchema` + `defineAttributeListId` flow,
@@ -243,11 +240,10 @@ omissions:
 
 ### Test-harness note
 
-`aws-dax-go` (v1) parses expressions with the old ANTLR Go runtime, whose shared
-ATN/DFA caches are not goroutine-safe, so expression-bearing v1 tests run
-sequentially and `paralleltest` is excluded for those files in `.golangci.yml`.
-`aws-dax-go-v2` uses `antlr4-go` and its tests run in parallel under `-race`.
-The listener itself is concurrency-safe.
+The tests drive `aws-dax-go-v2` only, in parallel under `-race`; the v1 client
+(`aws-dax-go`, built on aws-sdk-go v1) is not used because aws-sdk-go v1 carries
+unfixable advisories. The wire format is shared, so the v2 client covers the same
+protocol. The listener itself is concurrency-safe.
 
 ## IAM enforcement
 

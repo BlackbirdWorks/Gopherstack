@@ -40,7 +40,7 @@ const (
 	readmeFileName  = "README.md"
 	docsServicesDir = "docs/services"
 	rootReadmePath  = "README.md"
-	readmeFileMode  = 0o644
+	readmeFileMode  = 0o600
 )
 
 func main() {
