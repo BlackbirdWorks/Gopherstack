@@ -1185,7 +1185,7 @@ type invalidPartError struct {
 	sentETag   string
 	storedETag string
 	present    []int32
-	partNumber int32
+	partNumber int
 }
 
 func (e *invalidPartError) Error() string { return ErrInvalidPart.Error() + ": " + e.reason }
@@ -1197,7 +1197,7 @@ func newInvalidPart(upload *StoredMultipartUpload, reason string, partNumber int
 	present := slices.Sorted(maps.Keys(upload.Parts))
 
 	return &invalidPartError{
-		reason: reason, partNumber: partNumber, sentETag: sent, storedETag: stored, present: present,
+		reason: reason, partNumber: int(partNumber), sentETag: sent, storedETag: stored, present: present,
 	}
 }
 

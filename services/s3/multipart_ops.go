@@ -310,7 +310,7 @@ func (h *S3Handler) completeMultipartUpload(
 	for _, p := range partsReq.Parts {
 		if p.PartNumber < 1 || p.PartNumber > 10000 {
 			logInvalidPartFields(ctx, bucketName, key, uploadID, &invalidPartError{
-				reason: invalidPartOutOfRange, partNumber: int32(p.PartNumber), sentETag: p.ETag, // #nosec G115
+				reason: invalidPartOutOfRange, partNumber: p.PartNumber, sentETag: p.ETag,
 			})
 			WriteError(ctx, w, r, ErrInvalidPart)
 

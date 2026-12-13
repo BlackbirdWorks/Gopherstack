@@ -2,6 +2,7 @@ package dataplane
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -172,8 +173,16 @@ func (s *Server) handleBatchGetItem(r *Reader, w *Writer) error {
 	schemas := make(map[string]keySchema, capHint(numTables))
 	projs := make(map[string]*projection, capHint(numTables))
 
+	var projErr error
+
 	for i := range numTables {
 		table, ks, kaa, proj, e := s.readBatchGetTable(ctx, r)
+		if pe, ok := errors.AsType[*projectionError](e); ok {
+			projErr = pe
+
+			continue
+		}
+
 		if e != nil {
 			return s.writeBatchTableError(r, w, e, numTables-i)
 		}
@@ -185,6 +194,10 @@ func (s *Server) handleBatchGetItem(r *Reader, w *Writer) error {
 
 	if _, err = readItemOptionalParams(r, nil); err != nil {
 		return err
+	}
+
+	if projErr != nil {
+		return s.writeDecodeError(w, projErr)
 	}
 
 	out, err := s.batchGet(ctx, requestItems, schemas)
@@ -219,14 +232,18 @@ func (s *Server) readBatchGetTable(
 		return "", nil, none, nil, err
 	}
 
-	proj, err := readOptionalProjection(r)
-	if err != nil {
-		return "", nil, none, nil, err
+	proj, projErr := readOptionalProjection(r)
+	if _, deferred := errors.AsType[*projectionError](projErr); projErr != nil && !deferred {
+		return "", nil, none, nil, projErr
 	}
 
 	keys, err := s.readKeyList(r, ks)
 	if err != nil {
 		return "", nil, none, nil, err
+	}
+
+	if projErr != nil {
+		return "", nil, none, nil, projErr
 	}
 
 	kaa := types.KeysAndAttributes{Keys: keys}
@@ -236,6 +253,13 @@ func (s *Server) readBatchGetTable(
 
 	return table, ks, kaa, proj, nil
 }
+
+// projectionError is a projection blob that failed to decode after the whole table entry was consumed.
+type projectionError struct{ err error }
+
+func (e *projectionError) Error() string { return e.err.Error() }
+
+func (e *projectionError) Unwrap() error { return e.err }
 
 // readOptionalProjection reads a per-table projection blob (bytes) or null.
 // The backend is always asked for full items so the item cache stays full-fidelity;
@@ -251,7 +275,12 @@ func readOptionalProjection(r *Reader) (*projection, error) {
 		return nil, err
 	}
 
-	return newDecodedExpression().decodeProjectionBlob(blob)
+	proj, err := newDecodedExpression().decodeProjectionBlob(blob)
+	if err != nil {
+		return nil, &projectionError{err: err}
+	}
+
+	return proj, nil
 }
 
 func (s *Server) readKeyList(r *Reader, ks keySchema) ([]map[string]types.AttributeValue, error) {

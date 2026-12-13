@@ -178,10 +178,11 @@ func TestIntegration_DDB_Streams_IteratorChainNoDuplicates(t *testing.T) {
 			require.NoError(t, err)
 
 			t.Cleanup(func() {
-				_, _ = ddbClient.DeleteTable(
+				_, dErr := ddbClient.DeleteTable(
 					context.Background(),
 					&dynamodb.DeleteTableInput{TableName: aws.String(tableName)},
 				)
+				assert.NoError(t, dErr)
 			})
 
 			put := func(keys ...string) {
