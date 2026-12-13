@@ -69,7 +69,8 @@ func (h *Handler) ChaosRegions() []string { return []string{config.DefaultRegion
 // RouteMatcher returns a function that matches Transcribe requests.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
-		return strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), transcribeTargetPrefix) ||
+		return cborRoute().Matches(c.Request()) ||
+			strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), transcribeTargetPrefix) ||
 			isManagedOutputRequest(c.Request())
 	}
 }
@@ -79,6 +80,10 @@ func (h *Handler) MatchPriority() int { return service.PriorityHeaderExact }
 
 // ExtractOperation extracts the Transcribe action from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	if isManagedOutputRequest(c.Request()) {
 		return "GetManagedTranscript"
 	}
@@ -140,7 +145,7 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 
 // homeHandler serves requests for the home region.
 func (h *Handler) homeHandler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		return service.HandleTarget(
 			c, logger.Load(c.Request().Context()),
 			"Transcribe", "application/x-amz-json-1.1",
@@ -148,7 +153,7 @@ func (h *Handler) homeHandler() echo.HandlerFunc {
 			h.dispatch,
 			h.handleError,
 		)
-	}
+	})
 }
 
 func (h *Handler) buildOps() map[string]service.JSONOpFunc {

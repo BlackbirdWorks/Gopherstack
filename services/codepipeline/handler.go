@@ -195,7 +195,8 @@ func (h *Handler) ChaosRegions() []string { return []string{h.Backend.Region()} 
 // RouteMatcher returns a function that matches CodePipeline requests.
 func (h *Handler) RouteMatcher() service.Matcher {
 	return func(c *echo.Context) bool {
-		return strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), codepipelineTargetPrefix)
+		return cborRoute().Matches(c.Request()) ||
+			strings.HasPrefix(c.Request().Header.Get("X-Amz-Target"), codepipelineTargetPrefix)
 	}
 }
 
@@ -204,6 +205,10 @@ func (h *Handler) MatchPriority() int { return service.PriorityHeaderExact }
 
 // ExtractOperation extracts the CodePipeline action from the X-Amz-Target header.
 func (h *Handler) ExtractOperation(c *echo.Context) string {
+	if r := c.Request(); cborRoute().Matches(r) {
+		return cborRoute().Operation(r)
+	}
+
 	target := c.Request().Header.Get("X-Amz-Target")
 
 	return strings.TrimPrefix(target, codepipelineTargetPrefix)
@@ -216,7 +221,7 @@ func (h *Handler) ExtractResource(_ *echo.Context) string {
 
 // Handler returns the Echo handler function for CodePipeline requests.
 func (h *Handler) Handler() echo.HandlerFunc {
-	return func(c *echo.Context) error {
+	return newCBORBridge().Wrap(func(c *echo.Context) error {
 		// Resolve the per-request region (from SigV4 / X-Amz-Region) and attach
 		// it to the context so backend operations are region-scoped.
 		region := httputils.ExtractRegionFromRequest(c.Request(), h.Backend.Region())
@@ -230,7 +235,7 @@ func (h *Handler) Handler() echo.HandlerFunc {
 			},
 			h.handleError,
 		)
-	}
+	})
 }
 
 func (h *Handler) dispatchTable() map[string]service.JSONOpFunc {

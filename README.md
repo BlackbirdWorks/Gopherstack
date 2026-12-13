@@ -339,7 +339,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [SageMaker](services/sagemaker/README.md) | A | 70 | 19 structural gaps |
 | [SageMaker Runtime](services/sagemakerruntime/README.md) | A | 3 | 1 structural gap |
 | [Textract](services/textract/README.md) | A | 25 | 2 structural gaps; 1 deferred |
-| [Transcribe](services/transcribe/README.md) | A | 44 | 6 gaps; 2 structural gaps |
+| [Transcribe](services/transcribe/README.md) | A | 44 | 7 gaps; 2 structural gaps |
 | [Translate](services/translate/README.md) | A | 19 | 2 structural gaps |
 
 </details>
@@ -518,7 +518,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Servicequotas](services/servicequotas/README.md) | B | 26 | 2 gaps; 1 structural gap |
 | [Support](services/support/README.md) | A | 20 | 1 structural gap; 1 deferred |
 | [Timestreaminfluxdb](services/timestreaminfluxdb/README.md) | B | 24 | 2 gaps; 3 structural gaps |
-| [WorkSpaces](services/workspaces/README.md) | A | 34 | 1 gap; 2 structural gaps |
+| [WorkSpaces](services/workspaces/README.md) | A | 34 | 2 gaps; 2 structural gaps |
 
 </details>
 <!-- END GENERATED SERVICES -->

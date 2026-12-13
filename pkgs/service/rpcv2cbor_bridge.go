@@ -5,11 +5,11 @@ import (
 	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"fmt"
 	"io"
 	"net/http"
-	"strconv"
-	"strings"
 
+	"github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/encoding/cbor"
 	"github.com/labstack/echo/v5"
 
@@ -22,6 +22,7 @@ const (
 	rpcv2PathInfix   = "/operation/"
 	rpcv2ContentType = "application/cbor"
 	jsonContentType  = "application/x-amz-json-1.0"
+	rpcv2ServedKey   = "rpcv2cbor.served"
 )
 
 // RPCv2CBORBridge serves a JSON-target service's operations to SDK clients
@@ -29,6 +30,9 @@ const (
 // translating each request into its X-Amz-Target JSON form and re-encoding
 // the JSON response as CBOR.
 type RPCv2CBORBridge struct {
+	// Outputs returns each operation's SDK output schema. When set, response
+	// types come from the Smithy model; BinaryKeys and TimeKeys are ignored.
+	Outputs func() map[string]*smithy.Schema
 	// BinaryKeys names JSON members modelled as blobs: byte strings in CBOR.
 	BinaryKeys map[string]bool
 	// TimeKeys names JSON members modelled as timestamps: CBOR tag 1.
@@ -51,9 +55,11 @@ func (b RPCv2CBORBridge) Operation(r *http.Request) string {
 // service's X-Amz-Target JSON handler, and passes every other request on.
 func (b RPCv2CBORBridge) Wrap(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
-		if !b.Matches(c.Request()) {
+		if !b.Matches(c.Request()) || c.Get(rpcv2ServedKey) != nil {
 			return next(c)
 		}
+
+		c.Set(rpcv2ServedKey, true)
 
 		return b.serve(c, next)
 	}
@@ -91,16 +97,16 @@ func (b RPCv2CBORBridge) serve(c *echo.Context, next echo.HandlerFunc) error {
 		return nextErr
 	}
 
-	return b.writeBuffered(c, buf)
+	return b.writeBuffered(c, buf, op)
 }
 
-func (b RPCv2CBORBridge) writeBuffered(c *echo.Context, buf *bufferedResponse) error {
+func (b RPCv2CBORBridge) writeBuffered(c *echo.Context, buf *bufferedResponse, op string) error {
 	status := buf.status
 	if status == 0 {
 		status = http.StatusOK
 	}
 
-	body, err := b.jsonToRPCv2CBOR(buf.body.Bytes())
+	body, err := b.encodeResponse(buf, status, op)
 	if err != nil {
 		return WriteRPCv2CBORError(c, http.StatusInternalServerError, "InternalFailure", err.Error())
 	}
@@ -119,7 +125,8 @@ func (b RPCv2CBORBridge) writeBuffered(c *echo.Context, buf *bufferedResponse) e
 	return err
 }
 
-func (b RPCv2CBORBridge) jsonToRPCv2CBOR(body []byte) ([]byte, error) {
+func (b RPCv2CBORBridge) encodeResponse(buf *bufferedResponse, status int, op string) ([]byte, error) {
+	body := buf.body.Bytes()
 	if len(bytes.TrimSpace(body)) == 0 {
 		return cbor.Encode(cbor.Map{}), nil
 	}
@@ -131,7 +138,48 @@ func (b RPCv2CBORBridge) jsonToRPCv2CBOR(body []byte) ([]byte, error) {
 		return nil, err
 	}
 
-	return cbor.Encode(b.anyToCBOR(v, "")), nil
+	if status >= http.StatusMultipleChoices {
+		return cbor.Encode(errorToCBOR(v, buf.header.Get("X-Amzn-Errortype"))), nil
+	}
+
+	if b.Outputs == nil {
+		return cbor.Encode(b.anyToCBOR(v, "")), nil
+	}
+
+	schema, ok := b.Outputs()[op]
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", errNoOutputSchema, op)
+	}
+
+	if schema == nil {
+		return cbor.Encode(cbor.Map{}), nil
+	}
+
+	out, err := schemaToCBOR(v, schema, op)
+	if err != nil {
+		return nil, err
+	}
+
+	return cbor.Encode(out), nil
+}
+
+func errorToCBOR(v any, header string) cbor.Value {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return anyToUntypedCBOR(v)
+	}
+
+	if _, has := m["__type"]; !has && header != "" {
+		m["__type"] = header
+	}
+
+	if msg, has := m["Message"]; has {
+		if _, lower := m["message"]; !lower {
+			m["message"] = msg
+		}
+	}
+
+	return anyToUntypedCBOR(m)
 }
 
 func (b RPCv2CBORBridge) anyToCBOR(v any, key string) cbor.Value {
@@ -168,13 +216,9 @@ func (b RPCv2CBORBridge) anyToCBOR(v any, key string) cbor.Value {
 }
 
 func jsonNumberToCBOR(n jsonx.Number, timestamp bool) cbor.Value {
-	if !timestamp && !strings.ContainsAny(string(n), ".eE") {
-		if u, err := strconv.ParseUint(string(n), 10, 64); err == nil {
-			return cbor.Uint(u)
-		}
-
-		if i, err := n.Int64(); err == nil {
-			return cbor.NegInt(uint64(-1 - i)) //nolint:gosec // i < 0 here, so -1-i is non-negative
+	if !timestamp {
+		if v, ok := integerLiteralToCBOR(n); ok {
+			return v
 		}
 	}
 

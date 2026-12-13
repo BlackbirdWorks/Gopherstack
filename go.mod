@@ -129,12 +129,12 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.73.3
 	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.89.3
 	github.com/aws/aws-sdk-go-v2/service/codeartifact v1.46.3
-	github.com/aws/aws-sdk-go-v2/service/codebuild v1.78.4
+	github.com/aws/aws-sdk-go-v2/service/codebuild v1.80.0
 	github.com/aws/aws-sdk-go-v2/service/codecommit v1.43.3
 	github.com/aws/aws-sdk-go-v2/service/codeconnections v1.20.0
-	github.com/aws/aws-sdk-go-v2/service/codedeploy v1.45.4
+	github.com/aws/aws-sdk-go-v2/service/codedeploy v1.48.1
 	github.com/aws/aws-sdk-go-v2/service/codegurureviewer v1.43.4
-	github.com/aws/aws-sdk-go-v2/service/codepipeline v1.55.4
+	github.com/aws/aws-sdk-go-v2/service/codepipeline v1.58.0
 	github.com/aws/aws-sdk-go-v2/service/codestarconnections v1.44.4
 	github.com/aws/aws-sdk-go-v2/service/cognitoidentity v1.42.3
 	github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.75.3
@@ -145,7 +145,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/costexplorer v1.74.0
 	github.com/aws/aws-sdk-go-v2/service/databasemigrationservice v1.75.0
 	github.com/aws/aws-sdk-go-v2/service/databrew v1.47.3
-	github.com/aws/aws-sdk-go-v2/service/datasync v1.67.4
+	github.com/aws/aws-sdk-go-v2/service/datasync v1.71.1
 	github.com/aws/aws-sdk-go-v2/service/dax v1.38.6
 	github.com/aws/aws-sdk-go-v2/service/detective v1.47.3
 	github.com/aws/aws-sdk-go-v2/service/directconnect v1.55.0
@@ -282,7 +282,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/timestreaminfluxdb v1.29.4
 	github.com/aws/aws-sdk-go-v2/service/timestreamquery v1.44.3
 	github.com/aws/aws-sdk-go-v2/service/timestreamwrite v1.43.3
-	github.com/aws/aws-sdk-go-v2/service/transcribe v1.66.4
+	github.com/aws/aws-sdk-go-v2/service/transcribe v1.69.0
 	github.com/aws/aws-sdk-go-v2/service/transfer v1.85.2
 	github.com/aws/aws-sdk-go-v2/service/translate v1.43.0
 	github.com/aws/aws-sdk-go-v2/service/verifiedpermissions v1.41.3
@@ -290,7 +290,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/waf v1.38.3
 	github.com/aws/aws-sdk-go-v2/service/wafv2 v1.83.3
 	github.com/aws/aws-sdk-go-v2/service/workmail v1.45.3
-	github.com/aws/aws-sdk-go-v2/service/workspaces v1.81.4
+	github.com/aws/aws-sdk-go-v2/service/workspaces v1.89.0
 	github.com/aws/aws-sdk-go-v2/service/xray v1.45.3
 	github.com/aws/smithy-go v1.30.0
 	github.com/blevesearch/snowballstem v0.9.0
