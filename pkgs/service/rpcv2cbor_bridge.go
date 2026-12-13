@@ -2,7 +2,6 @@ package service
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
@@ -30,13 +29,10 @@ const (
 // translating each request into its X-Amz-Target JSON form and re-encoding
 // the JSON response as CBOR.
 type RPCv2CBORBridge struct {
-	// Outputs returns each operation's SDK output schema. When set, response
-	// types come from the Smithy model; BinaryKeys and TimeKeys are ignored.
+	// Outputs returns each operation's SDK output schema, which types the
+	// response (timestamps, blobs, integers vs floats). A bridge without it
+	// only routes; serving a response fails.
 	Outputs func() map[string]*smithy.Schema
-	// BinaryKeys names JSON members modelled as blobs: byte strings in CBOR.
-	BinaryKeys map[string]bool
-	// TimeKeys names JSON members modelled as timestamps: CBOR tag 1.
-	TimeKeys map[string]bool
 	// Name is the Smithy service shape name, e.g. "CodeConnections_20231201".
 	Name string
 }
@@ -143,7 +139,7 @@ func (b RPCv2CBORBridge) encodeResponse(buf *bufferedResponse, status int, op st
 	}
 
 	if b.Outputs == nil {
-		return cbor.Encode(b.anyToCBOR(v, "")), nil
+		return nil, fmt.Errorf("%w: %q", errNoOutputSchema, op)
 	}
 
 	schema, ok := b.Outputs()[op]
@@ -180,54 +176,6 @@ func errorToCBOR(v any, header string) cbor.Value {
 	}
 
 	return anyToUntypedCBOR(m)
-}
-
-func (b RPCv2CBORBridge) anyToCBOR(v any, key string) cbor.Value {
-	switch t := v.(type) {
-	case map[string]any:
-		out := make(cbor.Map, len(t))
-		for k, e := range t {
-			out[k] = b.anyToCBOR(e, k)
-		}
-
-		return out
-	case []any:
-		out := make(cbor.List, len(t))
-		for i, e := range t {
-			out[i] = b.anyToCBOR(e, key)
-		}
-
-		return out
-	case string:
-		if b.BinaryKeys[key] {
-			if raw, err := base64.StdEncoding.DecodeString(t); err == nil {
-				return cbor.Slice(raw)
-			}
-		}
-
-		return cbor.String(t)
-	case bool:
-		return cbor.Bool(t)
-	case jsonx.Number:
-		return jsonNumberToCBOR(t, b.TimeKeys[key])
-	default:
-		return &cbor.Nil{}
-	}
-}
-
-func jsonNumberToCBOR(n jsonx.Number, timestamp bool) cbor.Value {
-	if !timestamp {
-		if v, ok := integerLiteralToCBOR(n); ok {
-			return v
-		}
-	}
-
-	f, _ := n.Float64()
-	if timestamp {
-		return cbor.Tag{ID: 1, Value: cbor.Float64(f)}
-	}
-
-	return cbor.Float64(f)
 }
 
 func rpcv2CBORToJSON(body []byte) ([]byte, error) {

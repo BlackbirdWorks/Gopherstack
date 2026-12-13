@@ -35,7 +35,40 @@ func OperationSchemas(pairs ...[2]*smithy.Schema) map[string]*smithy.Schema {
 }
 
 func anyToUntypedCBOR(v any) cbor.Value {
-	return RPCv2CBORBridge{}.anyToCBOR(v, "")
+	switch t := v.(type) {
+	case map[string]any:
+		out := make(cbor.Map, len(t))
+		for k, e := range t {
+			out[k] = anyToUntypedCBOR(e)
+		}
+
+		return out
+	case []any:
+		out := make(cbor.List, len(t))
+		for i, e := range t {
+			out[i] = anyToUntypedCBOR(e)
+		}
+
+		return out
+	case string:
+		return cbor.String(t)
+	case bool:
+		return cbor.Bool(t)
+	case jsonx.Number:
+		return jsonNumberToCBOR(t)
+	default:
+		return &cbor.Nil{}
+	}
+}
+
+func jsonNumberToCBOR(n jsonx.Number) cbor.Value {
+	if v, ok := integerLiteralToCBOR(n); ok {
+		return v
+	}
+
+	f, _ := n.Float64()
+
+	return cbor.Float64(f)
 }
 
 // schemaToCBOR encodes a decoded JSON value as CBOR typed by the Smithy

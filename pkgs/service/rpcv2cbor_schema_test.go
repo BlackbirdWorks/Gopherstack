@@ -182,7 +182,10 @@ func TestRPCv2CBORBridge_ErrorShape(t *testing.T) {
 func TestRPCv2CBORBridge_NestedWrapPassesThrough(t *testing.T) {
 	t.Parallel()
 
-	bridge := service.RPCv2CBORBridge{Name: "Svc_1"}
+	bridge := service.RPCv2CBORBridge{
+		Name:    "Svc_1",
+		Outputs: func() map[string]*smithy.Schema { return map[string]*smithy.Schema{"Op": nil} },
+	}
 
 	var calls int
 
@@ -199,23 +202,4 @@ func TestRPCv2CBORBridge_NestedWrapPassesThrough(t *testing.T) {
 
 	assert.Equal(t, 1, calls)
 	assert.Equal(t, http.StatusOK, rec.Code)
-}
-
-func TestRPCv2CBORBridge_UntypedNegativeInteger(t *testing.T) {
-	t.Parallel()
-
-	h := service.RPCv2CBORBridge{Name: "Svc_1"}.Wrap(func(c *echo.Context) error {
-		return c.JSONBlob(http.StatusOK, []byte(`{"N":-100}`))
-	})
-
-	req := httptest.NewRequest(http.MethodPost, "/service/Svc_1/operation/Op", strings.NewReader(""))
-	rec := httptest.NewRecorder()
-	require.NoError(t, h(echo.New().NewContext(req, rec)))
-
-	out, err := cbor.Decode(rec.Body.Bytes())
-	require.NoError(t, err)
-
-	m, ok := out.(cbor.Map)
-	require.True(t, ok)
-	assert.Equal(t, cbor.NegInt(100), m["N"])
 }

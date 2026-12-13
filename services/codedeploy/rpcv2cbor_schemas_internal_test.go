@@ -15,5 +15,6 @@ func TestCBOROutputSchemasCoverSDK(t *testing.T) {
 	t.Parallel()
 
 	got := slices.Sorted(maps.Keys(cborOutputSchemas()))
-	assert.Equal(t, sdkcheck.SDKMethods(&codedeploysdk.Client{}), got)
+	assert.Equal(t, sdkcheck.SDKMethods(&codedeploysdk.Client{}), got,
+		"output schema table drifted from the SDK; regenerate with: go run ./cmd/rpcv2cborgen -service codedeploy")
 }

@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/aws/aws-sdk-go-v2/service/datasync/schemas"
+	"github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/encoding/cbor"
 	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
@@ -18,9 +20,13 @@ func TestRPCv2CBORBridge(t *testing.T) {
 	t.Parallel()
 
 	bridge := service.RPCv2CBORBridge{
-		Name:       "Svc_1",
-		BinaryKeys: map[string]bool{"Blob": true},
-		TimeKeys:   map[string]bool{"At": true},
+		Name: "Svc_1",
+		Outputs: func() map[string]*smithy.Schema {
+			return map[string]*smithy.Schema{
+				"Echo": schemas.DescribeLocationObjectStorageResponse,
+				"Fail": nil,
+			}
+		},
 	}
 
 	tests := []struct {
@@ -51,10 +57,13 @@ func TestRPCv2CBORBridge(t *testing.T) {
 					return c.JSONBlob(tt.wantStatus, []byte(`{"__type":"Boom","message":"bad"}`))
 				}
 
-				return c.JSONBlob(http.StatusOK, []byte(`{"Blob":"aGk=","At":1.5,"N":3}`))
+				return c.JSONBlob(
+					http.StatusOK,
+					[]byte(`{"ServerCertificate":"aGk=","CreationTime":1.5,"ServerPort":3}`),
+				)
 			})
 
-			in := cbor.Encode(cbor.Map{"Blob": cbor.Slice("hi"), "N": cbor.Uint(7)})
+			in := cbor.Encode(cbor.Map{"ServerCertificate": cbor.Slice("hi"), "ServerPort": cbor.Uint(7)})
 			req := httptest.NewRequest(http.MethodPost, tt.path, bytes.NewReader(in))
 			rec := httptest.NewRecorder()
 
@@ -62,7 +71,7 @@ func TestRPCv2CBORBridge(t *testing.T) {
 			require.NoError(t, h(echo.New().NewContext(req, rec)))
 
 			assert.Equal(t, tt.wantTarget, gotTarget)
-			assert.JSONEq(t, `{"Blob":"aGk=","N":7}`, string(gotBody))
+			assert.JSONEq(t, `{"ServerCertificate":"aGk=","ServerPort":7}`, string(gotBody))
 			assert.Equal(t, tt.wantStatus, rec.Code)
 			assert.Equal(t, "rpc-v2-cbor", rec.Header().Get("Smithy-Protocol"))
 
@@ -78,9 +87,9 @@ func TestRPCv2CBORBridge(t *testing.T) {
 				return
 			}
 
-			assert.Equal(t, cbor.Slice("hi"), m["Blob"])
-			assert.Equal(t, cbor.Uint(3), m["N"])
-			assert.IsType(t, &cbor.Tag{}, m["At"])
+			assert.Equal(t, cbor.Slice("hi"), m["ServerCertificate"])
+			assert.Equal(t, cbor.Uint(3), m["ServerPort"])
+			assert.IsType(t, &cbor.Tag{}, m["CreationTime"])
 		})
 	}
 }

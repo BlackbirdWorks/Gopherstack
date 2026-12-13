@@ -476,6 +476,11 @@ tasks:
     cmds:
       - go run ./cmd/retypesgen
 
+  rpcv2cbor-gen:
+    desc: Regenerate services/*/rpcv2cbor_schemas.go from the pinned aws-sdk-go-v2 modules
+    cmds:
+      - go run ./cmd/rpcv2cborgen
+
   cfn-attrs-gen:
     desc: Regenerate services/cloudformation/cfn_attributes.json
     cmds:
