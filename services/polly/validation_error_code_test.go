@@ -12,10 +12,8 @@ import (
 )
 
 // TestErrValidation_WireCode_ValidationException proves every op that raises
-// ErrValidation answers with the generic frontend "ValidationException" code,
-// which the SDK surfaces as *smithy.GenericAPIError (none of these ops
-// declares it in deserializeOpError; polly@v1.60.4 types/errors.go has no
-// "InvalidParameterValueException").
+// ErrValidation answers with the "ValidationException" wire code. The SDK
+// models it as *types.ValidationException from polly@v1.65.4.
 func TestErrValidation_WireCode_ValidationException(t *testing.T) {
 	t.Parallel()
 
@@ -83,9 +81,9 @@ func TestErrValidation_WireCode_ValidationException(t *testing.T) {
 			err := call(t, client)
 			require.Error(t, err)
 
-			var generic *smithy.GenericAPIError
-			require.ErrorAsf(t, err, &generic, "expected a smithy.GenericAPIError, got %v", err)
-			require.Equal(t, "ValidationException", generic.Code)
+			var apiErr smithy.APIError
+			require.ErrorAsf(t, err, &apiErr, "expected a smithy.APIError, got %v", err)
+			require.Equal(t, "ValidationException", apiErr.ErrorCode())
 		})
 	}
 }

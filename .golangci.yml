@@ -165,6 +165,9 @@ linters:
 
   # All settings can be found here https://github.com/golangci/golangci-lint/blob/HEAD/.golangci.reference.yml
   settings:
+    gomoddirectives:
+      replace-allow-list:
+        - github.com/aws/smithy-go
     forbidigo:
       # Forbid ad-hoc/global logging so every record goes through the
       # context-aware logger (pkgs/logger). The only legitimate slog.Default /

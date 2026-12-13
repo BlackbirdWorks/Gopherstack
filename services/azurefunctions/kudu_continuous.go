@@ -89,9 +89,14 @@ func (b *InMemoryBackend) startContinuousLocked(a *app, d webJobDef) {
 	b.wg.Go(func() { b.superviseJob(ctx, name, id, d.name, cmd, j) })
 }
 
-func (b *InMemoryBackend) setJobStatus(name, job string, j *contJob, status string) {
+// setJobStatus never lets a late transition overwrite a stop: setContinuous cancels ctx under the same lock.
+func (b *InMemoryBackend) setJobStatus(ctx context.Context, name, job string, j *contJob, status string) {
 	b.mu.Lock("jobStatus")
 	defer b.mu.Unlock()
+
+	if status != jobStatusStopped && ctx.Err() != nil {
+		return
+	}
 
 	if a, ok := b.apps[strs.Fold(name)]; ok && a.cont[job] == j {
 		j.status = status
@@ -99,7 +104,7 @@ func (b *InMemoryBackend) setJobStatus(name, job string, j *contJob, status stri
 }
 
 func (b *InMemoryBackend) superviseJob(ctx context.Context, name, id, job, cmd string, j *contJob) {
-	defer b.setJobStatus(name, job, j, jobStatusStopped)
+	defer b.setJobStatus(ctx, name, job, j, jobStatusStopped)
 
 	runner, err := b.runner()
 	if err != nil {
@@ -117,11 +122,11 @@ func (b *InMemoryBackend) superviseJob(ctx context.Context, name, id, job, cmd s
 	out := jobLogWriter{b: b, name: name, job: job}
 
 	for ctx.Err() == nil {
-		b.setJobStatus(name, job, j, jobStatusRunning)
+		b.setJobStatus(ctx, name, job, j, jobStatusRunning)
 
 		_, _ = se.ExecStream(ctx, id, []string{"sh", "-c", cmd}, io.Writer(out))
 
-		b.setJobStatus(name, job, j, jobStatusPending)
+		b.setJobStatus(ctx, name, job, j, jobStatusPending)
 
 		select {
 		case <-ctx.Done():

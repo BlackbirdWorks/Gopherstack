@@ -2,6 +2,7 @@ package dataplane
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -170,19 +171,33 @@ func (s *Server) handleBatchGetItem(r *Reader, w *Writer) error {
 
 	requestItems := make(map[string]types.KeysAndAttributes, capHint(numTables))
 	schemas := make(map[string]keySchema, capHint(numTables))
+	projs := make(map[string]*projection, capHint(numTables))
+
+	var projErr error
 
 	for i := range numTables {
-		table, ks, kaa, e := s.readBatchGetTable(ctx, r)
+		table, ks, kaa, proj, e := s.readBatchGetTable(ctx, r)
+		if pe, ok := errors.AsType[*projectionError](e); ok {
+			projErr = pe
+
+			continue
+		}
+
 		if e != nil {
 			return s.writeBatchTableError(r, w, e, numTables-i)
 		}
 
 		requestItems[table] = kaa
 		schemas[table] = ks
+		projs[table] = proj
 	}
 
 	if _, err = readItemOptionalParams(r, nil); err != nil {
 		return err
+	}
+
+	if projErr != nil {
+		return s.writeDecodeError(w, projErr)
 	}
 
 	out, err := s.batchGet(ctx, requestItems, schemas)
@@ -190,38 +205,45 @@ func (s *Server) handleBatchGetItem(r *Reader, w *Writer) error {
 		return s.writeBackendError(w, err)
 	}
 
-	return s.writeBatchGetResponse(w, out, schemas)
+	return s.writeBatchGetResponse(w, out, schemas, projs)
 }
 
 func (s *Server) readBatchGetTable(
 	ctx context.Context, r *Reader,
-) (string, keySchema, types.KeysAndAttributes, error) {
+) (string, keySchema, types.KeysAndAttributes, *projection, error) {
+	var none types.KeysAndAttributes
+
 	table, err := r.ReadString()
 	if err != nil {
-		return "", nil, types.KeysAndAttributes{}, err
+		return "", nil, none, nil, err
 	}
 
 	ks, err := s.schemaFor(ctx, table)
 	if err != nil {
-		return "", nil, types.KeysAndAttributes{}, err
+		return "", nil, none, nil, err
 	}
 
 	if _, err = r.ReadArrayLength(); err != nil { // always 3
-		return "", nil, types.KeysAndAttributes{}, err
+		return "", nil, none, nil, err
 	}
 
 	consistent, err := r.readBoolOrInt()
 	if err != nil {
-		return "", nil, types.KeysAndAttributes{}, err
+		return "", nil, none, nil, err
 	}
 
-	if _, err = r.skipNullable(); err != nil { // projection blob (unsupported -> ignored)
-		return "", nil, types.KeysAndAttributes{}, err
+	proj, projErr := readOptionalProjection(r)
+	if _, deferred := errors.AsType[*projectionError](projErr); projErr != nil && !deferred {
+		return "", nil, none, nil, projErr
 	}
 
 	keys, err := s.readKeyList(r, ks)
 	if err != nil {
-		return "", nil, types.KeysAndAttributes{}, err
+		return "", nil, none, nil, err
+	}
+
+	if projErr != nil {
+		return "", nil, none, nil, projErr
 	}
 
 	kaa := types.KeysAndAttributes{Keys: keys}
@@ -229,7 +251,36 @@ func (s *Server) readBatchGetTable(
 		kaa.ConsistentRead = &consistent
 	}
 
-	return table, ks, kaa, nil
+	return table, ks, kaa, proj, nil
+}
+
+// projectionError is a projection blob that failed to decode after the whole table entry was consumed.
+type projectionError struct{ err error }
+
+func (e *projectionError) Error() string { return e.err.Error() }
+
+func (e *projectionError) Unwrap() error { return e.err }
+
+// readOptionalProjection reads a per-table projection blob (bytes) or null.
+// The backend is always asked for full items so the item cache stays full-fidelity;
+// the projection only shapes the response.
+func readOptionalProjection(r *Reader) (*projection, error) {
+	isNull, err := r.ReadNull()
+	if err != nil || isNull {
+		return nil, err
+	}
+
+	blob, err := r.ReadBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	proj, err := newDecodedExpression().decodeProjectionBlob(blob)
+	if err != nil {
+		return nil, &projectionError{err: err}
+	}
+
+	return proj, nil
 }
 
 func (s *Server) readKeyList(r *Reader, ks keySchema) ([]map[string]types.AttributeValue, error) {
@@ -255,7 +306,7 @@ func (s *Server) readKeyList(r *Reader, ks keySchema) ([]map[string]types.Attrib
 // writeBatchGetResponse writes a BatchGetItem response:
 // [ map{table: array(2*n)[keyBytes, nonKeyBlob,...]}, emptyUnprocessedMap ] then CC array.
 func (s *Server) writeBatchGetResponse(
-	w *Writer, out *awsddb.BatchGetItemOutput, schemas map[string]keySchema,
+	w *Writer, out *awsddb.BatchGetItemOutput, schemas map[string]keySchema, projs map[string]*projection,
 ) error {
 	if err := writeOK(w); err != nil {
 		return err
@@ -270,24 +321,12 @@ func (s *Server) writeBatchGetResponse(
 	}
 
 	for table, items := range out.Responses {
-		ks := schemas[table]
-
 		if err := w.WriteString(table); err != nil {
 			return err
 		}
 
-		if err := w.WriteArrayHeader(len(items) * writePairFields); err != nil {
+		if err := s.writeBatchGetTable(w, items, schemas[table], projs[table]); err != nil {
 			return err
-		}
-
-		for _, item := range items {
-			if err := encodeItemKey(w, item, ks); err != nil {
-				return err
-			}
-
-			if err := s.writeNonKeyAttributes(w, item, ks); err != nil {
-				return err
-			}
 		}
 	}
 
@@ -298,19 +337,42 @@ func (s *Server) writeBatchGetResponse(
 	return w.WriteArrayHeader(0) // consumed capacity
 }
 
-// skipNullable consumes either a null or one complete CBOR item. It returns
-// true when the value was null.
-func (r *Reader) skipNullable() (bool, error) {
-	isNull, err := r.ReadNull()
-	if err != nil {
-		return false, err
+func (s *Server) writeBatchGetTable(
+	w *Writer, items []map[string]types.AttributeValue, ks keySchema, proj *projection,
+) error {
+	if proj.hasProjection() {
+		return writeProjectedItems(w, items, proj)
 	}
 
-	if isNull {
-		return true, nil
+	if err := w.WriteArrayHeader(len(items) * writePairFields); err != nil {
+		return err
 	}
 
-	return false, r.skip()
+	for _, item := range items {
+		if err := encodeItemKey(w, item, ks); err != nil {
+			return err
+		}
+
+		if err := s.writeNonKeyAttributes(w, item, ks); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func writeProjectedItems(w *Writer, items []map[string]types.AttributeValue, proj *projection) error {
+	if err := w.WriteArrayHeader(len(items)); err != nil {
+		return err
+	}
+
+	for _, item := range items {
+		if err := writeProjectionMap(w, projectedEntries(item, proj.ordinals)); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // cacheBatchWrites writes a completed BatchWriteItem through to the item cache.

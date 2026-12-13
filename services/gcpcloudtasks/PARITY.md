@@ -1,6 +1,6 @@
 ---
 service: gcpcloudtasks
-sdk_module: cloud.google.com/go/cloudtasks@v1.20.0
+sdk_module: cloud.google.com/go/cloudtasks@v1.21.1
 last_audit_commit: 1c5323168
 last_audit_date: 2026-10-18
 overall: B

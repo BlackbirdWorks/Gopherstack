@@ -1,6 +1,6 @@
 ---
 service: signin
-sdk_module: aws-sdk-go-v2/service/signin@v1.10.4
+sdk_module: aws-sdk-go-v2/service/signin@v1.15.0
 last_audit_commit: 7b35a020d
 last_audit_date: 2026-10-24
 overall: B            # all 11 SDK operations are real, state-backed and driven through the SDK client behind the production router; B until the open items close.
@@ -19,6 +19,7 @@ ops:
 gaps: []
 items_still_open:
   - "IAM / resource-policy evaluation: permission statements are stored and rendered by GetResourcePolicy but never evaluated (out of scope)."
+  - "SDK-bump ops not routed (sdk_completeness_test.go notImplemented): BatchRevokeSessions, CreateBearerToken, CreateOAuth2TokenWithTokenExchange, GetSession, ListSessions. Not implemented; no handler exists."
 structural_gaps:
   - "No browser authorize flow or console session: /_gopherstack/signin/authorize is an emulator-only endpoint that mints a code for the calling identity in place of the interactive sign-in page."
 deferred: []

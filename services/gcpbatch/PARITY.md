@@ -1,6 +1,6 @@
 ---
 service: gcpbatch
-sdk_module: cloud.google.com/go/batch@v1.24.1
+sdk_module: cloud.google.com/go/batch@v1.26.0
 last_audit_commit: b0763c598
 last_audit_date: 2026-10-30
 overall: B

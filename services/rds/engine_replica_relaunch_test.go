@@ -2,6 +2,7 @@ package rds_test
 
 import (
 	"context"
+	"encoding/json/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/services/rds"
 )
 
@@ -96,13 +98,28 @@ func TestEngineRelaunchRebuildsReplicaFromSource(t *testing.T) {
 	}
 }
 
-func dumpDirHolds(dir, text string) bool {
+// restorePointHolds reports whether a committed restore point of the unit (key prefix) holds text.
+func restorePointHolds(dir, keyPrefix, text string) bool {
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
 		sub, _ := os.ReadDir(filepath.Join(dir, e.Name()))
 		for _, s := range sub {
+			if filepath.Ext(s.Name()) != ".json" {
+				continue
+			}
+
 			raw, _ := os.ReadFile(filepath.Join(dir, e.Name(), s.Name()))
-			if strings.Contains(string(raw), text) {
+
+			var rec struct {
+				Key  string `json:"key"`
+				Dump string `json:"dump"`
+			}
+
+			if json.Unmarshal(raw, &rec, jsonx.V1()) != nil {
+				continue
+			}
+
+			if strings.HasPrefix(rec.Key, keyPrefix) && rec.Dump == text {
 				return true
 			}
 		}
@@ -118,11 +135,16 @@ func TestEngineRelaunchPromotedReplicaKeepsOwnData(t *testing.T) {
 	f := newStreamFixtureIn(t, dir)
 	f.createBackedUpPair(t, "postgres")
 
-	f.rt.setDump("promoted-data")
+	f.rt.setDumpFor("ctr-2", "promoted-data")
 	_, err := f.b.PromoteReadReplica("rep")
 	require.NoError(t, err)
 	f.waitAvailable(t, "rep")
-	require.Eventually(t, func() bool { return dumpDirHolds(dir, "promoted-data") }, engineWait, 5*time.Millisecond)
+	require.Eventually(
+		t,
+		func() bool { return restorePointHolds(dir, "p:i:rep@", "promoted-data") },
+		engineWait,
+		5*time.Millisecond,
+	)
 
 	g := f.restoreInto(t, dir)
 	require.Eventually(t, func() bool { return len(g.rt.allLoaded()) == 2 }, engineWait, 5*time.Millisecond)
@@ -251,7 +273,7 @@ func TestEngineRestorePointDurableWhenCaptureReturns(t *testing.T) {
 			f.waitAvailable(t, "src")
 
 			rds.RecordRestorePointsForTest(f.b)
-			assert.True(t, dumpDirHolds(dir, "v1"), "point is on disk once the capture call returns")
+			assert.True(t, restorePointHolds(dir, "p:i:src@", "v1"), "point is on disk once the capture call returns")
 		})
 	}
 }

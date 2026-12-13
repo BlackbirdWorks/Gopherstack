@@ -1,6 +1,7 @@
 package dax_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"io"
@@ -767,4 +768,87 @@ func cborInt32(v int) []byte {
 	}
 
 	return out
+}
+
+func batchGetFrame(tables ...[]byte) []byte {
+	const methodBatchGetItem = -697851100
+
+	frame := []byte{0xa0 + byte(len(tables))}
+	for _, tbl := range tables {
+		frame = append(frame, tbl...)
+	}
+
+	frame = append(frame, 0xa0)
+
+	return append(append([]byte{0x01}, cborInt32(methodBatchGetItem)...), frame...)
+}
+
+func batchGetTable(projection []byte) []byte {
+	out := append([]byte{0x6f}, integrationTable...)
+	out = append(out, 0x83, 0xf4)
+
+	if projection == nil {
+		out = append(out, 0xf6)
+	} else {
+		out = append(out, 0x40|byte(len(projection)))
+		out = append(out, projection...)
+	}
+
+	return append(out, 0x81, 0x41, 'a')
+}
+
+func rawDaxExchange(t *testing.T, endpoint string, requests ...[]byte) []byte {
+	t.Helper()
+
+	conn, err := (&net.Dialer{}).DialContext(context.Background(), "tcp", strings.TrimPrefix(endpoint, "dax://"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+	require.NoError(t, conn.SetDeadline(time.Now().Add(5*time.Second)))
+
+	frame := append([]byte{0x67}, "J7yne5G"...)
+	frame = append(frame, 0x00, 0x67)
+	frame = append(frame, "session"...)
+	frame = append(frame, 0xa0, 0x00)
+
+	for _, req := range requests {
+		frame = append(frame, req...)
+	}
+
+	_, err = conn.Write(frame)
+	require.NoError(t, err)
+	require.NoError(t, conn.(*net.TCPConn).CloseWrite())
+
+	got, err := io.ReadAll(conn)
+	require.NoError(t, err)
+
+	return got
+}
+
+func TestDataPlaneBatchGetBadProjectionKeepsFraming(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		tables [][]byte
+	}{
+		{name: "single table", tables: [][]byte{batchGetTable([]byte{0x80})}},
+		{name: "bad table first", tables: [][]byte{batchGetTable([]byte{0x80}), batchGetTable(nil)}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, endpoint := newAuthzFixture(t, true, nil)
+
+			valid := batchGetFrame(batchGetTable(nil))
+			want := rawDaxExchange(t, endpoint, valid)
+			require.Equal(t, byte(0x80), want[0])
+
+			got := rawDaxExchange(t, endpoint, batchGetFrame(tt.tables...), valid)
+
+			assert.Contains(t, string(got), "malformed encoded expression")
+			assert.True(t, bytes.HasSuffix(got, want), "second request on the same connection must succeed")
+		})
+	}
 }

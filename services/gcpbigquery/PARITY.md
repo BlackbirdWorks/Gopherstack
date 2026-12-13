@@ -1,6 +1,6 @@
 ---
 service: gcpbigquery
-sdk_module: cloud.google.com/go/bigquery@v1.85.0
+sdk_module: cloud.google.com/go/bigquery@v1.86.4
 last_audit_commit: 15ea1e35b
 last_audit_date: 2026-10-19
 overall: B

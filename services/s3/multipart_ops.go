@@ -16,6 +16,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/httputils"
+	"github.com/blackbirdworks/gopherstack/pkgs/logger"
 	"github.com/blackbirdworks/gopherstack/pkgs/ptrconv"
 )
 
@@ -158,6 +159,7 @@ func (h *S3Handler) uploadPart(
 
 	// Strip aws-chunked / STREAMING-* framing so part content and ETag match
 	// the real bytes, not the chunk-signature envelope.
+	chunked := isAWSChunkedRequest(r)
 	r = maybeDecodeChunkedBody(r)
 
 	ctx, md5Err := withContentMD5(ctx, r)
@@ -199,6 +201,11 @@ func (h *S3Handler) uploadPart(
 
 		return
 	}
+
+	logger.Load(ctx).DebugContext(ctx, "S3 UploadPart stored",
+		"bucket", bucketName, "key", key, "upload_id", uploadID, "part_number", partNumber,
+		"size", r.ContentLength, "etag", *out.ETag, "aws_chunked", chunked,
+		"checksum_algorithm", algo, "trailer", r.Header.Get("X-Amz-Trailer"))
 
 	w.Header().Set("ETag", *out.ETag)
 	h.setChecksumHeaders(w, objectCommonDetails{
@@ -302,6 +309,9 @@ func (h *S3Handler) completeMultipartUpload(
 	var sdkParts []types.CompletedPart
 	for _, p := range partsReq.Parts {
 		if p.PartNumber < 1 || p.PartNumber > 10000 {
+			logInvalidPartFields(ctx, bucketName, key, uploadID, &invalidPartError{
+				reason: invalidPartOutOfRange, partNumber: p.PartNumber, sentETag: p.ETag,
+			})
 			WriteError(ctx, w, r, ErrInvalidPart)
 
 			return

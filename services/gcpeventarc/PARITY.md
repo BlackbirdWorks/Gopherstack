@@ -1,6 +1,6 @@
 ---
 service: gcpeventarc
-sdk_module: cloud.google.com/go/eventarc@v1.26.0
+sdk_module: cloud.google.com/go/eventarc@v1.27.1
 last_audit_commit: b1c140fda
 last_audit_date: 2026-11-05
 overall: B

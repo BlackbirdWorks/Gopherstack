@@ -27,7 +27,10 @@ s3_cp_sync_ls_rm() {
   eq "$(cat "$WORK/dst/sub/2.txt")" two
   aws_ s3 cp "s3://$b/dir/a.txt" "$WORK/back.txt" >/dev/null
   eq "$(cat "$WORK/back.txt")" hello
-  aws_ s3 ls "s3://$b" | grep -q 'PRE dir/'
+  # not a pipe: grep -q exits early and SIGPIPEs aws under pipefail
+  local listing
+  listing=$(aws_ s3 ls "s3://$b")
+  grep -q 'PRE dir/' <<<"$listing"
   aws_ s3 rm "s3://$b" --recursive >/dev/null
   eq "$(aws_ s3 ls "s3://$b" | wc -l | tr -d ' ')" 0
   aws_ s3 rb "s3://$b" >/dev/null
@@ -153,6 +156,8 @@ if [[ "${1:-}" == "--run" ]]; then
   "$2"
   exit 0
 fi
+
+aws --version 2>&1 || true
 
 failed=0
 total=0

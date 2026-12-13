@@ -1,6 +1,6 @@
 ---
 service: gcpsecretmanager
-sdk_module: cloud.google.com/go/secretmanager@v1.22.0
+sdk_module: cloud.google.com/go/secretmanager@v1.25.0
 last_audit_commit: 8d07d8213
 last_audit_date: 2026-10-18
 overall: B

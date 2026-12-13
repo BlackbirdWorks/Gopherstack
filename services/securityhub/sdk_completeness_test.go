@@ -25,6 +25,9 @@ func TestSDKCompleteness(t *testing.T) {
 		"GetRemediationsV2",
 		"ListExposuresByRemediationV2",
 		"ListFreeTrialStatusesV2",
+		"GetSoftwareResourcesV2",
+		"GetSoftwareStatisticsV2",
+		"GetSoftwareV2",
 	}
 
 	sdkcheck.CheckCompleteness(t, &securityhubsdk.Client{}, h.GetSupportedOperations(), notImplemented)

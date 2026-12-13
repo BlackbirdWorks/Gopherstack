@@ -1,6 +1,6 @@
 ---
 service: gcpcontainer
-sdk_module: cloud.google.com/go/container@v1.56.0
+sdk_module: cloud.google.com/go/container@v1.56.1
 last_audit_commit: 86ab2e0a7
 last_audit_date: 2026-10-29
 overall: B

@@ -167,12 +167,7 @@ tasks:
 
   helm-test:
     desc: Lint and golden-render charts/gopherstack with the pinned helm image (needs docker)
-    vars:
-      SMITHY_SHIM_FLAGS:
-        sh: echo "$(go env GOFLAGS) -modfile=$(go run ./cmd/smithyshim)"
     env:
-      GOFLAGS: '{{.SMITHY_SHIM_FLAGS}}'
-      GOPHERSTACK_SMITHY_SHIM: "1"
       GOPHERSTACK_TEST_DOCKER: "1"
     cmds:
       - go test -count=1 -run 'TestChart_(Lint|GoldenTemplate|SchemaRejects)' ./test/helm/
@@ -180,12 +175,7 @@ tasks:
   helm-install-test:
     desc: Install charts/gopherstack into a k3s cluster and call it (needs docker)
     deps: [build-linux]
-    vars:
-      SMITHY_SHIM_FLAGS:
-        sh: echo "$(go env GOFLAGS) -modfile=$(go run ./cmd/smithyshim)"
     env:
-      GOFLAGS: '{{.SMITHY_SHIM_FLAGS}}'
-      GOPHERSTACK_SMITHY_SHIM: "1"
       GOPHERSTACK_TEST_DOCKER: "1"
     cmds:
       - go test -count=1 -timeout 15m -run TestChart_InstallK3s -v ./test/helm/
@@ -332,46 +322,22 @@ tasks:
 
   test:
     desc: Unit tests (-race -short)
-    vars:
-      SMITHY_SHIM_FLAGS:
-        sh: echo "$(go env GOFLAGS) -modfile=$(go run ./cmd/smithyshim)"
-    env:
-      GOFLAGS: '{{.SMITHY_SHIM_FLAGS}}'
-      GOPHERSTACK_SMITHY_SHIM: "1"
     cmds:
       - bash scripts/gocache-trim.sh --if-low
       - go tool gotestsum --format pkgname -- -race -shuffle on -short ./...
 
   routing-proof:
     desc: Full (non-short) routing proof sweep, -race
-    vars:
-      SMITHY_SHIM_FLAGS:
-        sh: echo "$(go env GOFLAGS) -modfile=$(go run ./cmd/smithyshim)"
-    env:
-      GOFLAGS: '{{.SMITHY_SHIM_FLAGS}}'
-      GOPHERSTACK_SMITHY_SHIM: "1"
     cmds:
       - go tool gotestsum --format pkgname -- -race -run 'Routing|GatesHold' -timeout 60m ./internal/app/
 
   leak-test:
     desc: Leak tests
-    vars:
-      SMITHY_SHIM_FLAGS:
-        sh: echo "$(go env GOFLAGS) -modfile=$(go run ./cmd/smithyshim)"
-    env:
-      GOFLAGS: '{{.SMITHY_SHIM_FLAGS}}'
-      GOPHERSTACK_SMITHY_SHIM: "1"
     cmds:
       - go tool gotestsum --format pkgname -- -race -count=1 -timeout 20m -run TestLeak ./internal/app/
 
   integration-test:
     desc: Integration tests (builds the linux binary first)
-    vars:
-      SMITHY_SHIM_FLAGS:
-        sh: echo "$(go env GOFLAGS) -modfile=$(go run ./cmd/smithyshim)"
-    env:
-      GOFLAGS: '{{.SMITHY_SHIM_FLAGS}}'
-      GOPHERSTACK_SMITHY_SHIM: "1"
     cmds:
       - bash scripts/gocache-trim.sh --if-low
       - task: build-linux
@@ -379,12 +345,6 @@ tasks:
 
   terraform-test:
     desc: Terraform tests against bin/tofu and the linux binary
-    vars:
-      SMITHY_SHIM_FLAGS:
-        sh: echo "$(go env GOFLAGS) -modfile=$(go run ./cmd/smithyshim)"
-    env:
-      GOFLAGS: '{{.SMITHY_SHIM_FLAGS}}'
-      GOPHERSTACK_SMITHY_SHIM: "1"
     cmds:
       - task: install-tofu
       - task: build-linux
@@ -397,24 +357,13 @@ tasks:
 
   e2e-test:
     desc: Playwright e2e tests (builds the SPA first)
-    vars:
-      SMITHY_SHIM_FLAGS:
-        sh: echo "$(go env GOFLAGS) -modfile=$(go run ./cmd/smithyshim)"
-    env:
-      GOFLAGS: '{{.SMITHY_SHIM_FLAGS}}'
-      GOPHERSTACK_SMITHY_SHIM: "1"
     cmds:
       - task: ui-build
       - go tool gotestsum --format pkgname -- -race -shuffle on -timeout 10m -tags=e2e ./test/e2e/...
 
   total-coverage:
     desc: Unit + integration + terraform + e2e coverage merged into coverage.out/html
-    env:
-      GOFLAGS: '{{.SMITHY_SHIM_FLAGS}}'
-      GOPHERSTACK_SMITHY_SHIM: "1"
     vars:
-      SMITHY_SHIM_FLAGS:
-        sh: echo "$(go env GOFLAGS) -modfile=$(go run ./cmd/smithyshim)"
       COVERPKGS:
         sh: go list ./... | grep -v -E '(test/|/demo$|/modules/|/teststack$)' | tr '\n' ',' | sed 's/,$//'
     cmds:
@@ -464,12 +413,6 @@ tasks:
 
   bench:
     desc: Run all Go benchmarks
-    vars:
-      SMITHY_SHIM_FLAGS:
-        sh: echo "$(go env GOFLAGS) -modfile=$(go run ./cmd/smithyshim)"
-    env:
-      GOFLAGS: '{{.SMITHY_SHIM_FLAGS}}'
-      GOPHERSTACK_SMITHY_SHIM: "1"
     cmds:
       - go test -bench=. -benchmem ./...
 

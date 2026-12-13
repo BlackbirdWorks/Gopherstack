@@ -1,5 +1,5 @@
 service: quicksight
-sdk_module: aws-sdk-go-v2/service/quicksight@v1.137.1
+sdk_module: aws-sdk-go-v2/service/quicksight@v1.143.0
 last_audit_commit: 2332c3128  # 2026-09-24 DELETED analysis unbounded-growth fix; prior: 4ad783e5c
 last_audit_date: 2026-10-10 # quicksight-resources terraform coverage: CreateNamespace/Reset's
                       # default-namespace seed used the ResourceStatus enum's
@@ -66,7 +66,7 @@ last_audit_date: 2026-10-10 # quicksight-resources terraform coverage: CreateNam
                       # ValidationStrategy/CloudFormationOverridePropertyConfiguration
                       # (unmodeled structs) are real, cited findings left for follow-up --
                       # see each family's note below.
-overall: A            # the 32 ops the v1.112.0->v1.121.0 SDK bump added (Agent,
+overall: B            # the 32 ops the v1.112.0->v1.121.0 SDK bump added (Agent,
                       # Flow's Create/Describe/Update/Delete, KnowledgeBase, Space,
                       # ListUsersIndexCapacity) are now real, field-diffed
                       # implementations -- not parked in notImplemented. Downgraded one
@@ -309,7 +309,8 @@ gaps: []
   # corrected in the VPCConnection family note and the families preamble. Fixed by
   # dropping the field from vpcConnectionToMap; the model still stores/round-trips
   # SubnetIDs for Create/Update. See handler_vpcconnections.go, handler_vpcconnections_test.go.
-items_still_open: []
+items_still_open:
+  - "SDK-bump ops not routed (sdk_completeness_test.go notImplemented): BatchDeletePolicyAssignmentByPolicy, BatchPutPolicyAssignmentByPolicy, CreateAccessControlApplication, CreateAccessControlApplicationSecret, CreateInboundConnector, CreateKnowledgeBaseRefreshSchedule, DeleteAccessControlApplication, DeleteAccessControlApplicationSecret, DeleteInboundConnector, DeleteKnowledgeBaseRefreshSchedule, DeletePolicyAssignment, DescribeAccessControlApplication, DescribeInboundConnector, DescribeKnowledgeBaseRefreshSchedule, DescribeResourcePermissions, GetPolicyAssignment, ListAccessControlApplications, ListInboundConnectorApplicationAssociations, ListInboundConnectors, ListKnowledgeBaseRefreshSchedules, ListPrincipalsForPolicy, PutPolicyAssignment, UpdateAccessControlApplication, UpdateAccessControlApplicationSecret, UpdateInboundConnector, UpdateInboundConnectorApplicationAssociations, UpdateKnowledgeBaseRefreshSchedule, UpdateResourcePermissions. Not implemented; no handler exists."
 structural_gaps:
   - "GetDashboardEmbedUrl ResetDisabled/StatePersistenceEnabled/UndoRedoDisabled, SessionLifetimeInMinutes/AllowedDomains carriage in the URL, GenerateEmbedUrlForAnonymousUser.SessionTags and GetIdentityContext.SessionExpiresAt: the embed URL and identity token are opaque."
   - "CreateDashboard/UpdateDashboard/UpdateAnalysis Parameters: no Describe* operation echoes them and the Definition is opaque."

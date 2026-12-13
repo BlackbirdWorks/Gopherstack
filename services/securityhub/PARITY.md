@@ -1,9 +1,9 @@
 ---
 service: securityhub
-sdk_module: aws-sdk-go-v2/service/securityhub@v1.84.1
+sdk_module: aws-sdk-go-v2/service/securityhub@v1.89.0
 last_audit_commit: b7c35baea  # 2026-09-19 terraform-coverage sweep (guardduty-and-securityhub); prior: 75c14a90f
 last_audit_date: 2026-10-07
-overall: A            # parity-4: 7 new SDK ops (CSPM Connectors CRUD+List, SecurityHub V2 opt-in
+overall: B            # parity-4: 7 new SDK ops (CSPM Connectors CRUD+List, SecurityHub V2 opt-in
                        # Feature enable/disable) implemented for real against v1.75.0, wired into
                        # existing DescribeSecurityHubV2 state; one bonus fix (DescribeSecurityHubV2's
                        # wire shape had invented CreatedAt/UpdatedAt fields instead of the real
@@ -147,6 +147,7 @@ families:
 gaps: []
 items_still_open:
   - "GetRemediationsV2 and ListExposuresByRemediationV2 (sdk_completeness_test.go:24 notImplemented): remediation targets (RemediationV2Item: Trait, Priority, Outcome, RemediationSummary, Resource) and ExposureFinding items are produced by Security Hub exposure analysis of other services' resources; the pinned SDK exposes no operation that creates them and this backend stores only ASFF findings (findings.go) and ingested OCSF findings (findings_v2.go:670), so every non-empty answer would be invented and an always-empty one would be a stub."
+  - "SDK-bump ops not routed (sdk_completeness_test.go notImplemented): GetSoftwareResourcesV2, GetSoftwareStatisticsV2, GetSoftwareV2. Not implemented; no handler exists."
 structural_gaps:
   - "UpdateConfigurationPolicy.UpdatedReason has no read member in the SDK, so it cannot be surfaced."
   - "ListSecurityControlDefinitions.StandardsArn is unapplied: the 3-control catalog carries no per-standard control mapping (AWS-owned catalog data)."

@@ -69,13 +69,17 @@ func (r *startRecorder) has(entry string) bool {
 	return slices.Contains(r.started(), entry)
 }
 
+// portsPerFunctionStart is what one function container start acquires from the allocator.
+const portsPerFunctionStart = 1
+
 // regionalLambda builds a multi-region Lambda handler whose containers are recorded instead of started.
-func regionalLambda(t *testing.T) (*lambdabackend.Handler, *startRecorder) {
+// starts is the number of function starts the test performs, which sizes the port allocator.
+func regionalLambda(t *testing.T, starts int) (*lambdabackend.Handler, *startRecorder) {
 	t.Helper()
 
 	rec := &startRecorder{}
 
-	pa := portalloctest.New(t, 4)
+	pa := portalloctest.New(t, max(1, starts*portsPerFunctionStart))
 
 	bk := lambdabackend.NewInMemoryBackendWithContext(
 		t.Context(), rec, pa, lambdabackend.DefaultSettings(), crossAcct, crossHome)
@@ -117,14 +121,6 @@ func TestInitializeServices_SNSInvokesLambdaInARNRegion(t *testing.T) {
 	t.Parallel()
 
 	byName := crossRegionServices(t)
-	lambdaH, rec := regionalLambda(t)
-	wireSNSToLambdaFirehose(byName["SNS"], lambdaH, byName["Firehose"], byName["SQS"])
-
-	snsH, ok := byName["SNS"].(*snsbackend.Handler)
-	require.True(t, ok)
-
-	snsBk, ok := snsH.Backend.(*snsbackend.InMemoryBackend)
-	require.True(t, ok)
 
 	tests := []struct {
 		name   string
@@ -134,6 +130,14 @@ func TestInitializeServices_SNSInvokesLambdaInARNRegion(t *testing.T) {
 		{name: "eu-west-1", region: euRegion, other: crossHome},
 		{name: "us-west-2", region: usWest2, other: euRegion},
 	}
+	lambdaH, rec := regionalLambda(t, len(tests))
+	wireSNSToLambdaFirehose(byName["SNS"], lambdaH, byName["Firehose"], byName["SQS"])
+
+	snsH, ok := byName["SNS"].(*snsbackend.Handler)
+	require.True(t, ok)
+
+	snsBk, ok := snsH.Backend.(*snsbackend.InMemoryBackend)
+	require.True(t, ok)
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -164,16 +168,6 @@ func TestInitializeServices_SQSEventSourceMappingInvokesLambdaInQueueRegion(t *t
 	t.Parallel()
 
 	byName := crossRegionServices(t)
-	lambdaH, rec := regionalLambda(t)
-	wireKinesisLambda(byName["Kinesis"], lambdaH)
-	wireSQSLambda(byName["SQS"], lambdaH)
-	require.NoError(t, lambdaH.StartWorker(t.Context()))
-
-	sqsH, ok := byName["SQS"].(*sqsbackend.Handler)
-	require.True(t, ok)
-
-	sqsBk, ok := sqsH.Backend.(*sqsbackend.InMemoryBackend)
-	require.True(t, ok)
 
 	tests := []struct {
 		name   string
@@ -183,6 +177,16 @@ func TestInitializeServices_SQSEventSourceMappingInvokesLambdaInQueueRegion(t *t
 		{name: "eu-west-1", region: euRegion, other: crossHome},
 		{name: "us-west-2", region: usWest2, other: euRegion},
 	}
+	lambdaH, rec := regionalLambda(t, len(tests))
+	wireKinesisLambda(byName["Kinesis"], lambdaH)
+	wireSQSLambda(byName["SQS"], lambdaH)
+	require.NoError(t, lambdaH.StartWorker(t.Context()))
+
+	sqsH, ok := byName["SQS"].(*sqsbackend.Handler)
+	require.True(t, ok)
+
+	sqsBk, ok := sqsH.Backend.(*sqsbackend.InMemoryBackend)
+	require.True(t, ok)
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -220,54 +224,63 @@ func TestInitializeServices_SQSEventSourceMappingInvokesLambdaInQueueRegion(t *t
 func TestInitializeServices_InProcessInvokersResolveFunctionByARNRegion(t *testing.T) {
 	t.Parallel()
 
-	lambdaH, rec := regionalLambda(t)
+	type invokerEnv struct {
+		home *lambdabackend.InMemoryBackend
+		dt   *ebbackend.DeliveryTargets
+	}
 
-	home := regionalBackend(t, lambdaH, crossHome)
+	invokers := []struct {
+		invoke func(ctx context.Context, e invokerEnv, fnARN string) error
+		name   string
+	}{
+		{name: "eventbridge", invoke: func(ctx context.Context, e invokerEnv, fnARN string) error {
+			_, _, err := e.dt.Lambda.InvokeFunction(ctx, fnARN, "Event", nil)
+
+			return err
+		}},
+		{name: "cognito", invoke: func(ctx context.Context, e invokerEnv, fnARN string) error {
+			_, err := (&cognitoLambdaTriggerAdapter{backend: e.home}).InvokeTrigger(ctx, fnARN, map[string]any{})
+
+			return err
+		}},
+		{name: "scheduler", invoke: func(ctx context.Context, e invokerEnv, fnARN string) error {
+			_, _, err := (&schedulerLambdaAdapter{backend: e.home}).InvokeFunction(ctx, fnARN, "Event", nil)
+
+			return err
+		}},
+		{name: "cloudwatch", invoke: func(ctx context.Context, e invokerEnv, fnARN string) error {
+			_, _, err := (&cwLambdaInvokerAdapter{backend: e.home}).InvokeFunction(ctx, fnARN, "Event", nil)
+
+			return err
+		}},
+		{name: "async-destination", invoke: func(ctx context.Context, e invokerEnv, fnARN string) error {
+			return (&lambdaAsyncDeliveryAdapter{lambda: e.home}).DeliverToTarget(ctx, fnARN, []byte("{}"), nil)
+		}},
+		{name: "logs-subscription", invoke: func(ctx context.Context, e invokerEnv, fnARN string) error {
+			return (&cwlogsSubscriptionDeliverer{lambda: e.home}).DeliverLogEvents(ctx, fnARN, []byte("{}"))
+		}},
+		{name: "iot-rule", invoke: func(ctx context.Context, e invokerEnv, fnARN string) error {
+			return (&iotRuleDispatcher{lambda: e.home}).InvokeLambda(ctx, fnARN, nil)
+		}},
+	}
+
+	lambdaH, rec := regionalLambda(t, len(invokers))
+
 	dt := &ebbackend.DeliveryTargets{}
 	wireEventBridgeCoreTargets(dt, lambdaH, nil, nil)
 
-	invokers := map[string]func(ctx context.Context, fnARN string) error{
-		"eventbridge": func(ctx context.Context, fnARN string) error {
-			_, _, err := dt.Lambda.InvokeFunction(ctx, fnARN, "Event", nil)
+	env := invokerEnv{home: regionalBackend(t, lambdaH, crossHome), dt: dt}
 
-			return err
-		},
-		"cognito": func(ctx context.Context, fnARN string) error {
-			_, err := (&cognitoLambdaTriggerAdapter{backend: home}).InvokeTrigger(ctx, fnARN, map[string]any{})
-
-			return err
-		},
-		"scheduler": func(ctx context.Context, fnARN string) error {
-			_, _, err := (&schedulerLambdaAdapter{backend: home}).InvokeFunction(ctx, fnARN, "Event", nil)
-
-			return err
-		},
-		"cloudwatch": func(ctx context.Context, fnARN string) error {
-			_, _, err := (&cwLambdaInvokerAdapter{backend: home}).InvokeFunction(ctx, fnARN, "Event", nil)
-
-			return err
-		},
-		"async-destination": func(ctx context.Context, fnARN string) error {
-			return (&lambdaAsyncDeliveryAdapter{lambda: home}).DeliverToTarget(ctx, fnARN, []byte("{}"), nil)
-		},
-		"logs-subscription": func(ctx context.Context, fnARN string) error {
-			return (&cwlogsSubscriptionDeliverer{lambda: home}).DeliverLogEvents(ctx, fnARN, []byte("{}"))
-		},
-		"iot-rule": func(ctx context.Context, fnARN string) error {
-			return (&iotRuleDispatcher{lambda: home}).InvokeLambda(ctx, fnARN, nil)
-		},
-	}
-
-	for name, invoke := range invokers {
-		t.Run(name, func(t *testing.T) {
+	for _, tc := range invokers {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			fn := "inproc-" + name
+			fn := "inproc-" + tc.name
 			euARN := createImageFunction(t, lambdaH, euRegion, fn)
 			createImageFunction(t, lambdaH, crossHome, fn)
 
 			ctx := awsmeta.Set(context.Background(), &awsmeta.Metadata{Region: crossHome, Account: crossAcct})
-			require.ErrorIs(t, invoke(ctx, euARN), lambdabackend.ErrLambdaUnavailable)
+			require.ErrorIs(t, tc.invoke(ctx, env, euARN), lambdabackend.ErrLambdaUnavailable)
 
 			assert.True(t, rec.has(euRegion+"/"+fn))
 			assert.False(t, rec.has(crossHome+"/"+fn))
@@ -278,7 +291,7 @@ func TestInitializeServices_InProcessInvokersResolveFunctionByARNRegion(t *testi
 func TestInitializeServices_LambdaPolicyAdapterReadsARNRegion(t *testing.T) {
 	t.Parallel()
 
-	lambdaH, _ := regionalLambda(t)
+	lambdaH, _ := regionalLambda(t, 1)
 	euARN := createImageFunction(t, lambdaH, euRegion, "policy-fn")
 	createImageFunction(t, lambdaH, crossHome, "policy-fn")
 

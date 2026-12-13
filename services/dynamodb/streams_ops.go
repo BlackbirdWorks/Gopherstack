@@ -531,7 +531,7 @@ func (db *InMemoryDB) GetRecords(
 		return db.getRecordsFromRetired(ctx, table, entry, limit)
 	}
 
-	trimSeq, currentSeq, tail, head := streamRecordsSnapshotRLocked(table)
+	trimSeq, tail, head := streamRecordsSnapshotRLocked(table)
 
 	// If the requested start is before the trim horizon, the data has been evicted.
 	if trimSeq > 0 && startSeq < trimSeq {
@@ -542,7 +542,7 @@ func (db *InMemoryDB) GetRecords(
 	}
 
 	region := getRegionFromContext(ctx, db)
-	records, nextSeq := collectStreamRecords(tail, head, startSeq, limit, currentSeq, region)
+	records, nextSeq := collectStreamRecords(tail, head, startSeq, limit, region)
 
 	telemetry.RecordStreamEvents("dynamodb", len(records))
 	db.emitStreamReturned(region, table, records)
@@ -570,17 +570,17 @@ func (db *InMemoryDB) GetRecords(
 	}, nil
 }
 
-// streamRecordsSnapshotRLocked returns the trim/current sequence numbers and
+// streamRecordsSnapshotRLocked returns the trim sequence number and
 // the ordered stream-record halves under a defer-protected table.mu.RLock, so
 // a panic while ordering the ring buffer can never leave table.mu read-locked
 // forever.
-func streamRecordsSnapshotRLocked(table *Table) (int64, int64, []models.StreamRecord, []models.StreamRecord) {
+func streamRecordsSnapshotRLocked(table *Table) (int64, []models.StreamRecord, []models.StreamRecord) {
 	table.mu.RLock("GetRecords")
 	defer table.mu.RUnlock()
 
 	tail, head := table.streamRecordsInOrder()
 
-	return table.streamTrimSeq, table.streamSeq, tail, head
+	return table.streamTrimSeq, tail, head
 }
 
 // resolveIterator resolves a shard iterator token to its live entry.
@@ -832,11 +832,11 @@ func filterChildShards(shards []StreamShard, parentShardID string) []StreamShard
 // wrapped around). When the buffer is not yet full, head is nil.
 func collectStreamRecords(
 	tail, head []models.StreamRecord,
-	startSeq, limit, initialNextSeq int64,
+	startSeq, limit int64,
 	region string,
 ) ([]streamstypes.Record, int64) {
 	records := make([]streamstypes.Record, 0)
-	nextSeq := initialNextSeq
+	nextSeq := startSeq
 
 	records, nextSeq = appendMatchingRecords(records, tail, startSeq, limit, nextSeq, region)
 	records, nextSeq = appendMatchingRecords(records, head, startSeq, limit, nextSeq, region)
