@@ -61,8 +61,7 @@ families:
   Misc: {wire: ok, errors: ok, state: ok, persist: n/a, note: "ReleaseFileSystemNfsV3Locks and StartMisconfiguredStateRecovery both validate FileSystemId existence against real state (not disguised no-ops) and echo the file system back; neither op has persisted side effects in real AWS beyond a transient Lifecycle flicker, which this synchronous emulator does not model (consistent with the immediate-AVAILABLE pattern used for every other resource in this service). GLOBAL FIX this pass: errValidation's wire code was 'ValidationError', which is not a real FSx exception (field-diffed against types/errors.go -- FSx's generic client-error type is BadRequest; there is no ValidationError type at all). Every op across every family that returns ErrValidation (CreateFileSystem, CreateSnapshot, CreateStorageVirtualMachine, CreateVolume, CreateAndAttachS3AccessPoint, CreateFileCache) now correctly returns BadRequest. Added ErrMissingFileSystemConfiguration (wire code MissingFileSystemConfiguration) for CreateFileSystem's new required-config-block validation."}
   Tags: {wire: ok, errors: ok, state: ok, persist: ok, note: "TagResource/UntagResource/ListTagsForResource error code fixed in a prior pass: unrecognized ARNs return the generic ResourceNotFound exception. ListTagsForResource already returned [] not null for empty tag sets."}
 gaps: []
-items_still_open:
-  - "service/fsx@v1.77.0 added 20 operations that are not implemented: CreateClusterPeer, CreateSnapmirrorPolicy, CreateSnapmirrorRelationship, CreateSnapshotPolicy, CreateStorageVirtualMachinePeer, DeleteClusterPeer, DeleteSnapmirrorPolicy, DeleteSnapmirrorRelationship, DeleteSnapshotPolicy, DeleteStorageVirtualMachinePeer, DescribeClusterPeers, DescribeSnapmirrorPolicies, DescribeSnapmirrorRelationships, DescribeSnapshotPolicies, DescribeStorageVirtualMachinePeers, UpdateClusterPeer, UpdateSnapmirrorPolicy, UpdateSnapmirrorRelationship, UpdateSnapshotPolicy, UpdateStorageVirtualMachinePeer. New SDK surface, not yet modelled."
+items_still_open: []
 structural_gaps:
   - "DescribeSnapshots.IncludeShared is not modeled: this backend is single-account, so no cross-account snapshot exists to differ on."
   - "ActiveDirectoryError and managed-AD ActiveDirectoryId validation need a real AD domain join and a Directory Service accessor; self-managed AD configuration is stored and returned (password never echoed)."
@@ -878,3 +877,14 @@ ListTagsForResource pages through MaxResults/NextToken (api_op_ListTagsForResour
 - Pagination: NextToken is now opaque (base64url of the cursor); an undecodable token is BadRequest.
 - Errors: wire messages no longer repeat the code; bare not-found errors carry the SDK-documented wording.
 - Lenient by design: ONTAP/Windows/OpenZFS ThroughputCapacity value sets are not in the pinned SDK, so only the documented HAPairs relationship is checked.
+
+## 2026-12-14 (ONTAP data-protection ops)
+
+Added CreateClusterPeer, CreateSnapmirrorPolicy, CreateSnapmirrorRelationship, CreateSnapshotPolicy, CreateStorageVirtualMachinePeer and their Delete/Describe/Update counterparts (20 ops, fsx@v1.77.0). Records live in registry tables, so they persist without a snapshot-version bump.
+
+Emulator choices where the SDK is silent:
+- ID prefixes (`clusterpeer-`, `snapmirrorpolicy-`, `snapmirrorrel-`, `snapshotpolicy-`, `svmpeer-`) and ARN resource paths (`cluster-peer/`, `snapmirror-policy/`, `snapmirror-relationship/`, `snapshot-policy/`, `storage-virtual-machine-peer/`) are not documented.
+- ClusterPeer reports AuthenticationStatus ok and Status available; lifecycle is CREATED immediately unless a lifecycle delay is set.
+- Policy names are unique per file system or SVM scope; a policy used by a relationship cannot be deleted; one relationship per destination volume.
+- A peer created without PeerClusterName is PEERED, with one it is INITIATED; state changes follow PEERED, REJECTED (from PENDING/INITIATED) and SUSPENDED (from PEERED).
+- Deleting the owning file system, SVM or volume removes the dependent peers, policies and relationships.

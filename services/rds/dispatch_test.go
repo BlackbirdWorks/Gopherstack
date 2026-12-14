@@ -20,7 +20,7 @@ func TestHandlerOpsLen(t *testing.T) {
 	t.Parallel()
 
 	h := newBatch3Handler(t)
-	assert.Equal(t, 165, rds.HandlerOpsLen(h))
+	assert.Equal(t, 194, rds.HandlerOpsLen(h))
 }
 
 func TestSupportedOperations_ContainsExtendedOps(t *testing.T) {
@@ -74,7 +74,7 @@ func TestHandlerOpsLen_FreshBackend(t *testing.T) {
 	t.Cleanup(b.Close)
 	h := rds.NewHandler(b)
 
-	assert.Equal(t, 165, rds.HandlerOpsLen(h))
+	assert.Equal(t, 194, rds.HandlerOpsLen(h))
 }
 
 // TestGetSupportedOperationsSorted verifies that GetSupportedOperations is alphabetically sorted.
@@ -893,35 +893,5 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := rds.NewInMemoryBackend("000000000000", "us-east-1")
 	t.Cleanup(backend.Close)
 	h := rds.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &rdssdk.Client{}, h.GetSupportedOperations(), []string{
-		"AddDBClusterToDBClusterGroup",
-		"CancelDBCapacityReservation",
-		"CreateBranch",
-		"CreateDBCapacityReservation",
-		"CreateDBClusterGroup",
-		"CreateDBClusterGroupSnapshot",
-		"CreateDataGroup",
-		"DeleteBranch",
-		"DeleteDBClusterGroup",
-		"DeleteDBClusterGroupAutomatedBackup",
-		"DeleteDBClusterGroupSnapshot",
-		"DeleteDataGroup",
-		"DescribeBranches",
-		"DescribeDBCapacityReservations",
-		"DescribeDBClusterGroupAutomatedBackupMembers",
-		"DescribeDBClusterGroupAutomatedBackups",
-		"DescribeDBClusterGroupSnapshots",
-		"DescribeDBClusterGroups",
-		"DescribeDBClusterSnapshotDataGroups",
-		"DescribeDataGroupRestoreWindows",
-		"DescribeDataGroups",
-		"ModifyDBCapacityReservation",
-		"ModifyDBClusterGroup",
-		"ModifyDataGroup",
-		"MoveDataGroup",
-		"RemoveDBClusterFromDBClusterGroup",
-		"RestoreDBClusterGroupFromSnapshot",
-		"RestoreDBClusterGroupToPointInTime",
-		"ResyncIntegration",
-	})
+	sdkcheck.CheckCompleteness(t, &rdssdk.Client{}, h.GetSupportedOperations(), []string{})
 }

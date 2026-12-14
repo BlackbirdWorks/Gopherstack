@@ -195,6 +195,32 @@ func (b *InMemoryBackend) resourceARNsPart2Locked() []string {
 		out = append(out, v.IntegrationArn)
 	}
 
+	return append(out, b.groupResourceARNsLocked()...)
+}
+
+func (b *InMemoryBackend) groupResourceARNsLocked() []string {
+	out := make([]string, 0,
+		len(b.clusterGroups.All())+len(b.clusterGroupSnapshots.All())+len(b.clusterGroupBackups.All())+
+			len(b.capacityReservations.All())+len(b.branches.All())+len(b.dataGroups.All()))
+	for _, v := range b.clusterGroups.All() {
+		out = append(out, v.Arn)
+	}
+	for _, v := range b.clusterGroupSnapshots.All() {
+		out = append(out, v.Arn)
+	}
+	for _, v := range b.clusterGroupBackups.All() {
+		out = append(out, v.Arn)
+	}
+	for _, v := range b.capacityReservations.All() {
+		out = append(out, v.Arn)
+	}
+	for _, v := range b.branches.All() {
+		out = append(out, v.Arn)
+	}
+	for _, v := range b.dataGroups.All() {
+		out = append(out, v.Arn)
+	}
+
 	return out
 }
 

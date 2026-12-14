@@ -9,14 +9,13 @@
 | --- | --- |
 | PARITY entries audited | 52 (51 ok, 1 partial) |
 | Feature families | 29 (28 ok, 1 partial) |
-| Known gaps | 6 |
+| Known gaps | 5 |
 | Structural gaps (can't be emulated) | 7 |
 | Deferred items | 0 |
 | Resource leaks | fixed |
 
 ### Known gaps
 
-- service/rds@v1.137.1 added 29 operations that are not implemented: AddDBClusterToDBClusterGroup, CancelDBCapacityReservation, CreateBranch, CreateDBCapacityReservation, CreateDBClusterGroup, CreateDBClusterGroupSnapshot, CreateDataGroup, DeleteBranch, DeleteDBClusterGroup, DeleteDBClusterGroupAutomatedBackup, DeleteDBClusterGroupSnapshot, DeleteDataGroup, DescribeBranches, DescribeDBCapacityReservations, DescribeDBClusterGroupAutomatedBackupMembers, DescribeDBClusterGroupAutomatedBackups, DescribeDBClusterGroupSnapshots, DescribeDBClusterGroups, DescribeDBClusterSnapshotDataGroups, DescribeDataGroupRestoreWindows, DescribeDataGroups, ModifyDBCapacityReservation, ModifyDBClusterGroup, ModifyDataGroup, MoveDataGroup, RemoveDBClusterFromDBClusterGroup, RestoreDBClusterGroupFromSnapshot, RestoreDBClusterGroupToPointInTime, ResyncIntegration. New SDK surface, not yet modelled.
 - Snapshot sharing is caller-aware only for snapshots created or copied by an explicit-account caller (DBSnapshot.OwnerAccountID, unset = visible to all as before); instances, clusters and other resources are not account-scoped, and snapshot identifiers stay global across accounts (gopherstack-tnqy.6).
 - CreateDBInstance EngineVersion values outside the small built-in catalog are accepted: RDS publishes the per-engine version lists only as long documentation tables and via DescribeDBEngineVersions, with no machine-readable catalog to embed.
 - AddRoleToDBCluster collision rule: API_AddRoleToDBCluster says DBClusterRoleAlreadyExists means 'the specified IAM role ARN is already associated with the specified DB cluster' (keyed on the ARN), while the emulator keys on (FeatureName, RoleArn) so one role can serve two features; AWS does not say whether the same role under a second FeatureName is rejected (gopherstack-1jkv).

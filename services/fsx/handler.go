@@ -81,6 +81,31 @@ const (
 
 	opReleaseFileSystemNfsV3Locks     = "ReleaseFileSystemNfsV3Locks"
 	opStartMisconfiguredStateRecovery = "StartMisconfiguredStateRecovery"
+
+	opCreateClusterPeer    = "CreateClusterPeer"
+	opUpdateClusterPeer    = "UpdateClusterPeer"
+	opDeleteClusterPeer    = "DeleteClusterPeer"
+	opDescribeClusterPeers = "DescribeClusterPeers"
+
+	opCreateSnapmirrorPolicy     = "CreateSnapmirrorPolicy"
+	opUpdateSnapmirrorPolicy     = "UpdateSnapmirrorPolicy"
+	opDeleteSnapmirrorPolicy     = "DeleteSnapmirrorPolicy"
+	opDescribeSnapmirrorPolicies = "DescribeSnapmirrorPolicies"
+
+	opCreateSnapmirrorRelationship    = "CreateSnapmirrorRelationship"
+	opUpdateSnapmirrorRelationship    = "UpdateSnapmirrorRelationship"
+	opDeleteSnapmirrorRelationship    = "DeleteSnapmirrorRelationship"
+	opDescribeSnapmirrorRelationships = "DescribeSnapmirrorRelationships"
+
+	opCreateSnapshotPolicy     = "CreateSnapshotPolicy"
+	opUpdateSnapshotPolicy     = "UpdateSnapshotPolicy"
+	opDeleteSnapshotPolicy     = "DeleteSnapshotPolicy"
+	opDescribeSnapshotPolicies = "DescribeSnapshotPolicies"
+
+	opCreateStorageVirtualMachinePeer    = "CreateStorageVirtualMachinePeer"
+	opUpdateStorageVirtualMachinePeer    = "UpdateStorageVirtualMachinePeer"
+	opDeleteStorageVirtualMachinePeer    = "DeleteStorageVirtualMachinePeer"
+	opDescribeStorageVirtualMachinePeers = "DescribeStorageVirtualMachinePeers"
 )
 
 var errUnknownOperation = errors.New("UnsupportedOperation")
@@ -164,6 +189,26 @@ func (h *Handler) GetSupportedOperations() []string {
 		opUpdateSharedVpcConfiguration,
 		opReleaseFileSystemNfsV3Locks,
 		opStartMisconfiguredStateRecovery,
+		opCreateClusterPeer,
+		opUpdateClusterPeer,
+		opDeleteClusterPeer,
+		opDescribeClusterPeers,
+		opCreateSnapmirrorPolicy,
+		opUpdateSnapmirrorPolicy,
+		opDeleteSnapmirrorPolicy,
+		opDescribeSnapmirrorPolicies,
+		opCreateSnapmirrorRelationship,
+		opUpdateSnapmirrorRelationship,
+		opDeleteSnapmirrorRelationship,
+		opDescribeSnapmirrorRelationships,
+		opCreateSnapshotPolicy,
+		opUpdateSnapshotPolicy,
+		opDeleteSnapshotPolicy,
+		opDescribeSnapshotPolicies,
+		opCreateStorageVirtualMachinePeer,
+		opUpdateStorageVirtualMachinePeer,
+		opDeleteStorageVirtualMachinePeer,
+		opDescribeStorageVirtualMachinePeers,
 	}
 }
 
@@ -308,6 +353,31 @@ func (h *Handler) buildOps() map[string]service.JSONOpFunc {
 
 		opReleaseFileSystemNfsV3Locks:     service.WrapOp(h.handleReleaseFileSystemNfsV3Locks),
 		opStartMisconfiguredStateRecovery: service.WrapOp(h.handleStartMisconfiguredStateRecovery),
+
+		opCreateClusterPeer:    service.WrapOp(h.handleCreateClusterPeer),
+		opUpdateClusterPeer:    service.WrapOp(h.handleUpdateClusterPeer),
+		opDeleteClusterPeer:    service.WrapOp(h.handleDeleteClusterPeer),
+		opDescribeClusterPeers: service.WrapOp(h.handleDescribeClusterPeers),
+
+		opCreateSnapmirrorPolicy:     service.WrapOp(h.handleCreateSnapmirrorPolicy),
+		opUpdateSnapmirrorPolicy:     service.WrapOp(h.handleUpdateSnapmirrorPolicy),
+		opDeleteSnapmirrorPolicy:     service.WrapOp(h.handleDeleteSnapmirrorPolicy),
+		opDescribeSnapmirrorPolicies: service.WrapOp(h.handleDescribeSnapmirrorPolicies),
+
+		opCreateSnapmirrorRelationship:    service.WrapOp(h.handleCreateSnapmirrorRelationship),
+		opUpdateSnapmirrorRelationship:    service.WrapOp(h.handleUpdateSnapmirrorRelationship),
+		opDeleteSnapmirrorRelationship:    service.WrapOp(h.handleDeleteSnapmirrorRelationship),
+		opDescribeSnapmirrorRelationships: service.WrapOp(h.handleDescribeSnapmirrorRelationships),
+
+		opCreateSnapshotPolicy:     service.WrapOp(h.handleCreateSnapshotPolicy),
+		opUpdateSnapshotPolicy:     service.WrapOp(h.handleUpdateSnapshotPolicy),
+		opDeleteSnapshotPolicy:     service.WrapOp(h.handleDeleteSnapshotPolicy),
+		opDescribeSnapshotPolicies: service.WrapOp(h.handleDescribeSnapshotPolicies),
+
+		opCreateStorageVirtualMachinePeer:    service.WrapOp(h.handleCreateStorageVirtualMachinePeer),
+		opUpdateStorageVirtualMachinePeer:    service.WrapOp(h.handleUpdateStorageVirtualMachinePeer),
+		opDeleteStorageVirtualMachinePeer:    service.WrapOp(h.handleDeleteStorageVirtualMachinePeer),
+		opDescribeStorageVirtualMachinePeers: service.WrapOp(h.handleDescribeStorageVirtualMachinePeers),
 	}
 }
 
@@ -369,42 +439,51 @@ func (h *Handler) handleError(_ context.Context, c *echo.Context, _ string, err 
 	}
 }
 
-// notFoundErrorCode maps the family of "not found" sentinel errors to their
-// AWS error code. It is split out of handleError to keep that function's
-// cyclomatic complexity bounded. The generic awserr.ErrNotFound check must
-// stay last: every specific *NotFound sentinel also wraps it, so a more
-// specific case earlier in this list must win.
+// notFoundErrorCode maps not-found sentinels to AWS error codes. The generic
+// awserr.ErrNotFound entry must stay last: every specific sentinel wraps it.
 func notFoundErrorCode(err error) (string, bool) {
-	switch {
-	case errors.Is(err, ErrBackupNotFound):
-		return "BackupNotFound", true
-	case errors.Is(err, ErrSnapshotNotFound):
-		return "SnapshotNotFound", true
-	case errors.Is(err, ErrStorageVirtualMachineNotFound):
-		return "StorageVirtualMachineNotFound", true
-	case errors.Is(err, ErrVolumeNotFound):
-		return "VolumeNotFound", true
-	case errors.Is(err, ErrFileCacheNotFound):
-		return "FileCacheNotFound", true
-	case errors.Is(err, ErrDataRepositoryAssociationNotFound):
-		return "DataRepositoryAssociationNotFound", true
-	case errors.Is(err, ErrDataRepositoryTaskNotFound):
-		return "DataRepositoryTaskNotFound", true
-	case errors.Is(err, ErrS3AccessPointNotFound):
-		return "InvalidRequest", true
-	case errors.Is(err, ErrS3AccessPointAttachmentNotFound):
-		return "S3AccessPointAttachmentNotFound", true
-	case errors.Is(err, ErrResourceNotFound):
-		return "ResourceNotFound", true
-	case errors.Is(err, awserr.ErrNotFound):
-		return "FileSystemNotFound", true
-	default:
-		return "", false
+	for _, m := range notFoundCodes() {
+		if errors.Is(err, m.err) {
+			return m.code, true
+		}
+	}
+
+	return "", false
+}
+
+type notFoundCode struct {
+	err  error
+	code string
+}
+
+func notFoundCodes() []notFoundCode {
+	return []notFoundCode{
+		{ErrBackupNotFound, "BackupNotFound"},
+		{ErrSnapshotNotFound, "SnapshotNotFound"},
+		{ErrStorageVirtualMachineNotFound, "StorageVirtualMachineNotFound"},
+		{ErrVolumeNotFound, "VolumeNotFound"},
+		{ErrClusterPeerNotFound, "ClusterPeerNotFound"},
+		{ErrSnapmirrorPolicyNotFound, "SnapmirrorPolicyNotFound"},
+		{ErrSnapmirrorRelationshipNotFound, "SnapmirrorRelationshipNotFound"},
+		{ErrSnapshotPolicyNotFound, "SnapshotPolicyNotFound"},
+		{ErrStorageVirtualMachinePeerNotFound, "StorageVirtualMachinePeerNotFound"},
+		{ErrFileCacheNotFound, "FileCacheNotFound"},
+		{ErrDataRepositoryAssociationNotFound, "DataRepositoryAssociationNotFound"},
+		{ErrDataRepositoryTaskNotFound, "DataRepositoryTaskNotFound"},
+		{ErrS3AccessPointNotFound, "InvalidRequest"},
+		{ErrS3AccessPointAttachmentNotFound, "S3AccessPointAttachmentNotFound"},
+		{ErrResourceNotFound, "ResourceNotFound"},
+		{awserr.ErrNotFound, "FileSystemNotFound"},
 	}
 }
 
 func notFoundMessage(code string) string {
 	return map[string]string{
+		"ClusterPeerNotFound":               "No cluster peers were found based upon the supplied parameters.",
+		"SnapmirrorPolicyNotFound":          "No SnapMirror policies were found based upon the supplied parameters.",
+		"SnapmirrorRelationshipNotFound":    "No SnapMirror relationships were found based upon the supplied parameters.",
+		"SnapshotPolicyNotFound":            "No snapshot policies were found based upon the supplied parameters.",
+		"StorageVirtualMachinePeerNotFound": "No SVM peers were found based upon the supplied parameters.",
 		"BackupNotFound":                    "No Amazon FSx backups were found based upon the supplied parameters.",
 		"DataRepositoryAssociationNotFound": "No data repository associations were found based upon the supplied parameters.",
 		"DataRepositoryTaskNotFound":        "The data repository task or tasks you specified could not be found.",

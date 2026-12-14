@@ -47,6 +47,7 @@ func blueGreenDeploymentsKeyFn(v *BlueGreenDeployment) string {
 func snapshotAttributesKeyFn(v *DBSnapshotAttributesResult) string {
 	return normalizeID(v.DBSnapshotIdentifier)
 }
+
 func clusterSnapshotAttributesKeyFn(v *DBClusterSnapshotAttributesResult) string {
 	return normalizeID(v.DBClusterSnapshotIdentifier)
 }
@@ -65,6 +66,7 @@ func integrationsKeyFn(v *Integration) string { return v.IntegrationName }
 func tenantDatabasesKeyFn(v *TenantDatabase) string {
 	return tenantKey(v.DBInstanceIdentifier, v.TenantDBName)
 }
+
 func clusterAutomatedBackupsKeyFn(v *DBClusterAutomatedBackup) string { return v.DBClusterIdentifier }
 
 // registerAllTables registers every converted resource map on b.registry
@@ -199,6 +201,25 @@ var tableRegistrations = []func(*InMemoryBackend){
 			"customEngineVersions",
 			store.New(customEngineVersionsKeyFn),
 		)
+	},
+	func(b *InMemoryBackend) {
+		b.clusterGroups = store.Register(b.registry, "clusterGroups", store.New(clusterGroupKey))
+	},
+	func(b *InMemoryBackend) {
+		b.clusterGroupSnapshots = store.Register(
+			b.registry, "clusterGroupSnapshots", store.New(clusterGroupSnapshotKey))
+	},
+	func(b *InMemoryBackend) {
+		b.clusterGroupBackups = store.Register(b.registry, "clusterGroupBackups", store.New(clusterGroupBackupKey))
+	},
+	func(b *InMemoryBackend) {
+		b.capacityReservations = store.Register(b.registry, "capacityReservations", store.New(capacityKey))
+	},
+	func(b *InMemoryBackend) {
+		b.branches = store.Register(b.registry, "branches", store.New(branchKey))
+	},
+	func(b *InMemoryBackend) {
+		b.dataGroups = store.Register(b.registry, "dataGroups", store.New(dataGroupKey))
 	},
 	func(b *InMemoryBackend) {
 		b.shardGroups = store.Register(b.registry, "shardGroups", store.New(shardGroupsKeyFn))

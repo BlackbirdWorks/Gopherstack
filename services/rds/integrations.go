@@ -3,6 +3,7 @@ package rds
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/arn"
@@ -140,3 +141,47 @@ const (
 	integrationStatusActive   = "active"
 	integrationStatusDeleting = instanceStatusDeleting
 )
+
+const maxResyncTables = 99
+
+func validateResyncTables(tables []string) error {
+	if len(tables) > maxResyncTables {
+		return fmt.Errorf("%w: Tables accepts at most %d entries", ErrInvalidParameter, maxResyncTables)
+	}
+	for _, t := range tables {
+		parts := strings.Split(t, ".")
+		if len(parts) != 3 || slices.Contains(parts, "") {
+			return fmt.Errorf("%w: table %q must be database.schema.table", ErrInvalidParameter, t)
+		}
+	}
+
+	return nil
+}
+
+// ResyncIntegration resynchronizes all or some tables of an active integration.
+func (b *InMemoryBackend) ResyncIntegration(identifier string, full bool, tables []string) (*Integration, error) {
+	if full == (len(tables) > 0) {
+		return nil, fmt.Errorf("%w: specify exactly one of FullResync and Tables", ErrInvalidParameterCombination)
+	}
+	if err := validateResyncTables(tables); err != nil {
+		return nil, err
+	}
+
+	b.mu.Lock("ResyncIntegration")
+	defer b.mu.Unlock()
+
+	for _, intg := range b.integrations.All() {
+		if intg.IntegrationName != identifier && intg.IntegrationArn != identifier {
+			continue
+		}
+		if intg.Status != integrationStatusActive {
+			return nil, fmt.Errorf("%w: integration %s is %s", ErrInvalidIntegrationState, identifier, intg.Status)
+		}
+		intg.ResyncTime, intg.ResyncFull, intg.ResyncTables = time.Now().UTC(), full, slices.Clone(tables)
+		cp := *intg
+
+		return &cp, nil
+	}
+
+	return nil, fmt.Errorf("%w: %s", ErrIntegrationNotFound, identifier)
+}

@@ -137,7 +137,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Backup](services/backup/README.md) | B | 66 | 2 gaps; 3 structural gaps |
 | [Data Lifecycle Manager](services/dlm/README.md) | A | 8 | clean |
 | [EFS](services/efs/README.md) | A | 31 | 1 gap; 1 deferred |
-| [FSx](services/fsx/README.md) | A | — | 13 families; 1 gap; 2 structural gaps |
+| [FSx](services/fsx/README.md) | A | — | 13 families; 2 structural gaps |
 | [S3](services/s3/README.md) | B | 26 | 1 gap; 4 structural gaps |
 | [S3 Control](services/s3control/README.md) | A | 44 | 1 gap; 6 structural gaps; 2 deferred |
 | [S3 Files](services/s3files/README.md) | B | 21 | 1 gap; 1 structural gap |
@@ -160,7 +160,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Neptune](services/neptune/README.md) | A | — | 13 families; 7 gaps; 2 structural gaps; 2 deferred |
 | [QLDB](services/qldb/README.md) | Removed | — | removed service |
 | [QLDB Session](services/qldbsession/README.md) | Removed | — | removed service |
-| [RDS](services/rds/README.md) | A | 52 | 6 gaps; 7 structural gaps |
+| [RDS](services/rds/README.md) | A | 52 | 5 gaps; 7 structural gaps |
 | [RDS Data](services/rdsdata/README.md) | A | 7 | 4 structural gaps |
 | [Redshift](services/redshift/README.md) | A | 9 | 2 gaps; 5 structural gaps |
 | [Redshift Data](services/redshiftdata/README.md) | A | 12 | 4 structural gaps; 1 deferred |

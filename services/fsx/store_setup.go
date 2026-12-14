@@ -69,4 +69,14 @@ func registerAllTables(b *InMemoryBackend) {
 	)
 	b.volumes = store.Register(b.registry, "volumes", store.New(volumeKeyFn))
 	b.s3AccessPoints = store.Register(b.registry, "s3AccessPoints", store.New(s3AccessPointKeyFn))
+	b.clusterPeers = store.Register(b.registry, "clusterPeers",
+		store.New(func(v *storedClusterPeer) string { return v.ClusterPeerID }))
+	b.snapmirrorPolicies = store.Register(b.registry, "snapmirrorPolicies",
+		store.New(func(v *storedSnapmirrorPolicy) string { return v.SnapmirrorPolicyID }))
+	b.snapmirrorRelationships = store.Register(b.registry, "snapmirrorRelationships",
+		store.New(func(v *storedSnapmirrorRelationship) string { return v.SnapmirrorRelationshipID }))
+	b.snapshotPolicies = store.Register(b.registry, "snapshotPolicies",
+		store.New(func(v *storedSnapshotPolicy) string { return v.SnapshotPolicyID }))
+	b.storageVirtualMachinePeers = store.Register(b.registry, "storageVirtualMachinePeers",
+		store.New(func(v *storedStorageVirtualMachinePeer) string { return v.StorageVirtualMachinePeerID }))
 }

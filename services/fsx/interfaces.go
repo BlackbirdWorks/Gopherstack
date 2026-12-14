@@ -116,6 +116,44 @@ type StorageBackend interface {
 	DescribeSharedVpcConfiguration() (*SharedVpcConfiguration, error)
 	UpdateSharedVpcConfiguration(input *updateSharedVpcConfigurationInput) (*SharedVpcConfiguration, error)
 
+	CreateClusterPeer(input *createClusterPeerInput) (*ClusterPeer, error)
+	UpdateClusterPeer(input *updateClusterPeerInput) (*ClusterPeer, error)
+	DeleteClusterPeer(id string) error
+	DescribeClusterPeers(
+		ids []string,
+		filters []wireFilter,
+		maxResults int32,
+		nextToken string,
+	) ([]*ClusterPeer, string, error)
+
+	CreateSnapmirrorPolicy(input *createSnapmirrorPolicyInput) (*SnapmirrorPolicy, error)
+	UpdateSnapmirrorPolicy(input *updateSnapmirrorPolicyInput) (*SnapmirrorPolicy, error)
+	DeleteSnapmirrorPolicy(id string) error
+	DescribeSnapmirrorPolicies(
+		ids []string, filters []wireFilter, maxResults int32, nextToken string,
+	) ([]*SnapmirrorPolicy, string, error)
+
+	CreateSnapmirrorRelationship(input *createSnapmirrorRelationshipInput) (*SnapmirrorRelationship, error)
+	UpdateSnapmirrorRelationship(input *updateSnapmirrorRelationshipInput) (*SnapmirrorRelationship, error)
+	DeleteSnapmirrorRelationship(id string) error
+	DescribeSnapmirrorRelationships(
+		ids []string, filters []wireFilter, maxResults int32, nextToken string,
+	) ([]*SnapmirrorRelationship, string, error)
+
+	CreateSnapshotPolicy(input *createSnapshotPolicyInput) (*SnapshotPolicy, error)
+	UpdateSnapshotPolicy(input *updateSnapshotPolicyInput) (*SnapshotPolicy, error)
+	DeleteSnapshotPolicy(id string) error
+	DescribeSnapshotPolicies(
+		ids []string, filters []wireFilter, maxResults int32, nextToken string,
+	) ([]*SnapshotPolicy, string, error)
+
+	CreateStorageVirtualMachinePeer(input *createStorageVirtualMachinePeerInput) (*StorageVirtualMachinePeer, error)
+	UpdateStorageVirtualMachinePeer(input *updateStorageVirtualMachinePeerInput) (*StorageVirtualMachinePeer, error)
+	DeleteStorageVirtualMachinePeer(id string) error
+	DescribeStorageVirtualMachinePeers(
+		ids []string, filters []wireFilter, maxResults int32, nextToken string,
+	) ([]*StorageVirtualMachinePeer, string, error)
+
 	ReleaseFileSystemNfsV3Locks(fileSystemID string) error
 	StartMisconfiguredStateRecovery(fileSystemID string) error
 

@@ -874,6 +874,8 @@ func (b *InMemoryBackend) requireNoONTAPChildrenLocked(fileSystemID string) erro
 // repository association that belongs to fileSystemID. Caller must already
 // hold b.mu.
 func (b *InMemoryBackend) cascadeDeleteFileSystemChildrenLocked(fileSystemID string) {
+	b.deleteProtectionForFileSystemLocked(fileSystemID)
+
 	var svmIDs []string
 
 	b.storageVirtualMachines.Range(func(s *storedStorageVirtualMachine) bool {

@@ -204,7 +204,7 @@ func (h *Handler) handleDeleteDBCluster(vals url.Values) (any, error) {
 	id := vals.Get("DBClusterIdentifier")
 	skipFinalSnapshot := vals.Get("SkipFinalSnapshot") == formTrue
 	finalSnapshotID := vals.Get("FinalDBSnapshotIdentifier")
-	deleteAutomatedBackups := vals.Get("DeleteAutomatedBackups") != "false"
+	deleteAutomatedBackups := deleteAutomatedBackupsParam(vals)
 
 	cluster, err := h.Backend.DeleteDBClusterWithOptions(id, skipFinalSnapshot, finalSnapshotID, deleteAutomatedBackups)
 	if err != nil {
@@ -291,6 +291,7 @@ func (h *Handler) handleModifyDBCluster(vals url.Values) (any, error) {
 		PerformanceInsightsEnabled:         vals.Get("EnablePerformanceInsights") == formTrue,
 		EnableHTTPEndpoint:                 vals.Get("EnableHttpEndpoint") == formTrue,
 		EnableHTTPEndpointSet:              vals.Get("EnableHttpEndpoint") != "",
+		DBClusterGroupUpgradeWave:          atoiOrZero(vals.Get("DBClusterGroupUpgradeWave")),
 		// ApplyImmediately is read for wire-declaration parity but this backend
 		// applies every ModifyDBCluster change immediately regardless of its
 		// value -- see PARITY.md (existing tests pin immediate-apply as the
@@ -446,6 +447,8 @@ func toXMLCluster(c *DBCluster, roles []DBClusterRole) xmlDBCluster {
 		DBClusterIdentifier:                c.DBClusterIdentifier,
 		DBClusterArn:                       c.DBClusterArn,
 		DBClusterResourceID:                c.DBClusterResourceID,
+		DBClusterGroupIdentifier:           c.DBClusterGroupIdentifier,
+		DBClusterGroupUpgradeWave:          c.DBClusterGroupUpgradeWave,
 		Engine:                             c.Engine,
 		EngineVersion:                      c.EngineVersion,
 		Status:                             c.Status,
@@ -719,6 +722,7 @@ type xmlDBCluster struct {
 	DBClusterIdentifier             string `xml:"DBClusterIdentifier"`
 	DBClusterArn                    string `xml:"DBClusterArn,omitempty"`
 	DBClusterResourceID             string `xml:"DbClusterResourceId,omitempty"`
+	DBClusterGroupIdentifier        string `xml:"DBClusterGroupIdentifier,omitempty"`
 	Engine                          string `xml:"Engine"`
 	EngineVersion                   string `xml:"EngineVersion,omitempty"`
 	Status                          string `xml:"Status"`
@@ -749,6 +753,7 @@ type xmlDBCluster struct {
 
 	Port                               int   `xml:"Port"`
 	Capacity                           int   `xml:"Capacity,omitempty"`
+	DBClusterGroupUpgradeWave          int   `xml:"DBClusterGroupUpgradeWave,omitempty"`
 	BackupRetentionPeriod              int   `xml:"BackupRetentionPeriod"`
 	BacktrackWindow                    int64 `xml:"BacktrackWindow,omitempty"`
 	MonitoringInterval                 int   `xml:"MonitoringInterval,omitempty"`

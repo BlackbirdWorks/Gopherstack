@@ -173,7 +173,7 @@ func (h *Handler) handleDeleteDBInstance(vals url.Values) (any, error) {
 	id := vals.Get("DBInstanceIdentifier")
 	skipFinalSnapshot := vals.Get("SkipFinalSnapshot") == formTrue
 	finalSnapshotID := vals.Get("FinalDBSnapshotIdentifier")
-	deleteAutomatedBackups := vals.Get("DeleteAutomatedBackups") != "false"
+	deleteAutomatedBackups := deleteAutomatedBackupsParam(vals)
 
 	inst, err := h.Backend.DeleteDBInstanceWithOptions(id, skipFinalSnapshot, finalSnapshotID, deleteAutomatedBackups)
 	if err != nil {

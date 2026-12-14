@@ -8,14 +8,10 @@
 | Metric | Value |
 | --- | --- |
 | Feature families | 13 (13 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 2 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/fsx@v1.77.0 added 20 operations that are not implemented: CreateClusterPeer, CreateSnapmirrorPolicy, CreateSnapmirrorRelationship, CreateSnapshotPolicy, CreateStorageVirtualMachinePeer, DeleteClusterPeer, DeleteSnapmirrorPolicy, DeleteSnapmirrorRelationship, DeleteSnapshotPolicy, DeleteStorageVirtualMachinePeer, DescribeClusterPeers, DescribeSnapmirrorPolicies, DescribeSnapmirrorRelationships, DescribeSnapshotPolicies, DescribeStorageVirtualMachinePeers, UpdateClusterPeer, UpdateSnapmirrorPolicy, UpdateSnapmirrorRelationship, UpdateSnapshotPolicy, UpdateStorageVirtualMachinePeer. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

@@ -293,3 +293,47 @@ func (h *Handler) handleModifyIntegration(vals url.Values) (any, error) {
 		Errors:                 x.Errors,
 	}, nil
 }
+
+type resyncIntegrationResponse struct {
+	XMLName                xml.Name                `xml:"ResyncIntegrationResponse"`
+	Xmlns                  string                  `xml:"xmlns,attr"`
+	IntegrationName        string                  `xml:"ResyncIntegrationResult>IntegrationName"`
+	IntegrationArn         string                  `xml:"ResyncIntegrationResult>IntegrationArn,omitempty"`
+	Status                 string                  `xml:"ResyncIntegrationResult>Status,omitempty"`
+	SourceArn              string                  `xml:"ResyncIntegrationResult>SourceArn,omitempty"`
+	TargetArn              string                  `xml:"ResyncIntegrationResult>TargetArn,omitempty"`
+	DataFilter             string                  `xml:"ResyncIntegrationResult>DataFilter,omitempty"`
+	IntegrationDescription string                  `xml:"ResyncIntegrationResult>Description,omitempty"`
+	KMSKeyID               string                  `xml:"ResyncIntegrationResult>KMSKeyId,omitempty"`
+	CreateTime             string                  `xml:"ResyncIntegrationResult>CreateTime,omitempty"`
+	Tags                   xmlTagList              `xml:"ResyncIntegrationResult>Tags,omitempty"`
+	Errors                 xmlIntegrationErrorList `xml:"ResyncIntegrationResult>Errors,omitempty"`
+}
+
+func (h *Handler) handleResyncIntegration(vals url.Values) (any, error) {
+	intg, err := h.Backend.ResyncIntegration(
+		vals.Get("IntegrationIdentifier"),
+		vals.Get("FullResync") == formTrue,
+		parseMultiValueParam(vals, "Tables.member"),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	x := toXMLIntegration(intg, h.Backend.ListTagsForResource(intg.IntegrationArn))
+
+	return &resyncIntegrationResponse{
+		Xmlns:                  rdsXMLNS,
+		IntegrationName:        x.IntegrationName,
+		IntegrationArn:         x.IntegrationArn,
+		Status:                 x.Status,
+		SourceArn:              x.SourceArn,
+		TargetArn:              x.TargetArn,
+		DataFilter:             x.DataFilter,
+		IntegrationDescription: x.IntegrationDescription,
+		KMSKeyID:               x.KMSKeyID,
+		CreateTime:             x.CreateTime,
+		Tags:                   x.Tags,
+		Errors:                 x.Errors,
+	}, nil
+}

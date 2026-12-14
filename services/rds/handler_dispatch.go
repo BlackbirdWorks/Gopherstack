@@ -598,6 +598,31 @@ func rdsErrorCode(opErr error) string {
 		{ErrActivityStreamNotStarted, errCodeInvalidDBClusterStateFault},
 		{ErrDBProxyAlreadyExists, "DBProxyAlreadyExistsFault"},
 		{ErrDBProxyEndpointAlreadyExists, "DBProxyEndpointAlreadyExistsFault"},
+		{ErrBranchAlreadyExists, "BranchAlreadyExists"},
+		{ErrBranchNotFound, "BranchNotFound"},
+		{ErrBranchQuotaExceeded, "BranchQuotaExceeded"},
+		{ErrInvalidBranchSource, "InvalidBranchSource"},
+		{ErrInvalidBranchState, "InvalidBranchState"},
+		{ErrDataGroupEndpointAlreadyExists, "DataGroupEndpointAlreadyExistsFault"},
+		{ErrDataGroupEndpointNameRequired, "DataGroupEndpointNameRequiredFault"},
+		{ErrDataGroupNameInUse, "DataGroupNameInUseFault"},
+		{ErrDataGroupNotFound, "DataGroupNotFoundFault"},
+		{ErrDataGroupRestoreWindowNotFound, "DataGroupRestoreWindowNotFoundFault"},
+		{ErrInvalidDataGroupState, "InvalidDataGroupStateFault"},
+		{ErrClusterSnapshotDataGroupNotFound, "DBClusterSnapshotDataGroupNotFoundFault"},
+		{ErrDBCapacityReservationAlreadyExists, "DBCapacityReservationAlreadyExists"},
+		{ErrDBCapacityReservationNotFound, "DBCapacityReservationNotFound"},
+		{ErrDBCapacityReservationUnsupported, "DBCapacityReservationUnsupported"},
+		{ErrInvalidDBCapacityReservationState, "InvalidDBCapacityReservationState"},
+		{ErrDBClusterGroupAlreadyExists, "DBClusterGroupAlreadyExists"},
+		{ErrDBClusterGroupNotFound, "DBClusterGroupNotFound"},
+		{ErrDBClusterGroupSnapshotAlreadyExists, "DBClusterGroupSnapshotAlreadyExists"},
+		{ErrDBClusterGroupSnapshotNotFound, "DBClusterGroupSnapshotNotFound"},
+		{ErrDBClusterGroupAutomatedBackupNotFound, "DBClusterGroupAutomatedBackupNotFound"},
+		{ErrInvalidDBClusterGroupState, "InvalidDBClusterGroupState"},
+		{ErrInvalidDBClusterGroupSnapshotState, "InvalidDBClusterGroupSnapshotState"},
+		{ErrInvalidDBClusterGroupAutomatedBackupState, "InvalidDBClusterGroupAutomatedBackupState"},
+		{ErrInvalidIntegrationState, "InvalidIntegrationStateFault"},
 		{ErrCannotDeleteDefaultProxyEndpoint, "InvalidDBProxyEndpointStateFault"},
 		{ErrDBProxyNotFound, "DBProxyNotFoundFault"},
 		{ErrDBProxyTargetGroupNotFound, "DBProxyTargetGroupNotFoundFault"},
@@ -970,7 +995,7 @@ func (h *Handler) dispatchExtended15(action string, vals url.Values) (any, error
 	case "GetPerformanceInsightsMetrics":
 		return h.handleGetPerformanceInsightsMetricsReal(vals)
 	default:
-		return h.dispatchExtended16(action, vals)
+		return h.dispatchClusterGroupOps(action, vals)
 	}
 }
 

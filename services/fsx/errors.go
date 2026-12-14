@@ -91,4 +91,15 @@ var (
 	// operation." -- FileCacheType is always LUSTRE, so this is the only
 	// per-type config block CreateFileCache has).
 	ErrMissingFileCacheConfiguration = awserr.New("MissingFileCacheConfiguration", awserr.ErrInvalidParameter)
+
+	// ErrClusterPeerNotFound is returned when a cluster peer does not exist.
+	ErrClusterPeerNotFound = awserr.New("ClusterPeerNotFound", awserr.ErrNotFound)
+	// ErrSnapmirrorPolicyNotFound is returned when a SnapMirror policy does not exist.
+	ErrSnapmirrorPolicyNotFound = awserr.New("SnapmirrorPolicyNotFound", awserr.ErrNotFound)
+	// ErrSnapmirrorRelationshipNotFound is returned when a SnapMirror relationship does not exist.
+	ErrSnapmirrorRelationshipNotFound = awserr.New("SnapmirrorRelationshipNotFound", awserr.ErrNotFound)
+	// ErrSnapshotPolicyNotFound is returned when a snapshot policy does not exist.
+	ErrSnapshotPolicyNotFound = awserr.New("SnapshotPolicyNotFound", awserr.ErrNotFound)
+	// ErrStorageVirtualMachinePeerNotFound is returned when an SVM peer does not exist.
+	ErrStorageVirtualMachinePeerNotFound = awserr.New("StorageVirtualMachinePeerNotFound", awserr.ErrNotFound)
 )

@@ -310,6 +310,46 @@ type StorageBackend interface {
 	StopActivityStream(clusterID string) (*DBCluster, error)
 	ModifyActivityStream(clusterID string, auditPolicy string) (*DBCluster, error)
 
+	// DB cluster group operations
+	CreateDBClusterGroup(in CreateDBClusterGroupInput) (*DBClusterGroup, error)
+	ModifyDBClusterGroup(in ModifyDBClusterGroupInput) (*DBClusterGroup, error)
+	DeleteDBClusterGroup(id string, deleteAutomatedBackups bool) (*DBClusterGroup, error)
+	DescribeDBClusterGroups(id string) ([]DBClusterGroup, error)
+	AddDBClusterToDBClusterGroup(groupID, clusterID string, wave int) error
+	RemoveDBClusterFromDBClusterGroup(groupID, clusterID string) error
+	CreateDBClusterGroupSnapshot(groupID, snapID string) (*DBClusterGroupSnapshot, error)
+	DeleteDBClusterGroupSnapshot(id string) (*DBClusterGroupSnapshot, error)
+	DescribeDBClusterGroupSnapshots(snapID, groupID, snapType string) ([]DBClusterGroupSnapshot, error)
+	DescribeDBClusterGroupAutomatedBackups(groupID, resourceID string) ([]DBClusterGroupAutomatedBackup, error)
+	DeleteDBClusterGroupAutomatedBackup(resourceID string) (*DBClusterGroupAutomatedBackup, error)
+	DescribeDBClusterGroupAutomatedBackupMembers(q MembersQuery) ([]GroupMemberInterval, error)
+	RestoreDBClusterGroupFromSnapshot(in RestoreDBClusterGroupInput) (*DBClusterGroup, error)
+	RestoreDBClusterGroupToPointInTime(in RestoreDBClusterGroupInput) (*DBClusterGroup, error)
+	ClusterGroupBackupARN(groupID string) string
+
+	// DB capacity reservation operations
+	CreateDBCapacityReservation(in CreateDBCapacityReservationInput) (*DBCapacityReservation, error)
+	ModifyDBCapacityReservation(in ModifyDBCapacityReservationInput) (*DBCapacityReservation, error)
+	CancelDBCapacityReservation(ref string) (*DBCapacityReservation, error)
+	DescribeDBCapacityReservations(ref string, filters map[string][]string) ([]DBCapacityReservation, error)
+
+	// Branch operations
+	CreateBranch(in CreateBranchInput) (*Branch, error)
+	DeleteBranch(ref, clusterID string) (*Branch, error)
+	DescribeBranches(ref, clusterID string, filters map[string][]string) ([]Branch, error)
+
+	// Data group operations
+	CreateDataGroup(in CreateDataGroupInput) (*DataGroup, error)
+	DeleteDataGroup(ref string) (*DataGroup, error)
+	ModifyDataGroup(in ModifyDataGroupInput) (*DataGroup, error)
+	MoveDataGroup(ref, operation, target string) (*DataGroup, error)
+	DescribeDataGroups(ref, clusterID string, filters map[string][]string) ([]DataGroup, error)
+	DescribeDataGroupRestoreWindows(backupArn, ref string, at time.Time) ([]DataGroupRestoreWindow, error)
+	DescribeDBClusterSnapshotDataGroups(snapID, dataGroupRef string) ([]ClusterSnapshotDataGroup, error)
+
+	// ResyncIntegration resynchronizes tables of a zero-ETL integration.
+	ResyncIntegration(identifier string, full bool, tables []string) (*Integration, error)
+
 	// DB Shard Group operations
 	CreateDBShardGroup(
 		id, clusterID string,

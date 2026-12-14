@@ -4,9 +4,10 @@ import "sort"
 
 // GetSupportedOperations returns supported RDS operations.
 func (h *Handler) GetSupportedOperations() []string {
-	ops := make([]string, 0, len(supportedOpsBase())+len(supportedOpsExtended()))
+	ops := make([]string, 0, len(supportedOpsBase())+len(supportedOpsExtended())+len(supportedOpsGroups()))
 	ops = append(ops, supportedOpsBase()...)
 	ops = append(ops, supportedOpsExtended()...)
+	ops = append(ops, supportedOpsGroups()...)
 	sort.Strings(ops)
 
 	return ops
@@ -191,5 +192,39 @@ func supportedOpsExtended() []string {
 		"DescribeDBSnapshotTenantDatabases",
 		// Performance Insights.
 		"GetPerformanceInsightsMetrics",
+	}
+}
+
+func supportedOpsGroups() []string {
+	return []string{
+		"AddDBClusterToDBClusterGroup",
+		"CancelDBCapacityReservation",
+		"CreateBranch",
+		"CreateDBCapacityReservation",
+		"CreateDBClusterGroup",
+		"CreateDBClusterGroupSnapshot",
+		"CreateDataGroup",
+		"DeleteBranch",
+		"DeleteDBClusterGroup",
+		"DeleteDBClusterGroupAutomatedBackup",
+		"DeleteDBClusterGroupSnapshot",
+		"DeleteDataGroup",
+		"DescribeBranches",
+		"DescribeDBCapacityReservations",
+		"DescribeDBClusterGroupAutomatedBackupMembers",
+		"DescribeDBClusterGroupAutomatedBackups",
+		"DescribeDBClusterGroupSnapshots",
+		"DescribeDBClusterGroups",
+		"DescribeDBClusterSnapshotDataGroups",
+		"DescribeDataGroupRestoreWindows",
+		"DescribeDataGroups",
+		"ModifyDBCapacityReservation",
+		"ModifyDBClusterGroup",
+		"ModifyDataGroup",
+		"MoveDataGroup",
+		"RemoveDBClusterFromDBClusterGroup",
+		"ResyncIntegration",
+		"RestoreDBClusterGroupFromSnapshot",
+		"RestoreDBClusterGroupToPointInTime",
 	}
 }
