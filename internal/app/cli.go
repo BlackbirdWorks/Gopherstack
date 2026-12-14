@@ -5271,6 +5271,7 @@ func registerCloudFormationAndDashboard(
 	wireCloudFormationOrganizations(cfnSvc, byName["Organizations"])
 	wireRAMOrganizations(byName["RAM"], byName["Organizations"])
 	wireOrganizationsIAM(byName["Organizations"], byName["IAM"])
+	wireACMOrganizations(byName)
 	wireQuotaAndObservabilityOrganizations(byName)
 
 	wireVPCLatticeEndpoints(byName["VPCLattice"], byName["EC2"])

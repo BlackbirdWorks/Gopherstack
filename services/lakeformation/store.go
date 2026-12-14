@@ -18,6 +18,9 @@ type InMemoryBackend struct {
 	resources              *store.Table[ResourceInfo]
 	queries                map[string]string
 	identityCenterConfigs  *store.Table[IdentityCenterConfiguration]
+	rlsPolicies            *store.Table[RLSPolicy]
+	rlsAttachments         *store.Table[RLSPolicyAttachment]
+	glueSessions           *store.Table[GlueFunctionSession]
 	permissionsMap         *store.Table[PermissionEntry]
 	mu                     *lockmetrics.RWMutex
 	registry               *store.Registry

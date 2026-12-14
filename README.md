@@ -124,7 +124,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | Service | Parity | PARITY Entries | Notes |
 |---|---|---|---|
 | [ECR](services/ecr/README.md) | A | 58 | 1 gap; 2 structural gaps; 2 deferred |
-| [ECS](services/ecs/README.md) | A | 65 | 5 gaps; 5 structural gaps |
+| [ECS](services/ecs/README.md) | A | 76 | 4 gaps; 6 structural gaps |
 | [EKS](services/eks/README.md) | A | 71 | 5 structural gaps; 1 deferred |
 
 </details>
@@ -230,7 +230,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Kinesis Analytics](services/kinesisanalytics/README.md) | A | 20 | clean |
 | [Kinesis Analytics v2](services/kinesisanalyticsv2/README.md) | A | 33 | 1 gap; 1 structural gap; 1 deferred |
 | [Kinesis Data Firehose](services/firehose/README.md) | A | 12 | 4 structural gaps |
-| [Lake Formation](services/lakeformation/README.md) | A | 61 | 1 gap; 2 structural gaps |
+| [Lake Formation](services/lakeformation/README.md) | A | 72 | 4 structural gaps |
 | [Managed Streaming for Kafka](services/kafka/README.md) | A | 64 | 3 gaps; 1 structural gap |
 | [Managed Workflows for Apache Airflow](services/mwaa/README.md) | A | 12 | 1 structural gap; 1 deferred |
 | [OpenSearch](services/opensearch/README.md) | A | 19 | 5 gaps; 1 structural gap |
@@ -243,7 +243,7 @@ Each service links to a page with its audited operations and known gaps, generat
 
 | Service | Parity | PARITY Entries | Notes |
 |---|---|---|---|
-| [ACM](services/acm/README.md) | A | 39 | 1 gap; 4 structural gaps; 1 deferred |
+| [ACM](services/acm/README.md) | A | 39 | 2 gaps; 7 structural gaps; 1 deferred |
 | [ACM PCA](services/acmpca/README.md) | A | 23 | 1 gap; 1 structural gap |
 | [Detective](services/detective/README.md) | A | 29 | 4 structural gaps; 2 deferred |
 | [GuardDuty](services/guardduty/README.md) | A | 66 | 1 gap; 3 structural gaps |

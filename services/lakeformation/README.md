@@ -7,21 +7,19 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 61 (61 ok) |
+| PARITY entries audited | 72 (72 ok) |
 | Feature families | 3 (3 ok) |
-| Known gaps | 1 |
-| Structural gaps (can't be emulated) | 2 |
+| Known gaps | none |
+| Structural gaps (can't be emulated) | 4 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/lakeformation@v1.61.0 added 11 operations that are not implemented: AnalyzeAccess, AttachRLSPolicy, CreateRLSPolicy, DeleteRLSPolicy, DetachRLSPolicy, GetGlueFunctionSessionContext, GetRLSPolicy, GetTemporaryGlueFunctionCredentials, ListRLSPolicies, ListRLSPolicyAttachments, UpdateRLSPolicy. New SDK surface, not yet modelled.
 
 ### Structural gaps
 
 These do not block an A grade — no implementation could produce real data here because the underlying data source cannot exist in an emulator.
 
+- AnalyzeAccess ContextAttributes and Groups are validated but cannot change the result: the emulator has no principal attribute or Identity Center group model.
+- RLS policy Status never becomes INVALID: no user-defined-function or lookup-table source exists to be deleted out from under a policy.
 - QuerySessionContext on GetTemporaryGlueTableCredentials and the query-planning ops is an opaque query-engine protocol context with no emulator-visible effect.
 - No operation enforces LF authorization at runtime: permissions are bookkeeping, since enforcement happens inside integrated query engines. CatalogId on DeleteObjectsOnCancel has no scoping effect (transaction ids are account-scoped).
 

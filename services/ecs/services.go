@@ -114,6 +114,7 @@ func buildServiceRevision(svc *Service, d Deployment) ServiceRevision {
 		ServiceArn:                  svc.ServiceArn,
 		ServiceConnectConfiguration: svc.ServiceConnectConfiguration,
 		ServiceRegistries:           svc.ServiceRegistries,
+		GatewayConnectors:           svc.GatewayConnectors,
 		ServiceRevisionArn:          d.ServiceRevisionArn,
 		TaskDefinition:              d.TaskDefinition,
 	}
@@ -193,13 +194,21 @@ func (b *InMemoryBackend) sweepServiceTransitionsLocked(now time.Time) {
 	}
 }
 
-// CreateService creates a new ECS service.
-func (b *InMemoryBackend) CreateService(input CreateServiceInput) (*Service, error) {
+func validateCreateServiceInput(input *CreateServiceInput) error {
 	if err := validateServiceBasics(input.ServiceName, input.DesiredCount); err != nil {
-		return nil, err
+		return err
 	}
 
 	if err := validateDeploymentController(input.DeploymentController); err != nil {
+		return err
+	}
+
+	return validateGatewayConnectors(input.GatewayConnectors)
+}
+
+// CreateService creates a new ECS service.
+func (b *InMemoryBackend) CreateService(input CreateServiceInput) (*Service, error) {
+	if err := validateCreateServiceInput(&input); err != nil {
 		return nil, err
 	}
 
@@ -260,6 +269,7 @@ func (b *InMemoryBackend) CreateService(input CreateServiceInput) (*Service, err
 
 	b.services.Put(svc)
 	b.serviceIndex[svcRef{cluster: clusterName, name: input.ServiceName}] = true
+	b.reconcileGatewayRoutesLocked(svc)
 
 	b.addServiceRevisionLocked(svc)
 	b.syncServiceDeploymentsLocked(svc)
@@ -315,6 +325,7 @@ func (b *InMemoryBackend) newServiceLocked(
 		Tags:                          input.Tags,
 		LoadBalancers:                 input.LoadBalancers,
 		ServiceRegistries:             input.ServiceRegistries,
+		GatewayConnectors:             input.GatewayConnectors,
 		DeploymentConfiguration:       input.DeploymentConfiguration.withAWSDefaults(),
 		DeploymentController:          input.DeploymentController,
 		NetworkConfiguration:          input.NetworkConfiguration,
@@ -497,6 +508,20 @@ func (b *InMemoryBackend) enrichService(s *Service, clusterName string) Service 
 	return cp
 }
 
+func applyServiceBindingUpdates(svc *Service, input UpdateServiceInput) {
+	if len(input.LoadBalancers) > 0 {
+		svc.LoadBalancers = input.LoadBalancers
+	}
+
+	if len(input.ServiceRegistries) > 0 {
+		svc.ServiceRegistries = input.ServiceRegistries
+	}
+
+	if input.GatewayConnectors != nil {
+		svc.GatewayConnectors = input.GatewayConnectors
+	}
+}
+
 func applyServiceConfigUpdates(svc *Service, input UpdateServiceInput) {
 	if len(input.CapacityProviderStrategy) > 0 {
 		svc.CapacityProviderStrategy = input.CapacityProviderStrategy
@@ -522,13 +547,7 @@ func applyServiceConfigUpdates(svc *Service, input UpdateServiceInput) {
 		svc.PropagateTags = input.PropagateTags
 	}
 
-	if len(input.LoadBalancers) > 0 {
-		svc.LoadBalancers = input.LoadBalancers
-	}
-
-	if len(input.ServiceRegistries) > 0 {
-		svc.ServiceRegistries = input.ServiceRegistries
-	}
+	applyServiceBindingUpdates(svc, input)
 
 	if input.PlatformVersion != "" {
 		svc.PlatformVersion = input.PlatformVersion
@@ -601,6 +620,10 @@ func (b *InMemoryBackend) UpdateService(input UpdateServiceInput) (*Service, err
 		return nil, err
 	}
 
+	if err := validateGatewayConnectors(input.GatewayConnectors); err != nil {
+		return nil, err
+	}
+
 	if input.DesiredCount != nil {
 		svc.DesiredCount = *input.DesiredCount
 	}
@@ -635,6 +658,8 @@ func (b *InMemoryBackend) UpdateService(input UpdateServiceInput) (*Service, err
 	if len(input.ServiceRegistries) > 0 {
 		b.moveServiceRegistrationsLocked(clusterName, svc, oldRegistries)
 	}
+
+	b.reconcileGatewayRoutesLocked(svc)
 
 	b.addServiceRevisionLocked(svc)
 	b.syncServiceDeploymentsLocked(svc)
@@ -722,6 +747,7 @@ func (b *InMemoryBackend) DeleteService(cluster, serviceName string, force ...bo
 	svc.Status = statusDraining
 	svc.DrainDeadline = time.Now().Add(serviceDrainDelay)
 	b.deregisterServiceFromCloudMapLocked(clusterName, svc)
+	b.reconcileGatewayRoutesLocked(svc)
 	b.deleteTaskSetsForServiceLocked(svc.ServiceArn)
 	b.deleteServiceDeploymentsForServiceLocked(svc.ServiceArn)
 	b.deleteResourceTagsLocked(svc.ServiceArn)

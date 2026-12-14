@@ -1,6 +1,9 @@
 package acm
 
-import "time"
+import (
+	"maps"
+	"time"
+)
 
 const (
 	validationMethodDNS      = "DNS"
@@ -137,6 +140,7 @@ type Certificate struct {
 	ARN                                string                   `json:"arn"`
 	ManagedBy                          string                   `json:"managedBy,omitempty"`
 	InUseBy                            []string                 `json:"inUseBy,omitempty"`
+	UsageObservedAt                    map[string]time.Time     `json:"usageObservedAt,omitempty"`
 	KeyUsage                           []string                 `json:"keyUsage,omitempty"`
 	ExtendedKeyUsage                   []string                 `json:"extendedKeyUsage,omitempty"`
 	SubjectAlternativeNames            []string                 `json:"subjectAlternativeNames,omitempty"`
@@ -233,6 +237,10 @@ func copyCert(c *Certificate) Certificate {
 
 	if len(c.InUseBy) > 0 {
 		cp.InUseBy = append([]string(nil), c.InUseBy...)
+	}
+
+	if len(c.UsageObservedAt) > 0 {
+		cp.UsageObservedAt = maps.Clone(c.UsageObservedAt)
 	}
 
 	if len(c.KeyUsage) > 0 {

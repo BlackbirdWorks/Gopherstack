@@ -86,6 +86,11 @@ func registerAllTables(b *InMemoryBackend) {
 	b.expressGatewayServices = store.Register(
 		b.registry, "expressGatewayServices", store.New(expressGatewayServicesKeyFn),
 	)
+	b.gateways = store.Register(b.registry, "gateways", store.New(gatewayKeyFn))
+	b.gatewayAssociations = store.Register(
+		b.registry, "gatewayAssociations", store.New(gatewayAssociationKeyFn),
+	)
+	b.gatewayRoutes = store.Register(b.registry, "gatewayRoutes", store.New(gatewayRouteKeyFn))
 	b.daemonRevisions = store.Register(b.registry, "daemonRevisions", store.New(daemonRevisionsKeyFn))
 	b.daemonDeployments = store.Register(b.registry, "daemonDeployments", store.New(daemonDeploymentsKeyFn))
 

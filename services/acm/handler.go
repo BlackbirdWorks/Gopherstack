@@ -127,6 +127,21 @@ func (h *Handler) GetSupportedOperations() []string {
 		"DescribeAcmeDomainValidation",
 		"ListAcmeDomainValidations",
 		"UpdateAcmeDomainValidation",
+		"DeleteMemberCertificate",
+		"DeleteMemberCertificateAuthority",
+		"GetInventoryConfiguration",
+		"GetInventoryInsights",
+		"ListInventoryFindings",
+		"ListInventoryRelatedResources",
+		"ListInventoryUsages",
+		"PutInventoryConfiguration",
+		"RenewMemberCertificate",
+		"RestoreMemberCertificateAuthority",
+		"RevokeMemberCertificate",
+		"RevokeMemberIssuedCertificate",
+		"SearchInventory",
+		"UpdateMemberCertificateAuthority",
+		"UpdateMemberCertificateOptions",
 	}
 }
 
@@ -293,6 +308,22 @@ var acmDispatchTable = map[string]func(*Handler, context.Context, []byte) (any, 
 	"DescribeAcmeDomainValidation": (*Handler).jsonDescribeAcmeDomainValidation,
 	"ListAcmeDomainValidations":    (*Handler).jsonListAcmeDomainValidations,
 	"UpdateAcmeDomainValidation":   (*Handler).jsonUpdateAcmeDomainValidation,
+
+	"DeleteMemberCertificate":           (*Handler).jsonDeleteMemberCertificate,
+	"DeleteMemberCertificateAuthority":  (*Handler).jsonDeleteMemberCertificateAuthority,
+	"GetInventoryConfiguration":         (*Handler).jsonGetInventoryConfiguration,
+	"GetInventoryInsights":              (*Handler).jsonGetInventoryInsights,
+	"ListInventoryFindings":             (*Handler).jsonListInventoryFindings,
+	"ListInventoryRelatedResources":     (*Handler).jsonListInventoryRelatedResources,
+	"ListInventoryUsages":               (*Handler).jsonListInventoryUsages,
+	"PutInventoryConfiguration":         (*Handler).jsonPutInventoryConfiguration,
+	"RenewMemberCertificate":            (*Handler).jsonRenewMemberCertificate,
+	"RestoreMemberCertificateAuthority": (*Handler).jsonRestoreMemberCertificateAuthority,
+	"RevokeMemberCertificate":           (*Handler).jsonRevokeMemberCertificate,
+	"RevokeMemberIssuedCertificate":     (*Handler).jsonRevokeMemberIssuedCertificate,
+	"SearchInventory":                   (*Handler).jsonSearchInventory,
+	"UpdateMemberCertificateAuthority":  (*Handler).jsonUpdateMemberCertificateAuthority,
+	"UpdateMemberCertificateOptions":    (*Handler).jsonUpdateMemberCertificateOptions,
 }
 
 // dispatchJSON routes a JSON-protocol ACM action to the appropriate handler.
@@ -317,6 +348,7 @@ var acmErrorCodeTable = []struct {
 	err  error
 	code string
 }{
+	{ErrAccessDenied, "AccessDeniedException"},
 	{ErrCertNotFound, "ResourceNotFoundException"},
 	{ErrAcmeResourceNotFound, "ResourceNotFoundException"},
 	{ErrInvalidParameter, "ValidationException"},

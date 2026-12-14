@@ -7,16 +7,15 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 65 (63 ok, 2 partial) |
+| PARITY entries audited | 76 (74 ok, 2 partial) |
 | Feature families | 1 (1 ok) |
-| Known gaps | 5 |
-| Structural gaps (can't be emulated) | 5 |
+| Known gaps | 4 |
+| Structural gaps (can't be emulated) | 6 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- service/ecs@v1.107.1 added 11 operations that are not implemented: AssociateGatewayWithCluster, CreateGateway, DeleteGateway, DescribeGateway, DescribeGatewayResources, DescribeGatewayRoute, DisassociateGatewayFromCluster, ListGatewayClusterAssociations, ListGatewayRoutes, ListGateways, UpdateGateway. New SDK surface, not yet modelled.
 - Docker runtime container definition: firelensConfiguration and awsfirelens log routing (a task using either fails with TaskFailedToStart instead of starting the log router) and resourceRequirements (GPU) are stored but not applied; ephemeralStorage is validated (21 to 200 GiB) and reported on the task but not enforced on disk.
 - Docker runtime: Task-level cpu/memory bound every container (a container without a hard memory limit gets the task memory as its ceiling, NanoCPUs is the task vCPUs) but Docker has no task cgroup, so the sum across containers is not enforced at run time (registration rejects sums above the task values). host and none network-mode containers cannot join the link-local credentials relay, and awsvpc tasks (pause container plus task network) are never adopted after an emulator restart. Managed EBS volumes: filesystemType is not applied (the Docker volume uses the local driver), volumeInitializationRate is echo only, and StartTask and ServiceRevision do not carry volumeConfigurations.
 - ECS Exec: sessions exist only on the docker and kubernetes runtimes with the SSM service enabled (otherwise TargetNotConnectedException); the command runs as `sh -c <command>` through docker exec or pods/exec, and the ssmmessages IAM checks are not applied. executeCommandConfiguration logging is delivered when the session ends; KMS encryption is recorded, not performed (see External effects).
@@ -26,6 +25,7 @@
 
 These do not block an A grade — no implementation could produce real data here because the underlying data source cannot exist in an emulator.
 
+- Gateways: no Application Load Balancer, listener or target group is created, so DescribeGatewayResources lists none, gateway route resources and serviceUrl are absent, and currentAlbCount is 0; gateway tags are propagated nowhere.
 - Service Connect: ServiceConnectConfiguration is stored and echoed, and ListServicesByNamespace matches on it, but Service Connect proxies and its Cloud Map instance registration are not modeled.
 - Cloud Map registration of bridge/host-mode EC2 tasks: container instances have no modeled private IP, so only awsvpc tasks (ENI IP) are registered; tasks carry no placement AZ, so AVAILABILITY_ZONE is <region>a.
 - AWS/ECS CPUUtilization/MemoryUtilization are emitted only for docker-runtime tasks; the noop runner has no container stats to measure.

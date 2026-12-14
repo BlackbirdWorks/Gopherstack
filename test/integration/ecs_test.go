@@ -1524,3 +1524,51 @@ func createECSBackingASG(t *testing.T) string {
 
 	return aws.ToString(out.AutoScalingGroups[0].AutoScalingGroupARN)
 }
+
+func TestIntegration_ECS_GatewayRouteLifecycle(t *testing.T) {
+	t.Parallel()
+	dumpContainerLogsOnFailure(t)
+
+	client := createECSClient(t)
+	ctx := t.Context()
+	suffix := uuid.NewString()[:8]
+	cluster, gateway := "gw-cluster-"+suffix, "gw-"+suffix
+
+	_, err := client.CreateCluster(ctx, &ecs.CreateClusterInput{ClusterName: aws.String(cluster)})
+	require.NoError(t, err)
+
+	created, err := client.CreateGateway(ctx, &ecs.CreateGatewayInput{
+		Name:                  aws.String(gateway),
+		InfrastructureRoleArn: aws.String("arn:aws:iam::000000000000:role/gateway-infra"),
+		DeletionProtection:    aws.Bool(false),
+		Configuration:         &ecstypes.GatewayConfigurationMemberHostSharedAlb{},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, ecstypes.GatewayStatusActive, created.Status)
+
+	_, err = client.AssociateGatewayWithCluster(ctx, &ecs.AssociateGatewayWithClusterInput{
+		Cluster: aws.String(cluster), Gateway: aws.String(gateway),
+	})
+	require.NoError(t, err)
+
+	td, err := client.RegisterTaskDefinition(ctx, &ecs.RegisterTaskDefinitionInput{
+		Family: aws.String("gw-td-" + suffix),
+		ContainerDefinitions: []ecstypes.ContainerDefinition{
+			{Name: aws.String("app"), Image: aws.String("nginx:latest"), Memory: aws.Int32(64)},
+		},
+	})
+	require.NoError(t, err)
+
+	_, err = client.CreateService(ctx, &ecs.CreateServiceInput{
+		Cluster:           aws.String(cluster),
+		ServiceName:       aws.String("web"),
+		TaskDefinition:    td.TaskDefinition.TaskDefinitionArn,
+		GatewayConnectors: []ecstypes.GatewayConnector{{PortName: aws.String("http")}},
+	})
+	require.NoError(t, err)
+
+	routes, err := client.ListGatewayRoutes(ctx, &ecs.ListGatewayRoutesInput{Gateway: aws.String(gateway)})
+	require.NoError(t, err)
+	require.Len(t, routes.GatewayRoutes, 1)
+	assert.Equal(t, ecstypes.GatewayRouteStatusActive, routes.GatewayRoutes[0].Status)
+}

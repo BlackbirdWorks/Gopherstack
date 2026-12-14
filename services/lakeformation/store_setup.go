@@ -124,6 +124,10 @@ func registerAllTables(b *InMemoryBackend) {
 	b.dataCellsFilters = store.Register(b.registry, "dataCellsFilters", store.New(dataCellsFilterKeyFn))
 	b.lfTagExpressions = store.Register(b.registry, "lfTagExpressions", store.New(lfTagExpressionKeyFn))
 
+	b.rlsPolicies = store.Register(b.registry, "rlsPolicies", store.New(rlsPolicyKeyFn))
+	b.rlsAttachments = store.Register(b.registry, "rlsAttachments", store.New(rlsAttachmentKeyFn))
+	b.glueSessions = store.Register(b.registry, "glueSessions", store.New(glueSessionKeyFn))
+
 	b.transactions = store.New(transactionKeyFn)
 	b.permissionsMap = store.New(permissionKey)
 }

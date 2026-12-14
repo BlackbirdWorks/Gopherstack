@@ -118,7 +118,7 @@ type stringComparison struct {
 func (c stringComparison) matchesAny(values []string) bool {
 	for _, v := range values {
 		switch c.Comparison {
-		case "CONTAINS":
+		case matchContains:
 			if strings.Contains(v, c.Value) {
 				return true
 			}
@@ -235,12 +235,12 @@ type SearchCertificatesParams struct {
 //nolint:gochecknoglobals // read-only lookup table initialized once at startup
 var searchSortComparators = map[string]func(a, b *Certificate) bool{
 	"NOT_AFTER":      func(a, b *Certificate) bool { return a.NotAfter.Before(b.NotAfter) },
-	"NOT_BEFORE":     func(a, b *Certificate) bool { return a.NotBefore.Before(b.NotBefore) },
+	sortNotBefore:    func(a, b *Certificate) bool { return a.NotBefore.Before(b.NotBefore) },
 	"STATUS":         func(a, b *Certificate) bool { return a.Status < b.Status },
 	"RENEWAL_STATUS": func(a, b *Certificate) bool { return renewalStatusOf(a) < renewalStatusOf(b) },
 	"EXPORTED":       func(a, b *Certificate) bool { return !a.Exported && b.Exported },
-	"IN_USE":         func(a, b *Certificate) bool { return len(a.InUseBy) < len(b.InUseBy) },
-	"KEY_ALGORITHM":  func(a, b *Certificate) bool { return a.KeyAlgorithm < b.KeyAlgorithm },
+	usageInUse:       func(a, b *Certificate) bool { return len(a.InUseBy) < len(b.InUseBy) },
+	sortKeyAlgoName:  func(a, b *Certificate) bool { return a.KeyAlgorithm < b.KeyAlgorithm },
 	"TYPE":           func(a, b *Certificate) bool { return a.Type < b.Type },
 	"REVOKED_AT": func(a, b *Certificate) bool {
 		return timeOrZero(a.RevokedAt).Before(timeOrZero(b.RevokedAt))
@@ -310,8 +310,10 @@ func (b *InMemoryBackend) SearchCertificates(
 	regionCerts := b.certsByRegion.Get(region)
 	results := make([]Certificate, 0, len(regionCerts))
 
+	owner := b.callerAccount(ctx)
+
 	for _, c := range regionCerts {
-		if p.Filter == nil || p.Filter.matches(c) {
+		if arnAccount(c.ARN) == owner && (p.Filter == nil || p.Filter.matches(c)) {
 			results = append(results, copyCert(c))
 		}
 	}

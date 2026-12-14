@@ -1,6 +1,8 @@
 package integration_test
 
 import (
+	"context"
+	"strings"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -235,4 +237,56 @@ func TestIntegration_LakeFormation_Permissions(t *testing.T) {
 			require.NoError(t, err, "RevokePermissions should succeed")
 		})
 	}
+}
+
+// TestIntegration_LakeFormation_RLSPolicyAnalyzeAccess attaches a row-level security policy and analyzes access.
+func TestIntegration_LakeFormation_RLSPolicyAnalyzeAccess(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	client := createLakeFormationClient(t)
+	suffix := strings.ReplaceAll(t.Name(), "/", "_")
+	policy := "rls_" + suffix
+	principal := &types.DataLakePrincipal{
+		DataLakePrincipalIdentifier: aws.String("arn:aws:iam::123456789012:user/rls-" + suffix),
+	}
+	table := &types.Resource{Table: &types.TableResource{
+		DatabaseName: aws.String("db_" + suffix), Name: aws.String("tbl"),
+	}}
+
+	_, err := client.CreateRLSPolicy(ctx, &lakeformationsdk.CreateRLSPolicyInput{
+		Name:              aws.String(policy),
+		FilterExpression:  aws.String("region = 'eu'"),
+		AttachmentColumns: []types.Column{{Name: aws.String("region"), Type: aws.String("string")}},
+	})
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		_, _ = client.DeleteRLSPolicy(
+			context.Background(),
+			&lakeformationsdk.DeleteRLSPolicyInput{Name: aws.String(policy)},
+		)
+	})
+
+	_, err = client.GrantPermissions(ctx, &lakeformationsdk.GrantPermissionsInput{
+		Principal: principal, Resource: table, Permissions: []types.Permission{types.PermissionSelect},
+	})
+	require.NoError(t, err)
+
+	_, err = client.AttachRLSPolicy(ctx, &lakeformationsdk.AttachRLSPolicyInput{
+		Name: aws.String(policy), Resource: table, Principal: principal,
+	})
+	require.NoError(t, err)
+
+	atts, err := client.ListRLSPolicyAttachments(ctx, &lakeformationsdk.ListRLSPolicyAttachmentsInput{
+		PolicyName: aws.String(policy),
+	})
+	require.NoError(t, err)
+	assert.Len(t, atts.RLSPolicyAttachments, 1)
+
+	out, err := client.AnalyzeAccess(ctx, &lakeformationsdk.AnalyzeAccessInput{Principal: principal, Resource: table})
+	require.NoError(t, err)
+	require.NotNil(t, out.AccessDecision.SelectActionDetails)
+	require.NotNil(t, out.AccessDecision.SelectActionDetails.RowFilter)
+	assert.Equal(t, "region = 'eu'", aws.ToString(out.AccessDecision.SelectActionDetails.RowFilter.FilterExpression))
 }

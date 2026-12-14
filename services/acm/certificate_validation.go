@@ -256,7 +256,7 @@ var (
 	validKeyUsageNames = map[string]struct{}{
 		"DIGITAL_SIGNATURE": {}, "NON_REPUDIATION": {}, "KEY_ENCIPHERMENT": {},
 		"DATA_ENCIPHERMENT": {}, "KEY_AGREEMENT": {}, "CERTIFICATE_SIGNING": {},
-		"CRL_SIGNING": {}, "ENCIPHER_ONLY": {}, "DECIPHER_ONLY": {}, "ANY": {}, "CUSTOM": {},
+		"CRL_SIGNING": {}, "ENCIPHER_ONLY": {}, "DECIPHER_ONLY": {}, matchAny: {}, "CUSTOM": {},
 	}
 	validExtendedKeyUsageNames = map[string]struct{}{
 		"TLS_WEB_SERVER_AUTHENTICATION": {}, "TLS_WEB_CLIENT_AUTHENTICATION": {},
@@ -301,7 +301,7 @@ func validateListCertificatesParams(p ListCertificatesParams) error {
 		return fmt.Errorf("%w: invalid SortBy value %q", ErrInvalidArgs, p.SortBy)
 	}
 
-	if p.SortOrder != "" && p.SortOrder != "ASCENDING" && p.SortOrder != "DESCENDING" {
+	if p.SortOrder != "" && p.SortOrder != orderAscending && p.SortOrder != "DESCENDING" {
 		return fmt.Errorf("%w: invalid SortOrder value %q", ErrInvalidArgs, p.SortOrder)
 	}
 

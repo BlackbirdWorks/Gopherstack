@@ -10124,20 +10124,20 @@ POST	localhost:4566	/AddLFTagsToResource	execute-api				User-Agent:aws-sdk-go-v2
 POST	lakeformation.us-east-1.amazonaws.com	/AddLFTagsToResource	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/AddLFTagsToResource?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Flakeformation%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/AddLFTagsToResource						S3	S3
-POST	localhost:4566	/AnalyzeAccess	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	localhost:4566	/AnalyzeAccess	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/AnalyzeAccess	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
-POST	lakeformation.us-east-1.amazonaws.com	/AnalyzeAccess	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
-POST	localhost:4566	/AnalyzeAccess?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Flakeformation%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	lakeformation.us-east-1.amazonaws.com	/AnalyzeAccess	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
+POST	localhost:4566	/AnalyzeAccess?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Flakeformation%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/AnalyzeAccess						S3	S3
 POST	localhost:4566	/AssumeDecoratedRoleWithSAML	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/AssumeDecoratedRoleWithSAML	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
 POST	lakeformation.us-east-1.amazonaws.com	/AssumeDecoratedRoleWithSAML	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/AssumeDecoratedRoleWithSAML?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Flakeformation%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/AssumeDecoratedRoleWithSAML						S3	S3
-POST	localhost:4566	/AttachRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	localhost:4566	/AttachRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/AttachRLSPolicy	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
-POST	lakeformation.us-east-1.amazonaws.com	/AttachRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
-POST	localhost:4566	/AttachRLSPolicy?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Flakeformation%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	lakeformation.us-east-1.amazonaws.com	/AttachRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
+POST	localhost:4566	/AttachRLSPolicy?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Flakeformation%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/AttachRLSPolicy						S3	S3
 POST	localhost:4566	/BatchGrantPermissions	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/BatchGrantPermissions						S3	S3
@@ -10156,34 +10156,34 @@ POST	localhost:4566	/CreateLakeFormationOptIn						S3	S3
 POST	localhost:4566	/CreateLFTag	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/CreateLFTag						S3	S3
 POST	localhost:4566	/CreateLFTagExpression	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
-POST	localhost:4566	/CreateRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	localhost:4566	/CreateRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/DeleteDataCellsFilter	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/DeleteLakeFormationIdentityCenterConfiguration	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/DeleteLakeFormationOptIn	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/DeleteLFTag	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/DeleteLFTagExpression	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/DeleteObjectsOnCancel	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
-POST	localhost:4566	/DeleteRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	localhost:4566	/DeleteRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/DeregisterResource	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/DescribeLakeFormationIdentityCenterConfiguration	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/DescribeResource	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/DescribeTransaction	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
-POST	localhost:4566	/DetachRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	localhost:4566	/DetachRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/ExtendTransaction	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetDataCellsFilter	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetDataLakePrincipal	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetDataLakeSettings	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetEffectivePermissionsForPath	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
-POST	localhost:4566	/GetGlueFunctionSessionContext	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	localhost:4566	/GetGlueFunctionSessionContext	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetLFTag	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetLFTagExpression	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetQueryState	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetQueryStatistics	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetResourceLFTags	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
-POST	localhost:4566	/GetRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	localhost:4566	/GetRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetTableObjects	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetTemporaryDataLocationCredentials	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
-POST	localhost:4566	/GetTemporaryGlueFunctionCredentials	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	localhost:4566	/GetTemporaryGlueFunctionCredentials	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetTemporaryGluePartitionCredentials	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetTemporaryGlueTableCredentials	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/GetWorkUnitResults	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
@@ -10195,8 +10195,8 @@ POST	localhost:4566	/ListLFTagExpressions	lakeformation				User-Agent:aws-sdk-go
 POST	localhost:4566	/ListLFTags	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/ListPermissions	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/ListResources	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
-POST	localhost:4566	/ListRLSPolicies	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
-POST	localhost:4566	/ListRLSPolicyAttachments	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	localhost:4566	/ListRLSPolicies	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
+POST	localhost:4566	/ListRLSPolicyAttachments	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/ListTableStorageOptimizers	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/ListTransactions	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/PutDataLakeSettings	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
@@ -10212,7 +10212,7 @@ POST	localhost:4566	/UpdateLakeFormationIdentityCenterConfiguration	lakeformatio
 POST	localhost:4566	/UpdateLFTag	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/UpdateLFTagExpression	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/UpdateResource	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
-POST	localhost:4566	/UpdateRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	S3	S3
+POST	localhost:4566	/UpdateRLSPolicy	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/UpdateTableObjects	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/UpdateTableStorageOptimizer	lakeformation				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lakeformation#1.0.0	LakeFormation	LakeFormation
 POST	localhost:4566	/2018-10-31/layers/xlayern/versions/xversio/policy	lambda				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/lambda#1.0.0	Lambda	Lambda

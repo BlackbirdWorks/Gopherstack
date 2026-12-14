@@ -161,6 +161,22 @@ type Backend interface {
 		input UpdateExpressGatewayServiceInput,
 	) (*ExpressGatewayService, error)
 
+	// Gateways
+
+	CreateGateway(input CreateGatewayInput) (*Gateway, error)
+	UpdateGateway(input UpdateGatewayInput) (*Gateway, error)
+	DescribeGateway(gateway string) (*Gateway, []Tag, error)
+	DeleteGateway(gateway string) (*Gateway, error)
+	ListGateways(names, statuses []string, maxResults int, nextToken string) ([]Gateway, string, error)
+	DescribeGatewayResources(gateway string, maxResults int, nextToken string) (*GatewayResourcesPage, error)
+	AssociateGatewayWithCluster(cluster, gateway string) (*GatewayClusterAssociation, error)
+	DisassociateGatewayFromCluster(cluster, gateway string) (*GatewayClusterAssociation, error)
+	ListGatewayClusterAssociations(
+		filter GatewayFilter, maxResults int, nextToken string,
+	) ([]GatewayClusterAssociation, string, error)
+	ListGatewayRoutes(filter GatewayFilter, maxResults int, nextToken string) ([]GatewayRoute, string, error)
+	DescribeGatewayRoute(gatewayRouteArn string) (*GatewayRoute, error)
+
 	// Task protection
 
 	GetTaskProtection(cluster string, taskArns []string) ([]TaskProtection, []Failure, error)

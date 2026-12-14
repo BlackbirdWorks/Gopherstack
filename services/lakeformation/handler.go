@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/labstack/echo/v5"
@@ -23,7 +24,18 @@ const (
 // isLakeFormationPath reports whether path is a supported LakeFormation operation path.
 func isLakeFormationPath(path string) bool {
 	switch path {
-	case "/GetDataLakeSettings",
+	case "/AnalyzeAccess",
+		"/AttachRLSPolicy",
+		"/CreateRLSPolicy",
+		"/DeleteRLSPolicy",
+		"/DetachRLSPolicy",
+		"/GetGlueFunctionSessionContext",
+		"/GetRLSPolicy",
+		"/GetTemporaryGlueFunctionCredentials",
+		"/ListRLSPolicies",
+		"/ListRLSPolicyAttachments",
+		"/UpdateRLSPolicy",
+		"/GetDataLakeSettings",
 		"/PutDataLakeSettings",
 		"/RegisterResource",
 		"/UpdateResource",
@@ -118,8 +130,9 @@ func (h *Handler) Name() string { return "LakeFormation" }
 
 // GetSupportedOperations returns the list of supported Lake Formation operations.
 func (h *Handler) GetSupportedOperations() []string {
-	return []string{
+	ops := []string{
 		"AddLFTagsToResource",
+		"AnalyzeAccess",
 		"AssumeDecoratedRoleWithSAML",
 		"BatchGrantPermissions",
 		"BatchRevokePermissions",
@@ -180,7 +193,21 @@ func (h *Handler) GetSupportedOperations() []string {
 		"UpdateResource",
 		"UpdateTableObjects",
 		"UpdateTableStorageOptimizer",
+		"AttachRLSPolicy",
+		"CreateRLSPolicy",
+		"DeleteRLSPolicy",
+		"DetachRLSPolicy",
+		"GetGlueFunctionSessionContext",
+		"GetRLSPolicy",
+		"GetTemporaryGlueFunctionCredentials",
+		"ListRLSPolicies",
+		"ListRLSPolicyAttachments",
+		"UpdateRLSPolicy",
 	}
+
+	slices.Sort(ops)
+
+	return ops
 }
 
 // ChaosServiceName returns the lowercase AWS service name for fault rule matching.
@@ -318,6 +345,17 @@ func (h *Handler) buildOps() map[string]func(context.Context, *echo.Context, []b
 		"UpdateLakeFormationIdentityCenterConfiguration":   h.handleUpdateLakeFormationIdentityCenterConfiguration,
 		"UpdateTableObjects":                               h.handleUpdateTableObjects,
 		"UpdateTableStorageOptimizer":                      h.handleUpdateTableStorageOptimizer,
+		"AnalyzeAccess":                                    h.handleAnalyzeAccess,
+		"AttachRLSPolicy":                                  h.handleAttachRLSPolicy,
+		"CreateRLSPolicy":                                  h.handleCreateRLSPolicy,
+		"DeleteRLSPolicy":                                  h.handleDeleteRLSPolicy,
+		"DetachRLSPolicy":                                  h.handleDetachRLSPolicy,
+		"GetGlueFunctionSessionContext":                    h.handleGetGlueFunctionSessionContext,
+		"GetRLSPolicy":                                     h.handleGetRLSPolicy,
+		"GetTemporaryGlueFunctionCredentials":              h.handleGetTemporaryGlueFunctionCredentials,
+		"ListRLSPolicies":                                  h.handleListRLSPolicies,
+		"ListRLSPolicyAttachments":                         h.handleListRLSPolicyAttachments,
+		"UpdateRLSPolicy":                                  h.handleUpdateRLSPolicy,
 	}
 }
 

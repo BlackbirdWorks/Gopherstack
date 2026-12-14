@@ -141,6 +141,18 @@ func (h *Handler) GetSupportedOperations() []string {
 		"SubmitAttachmentStateChanges",
 		"SubmitContainerStateChange",
 		"SubmitTaskStateChange",
+		// Gateways.
+		"AssociateGatewayWithCluster",
+		"CreateGateway",
+		"DeleteGateway",
+		"DescribeGateway",
+		"DescribeGatewayResources",
+		"DescribeGatewayRoute",
+		"DisassociateGatewayFromCluster",
+		"ListGatewayClusterAssociations",
+		"ListGatewayRoutes",
+		"ListGateways",
+		"UpdateGateway",
 	}
 }
 
@@ -318,6 +330,18 @@ func (h *Handler) buildOps() map[string]service.JSONOpFunc {
 		"ListServiceDeployments":    service.WrapOp(h.handleListServiceDeployments),
 		"StopServiceDeployment":     service.WrapOp(h.handleStopServiceDeployment),
 		"ContinueServiceDeployment": service.WrapOp(h.handleContinueServiceDeployment),
+		// Gateways
+		"AssociateGatewayWithCluster":    service.WrapOp(h.handleAssociateGatewayWithCluster),
+		"CreateGateway":                  service.WrapOp(h.handleCreateGateway),
+		"DeleteGateway":                  service.WrapOp(h.handleDeleteGateway),
+		"DescribeGateway":                service.WrapOp(h.handleDescribeGateway),
+		"DescribeGatewayResources":       service.WrapOp(h.handleDescribeGatewayResources),
+		"DescribeGatewayRoute":           service.WrapOp(h.handleDescribeGatewayRoute),
+		"DisassociateGatewayFromCluster": service.WrapOp(h.handleDisassociateGatewayFromCluster),
+		"ListGatewayClusterAssociations": service.WrapOp(h.handleListGatewayClusterAssociations),
+		"ListGatewayRoutes":              service.WrapOp(h.handleListGatewayRoutes),
+		"ListGateways":                   service.WrapOp(h.handleListGateways),
+		"UpdateGateway":                  service.WrapOp(h.handleUpdateGateway),
 		// Daemon stubs
 		"CreateDaemon":                 service.WrapOp(h.handleCreateDaemon),
 		"DeleteDaemon":                 service.WrapOp(h.handleDeleteDaemon),
