@@ -8,13 +8,58 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awscfg "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/require"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/chaos"
+	"github.com/blackbirdworks/gopherstack/pkgs/sdktest"
 	"github.com/blackbirdworks/gopherstack/pkgs/service"
 )
 
 func newWiredSDKConfig(t *testing.T, cli CLI) aws.Config {
+	t.Helper()
+
+	e, _ := newWiredEcho(t, cli)
+	srv := httptest.NewServer(e)
+	t.Cleanup(srv.Close)
+
+	return loadWiredSDKConfig(t, awscfg.WithBaseEndpoint(srv.URL))
+}
+
+// newWiredInMemorySDKConfig is newWiredSDKConfig without a socket, so it is
+// usable inside a testing/synctest bubble. Each prepare hook sees the
+// initialized services before the first request.
+func newWiredInMemorySDKConfig(t *testing.T, cli CLI, prepare ...func([]service.Registerable)) aws.Config {
+	t.Helper()
+
+	e, services := newWiredEcho(t, cli)
+	for _, p := range prepare {
+		p(services)
+	}
+
+	return loadWiredSDKConfig(
+		t,
+		awscfg.WithBaseEndpoint(sdktest.InMemoryEndpoint),
+		awscfg.WithHTTPClient(sdktest.HandlerClient(e)),
+	)
+}
+
+func loadWiredSDKConfig(t *testing.T, opts ...func(*awscfg.LoadOptions) error) aws.Config {
+	t.Helper()
+
+	cfg, err := awscfg.LoadDefaultConfig(
+		t.Context(),
+		append([]func(*awscfg.LoadOptions) error{
+			awscfg.WithRegion("us-east-1"),
+			awscfg.WithCredentialsProvider(credentials.NewStaticCredentialsProvider("test", "test", "")),
+		}, opts...)...,
+	)
+	require.NoError(t, err)
+
+	return cfg
+}
+
+func newWiredEcho(t *testing.T, cli CLI) (*echo.Echo, []service.Registerable) {
 	t.Helper()
 
 	log := buildLogger("")
@@ -22,7 +67,7 @@ func newWiredSDKConfig(t *testing.T, cli CLI) aws.Config {
 	cli.portAlloc = setupPortAllocatorWithReservations(t.Context(), log, cli)
 	cli.faultStore = chaos.NewFaultStore()
 
-	services, err := initializeServices(&service.AppContext{
+	services, err := initializeServicesT(t, &service.AppContext{
 		Logger: log, Config: &cli, JanitorCtx: t.Context(), PortAlloc: cli.portAlloc,
 	})
 	require.NoError(t, err)
@@ -30,18 +75,7 @@ func newWiredSDKConfig(t *testing.T, cli CLI) aws.Config {
 	e := buildEchoServer(t.Context(), log, nil, services, cli)
 	require.NoError(t, setupChaosAndRegistry(e, log, &cli, services))
 
-	srv := httptest.NewServer(e)
-	t.Cleanup(srv.Close)
-
-	cfg, err := awscfg.LoadDefaultConfig(
-		t.Context(),
-		awscfg.WithRegion("us-east-1"),
-		awscfg.WithCredentialsProvider(credentials.NewStaticCredentialsProvider("test", "test", "")),
-		awscfg.WithBaseEndpoint(srv.URL),
-	)
-	require.NoError(t, err)
-
-	return cfg
+	return e, services
 }
 
 // initializeServicesT is initializeServices plus a cleanup that stops every
