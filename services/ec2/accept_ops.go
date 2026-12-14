@@ -97,15 +97,19 @@ type TransitGatewayMulticastDomainAssociation struct {
 
 // TransitGatewayPeeringAttachment represents a TGW peering attachment.
 type TransitGatewayPeeringAttachment struct {
-	CreationTime               time.Time `json:"creationTime"`
-	TransitGatewayAttachmentID string    `json:"transitGatewayAttachmentID,omitempty"`
-	RequesterTransitGatewayID  string    `json:"requesterTransitGatewayID,omitempty"`
-	AccepterTransitGatewayID   string    `json:"accepterTransitGatewayID,omitempty"`
-	RequesterOwnerID           string    `json:"requesterOwnerID,omitempty"`
-	RequesterRegion            string    `json:"requesterRegion,omitempty"`
-	AccepterOwnerID            string    `json:"accepterOwnerID,omitempty"`
-	AccepterRegion             string    `json:"accepterRegion,omitempty"`
-	State                      string    `json:"state,omitempty"`
+	CreationTime                      time.Time `json:"creationTime"`
+	AccepterOwnerID                   string    `json:"accepterOwnerID,omitempty"`
+	RequesterTransitGatewayID         string    `json:"requesterTransitGatewayID,omitempty"`
+	AccepterTransitGatewayID          string    `json:"accepterTransitGatewayID,omitempty"`
+	RequesterOwnerID                  string    `json:"requesterOwnerID,omitempty"`
+	RequesterRegion                   string    `json:"requesterRegion,omitempty"`
+	TransitGatewayAttachmentID        string    `json:"transitGatewayAttachmentID,omitempty"`
+	AccepterRegion                    string    `json:"accepterRegion,omitempty"`
+	State                             string    `json:"state,omitempty"`
+	RequesterMultipathResilienceMode  string    `json:"requesterMultipathResilienceMode,omitempty"`
+	AccepterMultipathResilienceMode   string    `json:"accepterMultipathResilienceMode,omitempty"`
+	RequesterAllowMultipathResilience bool      `json:"requesterAllowMultipathResilience,omitempty"`
+	AccepterAllowMultipathResilience  bool      `json:"accepterAllowMultipathResilience,omitempty"`
 }
 
 // TransitGatewayVpcAttachment represents a TGW VPC attachment.

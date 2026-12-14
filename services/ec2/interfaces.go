@@ -2208,6 +2208,126 @@ type Backend interface {
 
 	// ---- Secondary Networks / Secondary Subnets / Secondary Interfaces ----
 
+	// New SDK ops (secondary ACLs, virtual edge, flex cost allocation, metric categories, organizations, TGW, KMS).
+	CreateSecondaryNetworkACL(
+		networkID, addressType, clientToken string, tags map[string]string,
+	) (*SecondaryNetworkACL, error)
+	DeleteSecondaryNetworkACL(id string) (*SecondaryNetworkACL, error)
+	DescribeSecondaryNetworkACLs(ids []string) ([]SecondaryNetworkACL, error)
+	CreateSecondaryNetworkACLAssociation(
+		aclID, subnetID, clientToken string, tags map[string]string,
+	) (*SecondaryNetworkACLAssociation, error)
+	DeleteSecondaryNetworkACLAssociation(id string) (*SecondaryNetworkACLAssociation, error)
+	DescribeSecondaryNetworkACLAssociations(
+		ids []string,
+	) ([]SecondaryNetworkACLAssociation, error)
+	CreateSecondaryNetworkACLEntries(
+		aclID string, specs []SecondaryNetworkACLEntrySpec,
+	) ([]SecondaryNetworkACLEntry, error)
+	DeleteSecondaryNetworkACLEntries(
+		aclID string, keys []SecondaryNetworkACLEntryKey,
+	) ([]SecondaryNetworkACLEntry, error)
+	DescribeSecondaryNetworkACLEntries() []SecondaryNetworkACLEntry
+	CreateVirtualEdgeNetworkGateway(
+		networkID, clientToken string, tags map[string]string,
+	) (*VirtualEdgeNetworkGateway, error)
+	DeleteVirtualEdgeNetworkGateway(id string) (*VirtualEdgeNetworkGateway, error)
+	DescribeVirtualEdgeNetworkGateways(ids []string) ([]VirtualEdgeNetworkGateway, error)
+	CreateVirtualEdgeNetworkGatewayAllowedAdvertisement(
+		spec VirtualEdgeAllowedAdvertisementSpec,
+	) (*VirtualEdgeAllowedAdvertisement, error)
+	DeleteVirtualEdgeNetworkGatewayAllowedAdvertisement(
+		gatewayID, ipv4, ipv6 string,
+	) (*VirtualEdgeAllowedAdvertisement, error)
+	DescribeVirtualEdgeNetworkGatewayAllowedAdvertisements() []VirtualEdgeAllowedAdvertisement
+	CreateVirtualEdgeNetworkGatewayRouteTable(
+		gatewayID, addressType, clientToken string, tags map[string]string,
+	) (*VirtualEdgeRouteTable, error)
+	DeleteVirtualEdgeNetworkGatewayRouteTable(id string) (*VirtualEdgeRouteTable, error)
+	DescribeVirtualEdgeNetworkGatewayRouteTables(ids []string) ([]VirtualEdgeRouteTable, error)
+	CreateVirtualEdgeNetworkGatewayRouteTableAssociation(
+		spec VirtualEdgeAssociationSpec,
+	) (*VirtualEdgeRouteTableAssociation, error)
+	DeleteVirtualEdgeNetworkGatewayRouteTableAssociation(
+		id string,
+	) (*VirtualEdgeRouteTableAssociation, error)
+	DescribeVirtualEdgeNetworkGatewayRouteTableAssociations(
+		ids []string,
+	) ([]VirtualEdgeRouteTableAssociation, error)
+	CreateVirtualEdgeNetworkGatewayRoutes(
+		tableID string, specs []VirtualEdgeRouteSpec,
+	) ([]VirtualEdgeRoute, error)
+	DeleteVirtualEdgeNetworkGatewayRoutes(
+		tableID string, ipv4, ipv6 []string,
+	) ([]VirtualEdgeRoute, error)
+	DescribeVirtualEdgeNetworkGatewayRoutes() []VirtualEdgeRoute
+	DescribeVirtualEdgeNetworkGatewayRouteTableRib(
+		tableID string,
+	) ([]VirtualEdgeRouteEntry, error)
+	DescribeVirtualEdgeNetworkGatewayRouteTableFib(
+		tableID string,
+	) ([]VirtualEdgeRoute, error)
+	CreateVirtualEdgeNetworkRouteServerPeer(
+		spec VirtualEdgeRouteServerPeerSpec,
+	) (*VirtualEdgeRouteServerPeer, error)
+	DeleteVirtualEdgeNetworkRouteServerPeer(id string) (*VirtualEdgeRouteServerPeer, error)
+	DescribeVirtualEdgeNetworkRouteServerPeers(
+		ids []string,
+	) ([]VirtualEdgeRouteServerPeer, error)
+	CreateNetworkingFlexCostAllocationPolicy(spec FcaPolicySpec) (*FcaPolicy, error)
+	ModifyNetworkingFlexCostAllocationPolicy(id string, spec FcaPolicySpec) (*FcaPolicy, error)
+	DescribeNetworkingFlexCostAllocationPolicies(ids []string) ([]FcaPolicy, error)
+	GetNetworkingFlexCostAllocationPolicyVersions(
+		id string, include []int32,
+	) ([]FcaPolicyVersion, error)
+	DeleteNetworkingFlexCostAllocationPolicies(
+		ids []string,
+	) (FcaBatchResult, error)
+	AssociateNetworkingFlexCostAllocationPolicy(
+		spec FcaAssociateSpec,
+	) (FcaBatchResult, error)
+	DisassociateNetworkingFlexCostAllocationPolicy(
+		ids []string,
+	) (FcaBatchResult, error)
+	DescribeNetworkingFlexCostAllocationPolicyAssociations(
+		ids []string,
+	) ([]FcaAssociation, error)
+	CreateMetricCategory(
+		metrics []string, clientToken string, tags map[string]string,
+	) (*MetricCategory, error)
+	ModifyMetricCategory(id string, metrics []string) (*MetricCategory, error)
+	DeleteMetricCategory(id string) error
+	DescribeMetricCategories(ids []string) ([]MetricCategory, error)
+	EnableAwsOrganizationsManagement(features []string) error
+	DisableAwsOrganizationsManagement() error
+	EnableAwsOrganizationsFeature(feature string) error
+	DisableAwsOrganizationsFeature(feature string) error
+	GetAwsOrganizationsFeatureState(feature string) (string, error)
+	GetTransitGatewayAttachmentNatConfiguration(
+		attachmentID string,
+	) (*TransitGatewayNatConfiguration, error)
+	ModifyTransitGatewayAttachmentNatConfiguration(
+		attachmentID string, u TransitGatewayNatConfigurationUpdate,
+	) (*TransitGatewayNatConfiguration, error)
+	ModifyTransitGatewayPeeringAttachment(
+		id string, u TransitGatewayPeeringMultipathUpdate,
+	) (*TransitGatewayPeeringAttachment, error)
+	AssociateKmsKeyID(snapshotID, kmsKeyID string) error
+	DisassociateKmsKeyID(snapshotID, kmsKeyID string) error
+	CreateTransitGatewayNetworkFunctionAttachment(
+		serviceName, transitGatewayID string, zoneNames, zoneIDs []string, tags map[string]string,
+	) (*TransitGatewayNetworkFunctionAttachment, error)
+	ModifyTransitGatewayNetworkFunctionAttachment(
+		id string, addNames, addIDs, removeNames, removeIDs []string,
+	) (*TransitGatewayNetworkFunctionAttachment, error)
+	DeleteTransitGatewayNetworkFunctionAttachment(
+		id string,
+	) (*TransitGatewayNetworkFunctionAttachment, error)
+	DescribeTransitGatewayNetworkFunctionAttachments(
+		ids []string,
+	) ([]TransitGatewayNetworkFunctionAttachment, error)
+	CreateSecondaryNetworkFromSpec(spec SecondaryNetworkSpec) (*SecondaryNetwork, error)
+	CreateSecondarySubnetFromSpec(spec SecondarySubnetSpec) (*SecondarySubnet, error)
 	CreateSecondaryNetwork(ipv4CidrBlock, networkType string, tags map[string]string) (*SecondaryNetwork, error)
 	DeleteSecondaryNetwork(id string) (*SecondaryNetwork, error)
 	DescribeSecondaryNetworks(ids []string) []*SecondaryNetwork

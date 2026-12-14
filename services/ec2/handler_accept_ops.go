@@ -98,12 +98,22 @@ type peeringTgwInfoItem struct {
 // requester/accepter transit gateway IDs nest under requesterTgwInfo/
 // accepterTgwInfo, not flat top-level fields.
 type tgwPeeringAttachmentItem struct {
-	TransitGatewayAttachmentID string             `xml:"transitGatewayAttachmentId"`
-	RequesterTgwInfo           peeringTgwInfoItem `xml:"requesterTgwInfo"`
-	AccepterTgwInfo            peeringTgwInfoItem `xml:"accepterTgwInfo"`
-	State                      string             `xml:"state"`
-	CreationTime               string             `xml:"creationTime,omitempty"`
-	TagSet                     []simpleTagItem    `xml:"tagSet>item"`
+	Options                    *tgwPeeringOptionsItem `xml:"options,omitempty"`
+	RequesterTgwInfo           peeringTgwInfoItem     `xml:"requesterTgwInfo"`
+	AccepterTgwInfo            peeringTgwInfoItem     `xml:"accepterTgwInfo"`
+	TransitGatewayAttachmentID string                 `xml:"transitGatewayAttachmentId"`
+	State                      string                 `xml:"state"`
+	CreationTime               string                 `xml:"creationTime,omitempty"`
+	TagSet                     []simpleTagItem        `xml:"tagSet>item"`
+}
+
+type tgwPeeringOptionsItem struct {
+	AccepterMultipathResilienceMode   string `xml:"accepterMultipathResilienceMode,omitempty"`
+	DynamicRouting                    string `xml:"dynamicRouting,omitempty"`
+	MultipathResilienceStatus         string `xml:"multipathResilienceStatus,omitempty"`
+	RequesterMultipathResilienceMode  string `xml:"requesterMultipathResilienceMode,omitempty"`
+	AccepterAllowMultipathResilience  bool   `xml:"accepterAllowMultipathResilience"`
+	RequesterAllowMultipathResilience bool   `xml:"requesterAllowMultipathResilience"`
 }
 
 type acceptTransitGatewayPeeringAttachmentResponse struct {

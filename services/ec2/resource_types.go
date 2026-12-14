@@ -379,8 +379,15 @@ func (b *InMemoryBackend) resourceExistsSecondaryAndMiscLocked(id string) bool {
 	ok = ok || b.declarativePoliciesReports.Has(id)
 	ok = ok || b.secondaryNetworks.Has(id)
 	ok = ok || b.secondarySubnets.Has(id)
+	ok = ok || b.newSDKResourceExistsLocked(id)
 	ok = ok || b.secondaryInterfaces.Has(id)
 	ok = ok || b.serviceLinkVirtualInterfaces.Has(id)
 
 	return ok
+}
+
+func (b *InMemoryBackend) newSDKResourceExistsLocked(id string) bool {
+	return b.secondaryNetworkACLs.Has(id) || b.virtualEdgeGateways.Has(id) ||
+		b.virtualEdgeRouteTables.Has(id) || b.virtualEdgeRouteServerPeers.Has(id) ||
+		b.fcaPolicies.Has(id) || b.metricCategories.Has(id) || b.tgwNetworkFunctionAttachments.Has(id)
 }
