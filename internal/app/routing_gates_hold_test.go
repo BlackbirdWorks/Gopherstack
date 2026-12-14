@@ -50,13 +50,14 @@ func sweepHolds(t *testing.T, gates []holdGate, cases []routingCase, variants fu
 					}
 
 					req := v.request(t)
+					c := echo.NewContext(req, httptest.NewRecorder())
 
 					for _, g := range gates {
 						if g.covered(v, req) {
 							continue
 						}
 
-						require.False(t, g.entry.Matcher(echo.NewContext(req, httptest.NewRecorder())),
+						require.False(t, g.entry.Matcher(c),
 							"%s matched %s %s%s outside its gate (target=%q auth=%q headers=%q)",
 							g.name, v.method, v.host, v.uri, v.target, v.authSvc, v.headers)
 					}
@@ -132,6 +133,8 @@ func TestRouteTargetGatesHold(t *testing.T) {
 
 	var all []string
 
+	cborGates := routegates.CBORGates()
+
 	for name, prefixes := range targetGates {
 		require.NotNil(t, byName[name], "gate names an unregistered service")
 
@@ -139,7 +142,7 @@ func TestRouteTargetGatesHold(t *testing.T) {
 		gates = append(
 			gates,
 			holdGate{name: name, entry: byName[name], covered: func(rc routingCase, _ *http.Request) bool {
-				return hasTargetPrefix(rc.target, prefixes) || cborCovered(name, rc)
+				return hasTargetPrefix(rc.target, prefixes) || cborCovered(cborGates[name], rc)
 			}},
 		)
 	}
