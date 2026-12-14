@@ -92,6 +92,10 @@ func registerAllTables(b *InMemoryBackend) {
 
 	b.adapterVersions = store.New(adapterVersionTableKey)
 	b.adapterVersionsByAdapter = b.adapterVersions.AddIndex("adapter", adapterVersionAdapterKey)
+
+	b.blueprints = store.New(func(v *Blueprint) string { return v.ARN })
+	b.projects = store.New(func(v *Project) string { return v.ARN })
+	b.insightsJobs = store.New(func(v *InsightsJob) string { return v.ARN })
 }
 
 // resetTablesLocked resets every store.Table this backend owns. Must be
@@ -102,4 +106,7 @@ func (b *InMemoryBackend) resetTablesLocked() {
 	b.lendingJobs.Reset()
 	b.adapters.Reset()
 	b.adapterVersions.Reset()
+	b.blueprints.Reset()
+	b.projects.Reset()
+	b.insightsJobs.Reset()
 }

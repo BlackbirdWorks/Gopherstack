@@ -4,6 +4,8 @@ import (
 	"context"
 
 	sdk_s3 "github.com/aws/aws-sdk-go-v2/service/s3"
+
+	"github.com/blackbirdworks/gopherstack/pkgs/page"
 )
 
 // S3Backend is the subset of S3 operations Textract needs to validate that a
@@ -28,6 +30,19 @@ type StorageBackend interface {
 	)
 	DeleteAdapter(ctx context.Context, adapterID string) error
 	DeleteAdapterVersion(ctx context.Context, adapterID, version string) error
+	CreateBlueprint(ctx context.Context, in CreateBlueprintInput) (*Blueprint, error)
+	CreateBlueprintVersion(ctx context.Context, blueprintARN, clientToken string) (*Blueprint, *BlueprintVersion, error)
+	CreateProject(ctx context.Context, in *Project) (*Project, error)
+	DeleteBlueprint(ctx context.Context, blueprintARN, version string) error
+	DeleteProject(ctx context.Context, projectARN string) error
+	GetBlueprint(ctx context.Context, blueprintARN, version string) (*Blueprint, error)
+	GetDocumentInsights(ctx context.Context, jobARN string) (*InsightsJob, error)
+	GetProject(ctx context.Context, projectARN string) (*Project, error)
+	ListBlueprints(ctx context.Context, in ListBlueprintsInput) (page.Page[Blueprint], error)
+	ListProjects(ctx context.Context, in ListProjectsInput) page.Page[Project]
+	StartDocumentInsights(ctx context.Context, in StartDocumentInsightsInput) (*InsightsJob, error)
+	UpdateBlueprint(ctx context.Context, blueprintARN string, schema *string, enc *EncryptionConfig) (*Blueprint, error)
+	UpdateProject(ctx context.Context, projectARN string, in *Project, setDescription bool) (*Project, error)
 	DetectDocumentText(ctx context.Context, documentURI string) []Block
 	GetAdapter(ctx context.Context, adapterID string) (*Adapter, error)
 	GetAdapterVersion(ctx context.Context, adapterID, version string) (*AdapterVersion, error)

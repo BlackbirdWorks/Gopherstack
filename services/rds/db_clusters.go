@@ -153,7 +153,7 @@ func (b *InMemoryBackend) newDBCluster(
 	)
 	networkType := opts.NetworkType
 	if networkType == "" {
-		networkType = "IPV4"
+		networkType = networkTypeIPv4
 	}
 	if serverlessV2Cfg != nil {
 		scaling := *serverlessV2Cfg
@@ -416,6 +416,9 @@ func (b *InMemoryBackend) DeleteDBClusterWithOptions(
 	}
 
 	b.releaseMasterSecret(cluster.MasterSecret)
+	b.leaveGroupLocked(cluster)
+	b.deleteBranchesForClusterLocked(canonicalID)
+	b.deleteDataGroupsForClusterLocked(canonicalID)
 	b.clusters.Delete(normalizeID(id))
 	b.leaveGlobalClustersLocked(cp.DBClusterArn)
 	b.dropUnitLocked(unitKeyForCluster(canonicalID))
@@ -589,6 +592,9 @@ func (b *InMemoryBackend) ModifyDBCluster(
 		return nil, fmt.Errorf("%w: cluster %s not found", ErrClusterNotFound, id)
 	}
 	if err := guardClusterMajorUpgrade(cluster, opts); err != nil {
+		return nil, err
+	}
+	if err := applyClusterGroupWave(cluster, opts.DBClusterGroupUpgradeWave); err != nil {
 		return nil, err
 	}
 	scaling, err := mergeServerlessV2Update(cluster, opts.ServerlessV2Scaling)

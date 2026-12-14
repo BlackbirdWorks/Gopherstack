@@ -83,6 +83,7 @@ var (
 	ErrGlobalClusterAlreadyExists = awserr.New("GlobalClusterAlreadyExists", awserr.ErrAlreadyExists)
 	// ErrInvalidDBClusterStateFault is returned when a cluster operation is invalid given its current state.
 	ErrInvalidDBClusterStateFault = awserr.New("InvalidDBClusterStateFault", awserr.ErrConflict)
+
 	// ErrInvalidGlobalClusterState is returned when a global cluster operation is invalid given its current state.
 	ErrInvalidGlobalClusterState = awserr.New("InvalidGlobalClusterStateFault", awserr.ErrConflict)
 	// ErrEventSubscriptionNotFound is returned when an event subscription does not exist.

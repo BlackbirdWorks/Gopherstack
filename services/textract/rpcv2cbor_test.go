@@ -35,10 +35,28 @@ func (h *cborHarness) Do(r *http.Request) (*http.Response, error) {
 func newCBORHarness(t *testing.T) *cborHarness {
 	t.Helper()
 
-	h := &cborHarness{
-		url: sdktest.Serve(t, textract.NewHandler(textract.NewInMemoryBackendSync("123456789012", "us-east-1"))),
-	}
+	h := &cborHarness{}
+	h.client, h.url = newClientForBackendWithHTTP(t, textract.NewInMemoryBackendSync("123456789012", "us-east-1"), h)
 
+	return h
+}
+
+func newClientForBackend(t *testing.T, b *textract.InMemoryBackend) *textractsdk.Client {
+	t.Helper()
+
+	c, _ := newClientForBackendWithHTTP(t, b, sdktest.PlainBodyHTTPClient())
+
+	return c
+}
+
+func newClientForBackendWithHTTP(
+	t *testing.T, b *textract.InMemoryBackend, httpClient interface {
+		Do(*http.Request) (*http.Response, error)
+	},
+) (*textractsdk.Client, string) {
+	t.Helper()
+
+	url := sdktest.Serve(t, textract.NewHandler(b))
 	cfg, err := awscfg.LoadDefaultConfig(
 		t.Context(),
 		awscfg.WithRegion("us-east-1"),
@@ -46,12 +64,10 @@ func newCBORHarness(t *testing.T) *cborHarness {
 	)
 	require.NoError(t, err)
 
-	h.client = textractsdk.NewFromConfig(cfg, func(o *textractsdk.Options) {
-		o.BaseEndpoint = aws.String(h.url)
-		o.HTTPClient = h
-	})
-
-	return h
+	return textractsdk.NewFromConfig(cfg, func(o *textractsdk.Options) {
+		o.BaseEndpoint = aws.String(url)
+		o.HTTPClient = httpClient
+	}), url
 }
 
 func TestRPCv2CBOR(t *testing.T) {

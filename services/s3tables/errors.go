@@ -40,4 +40,6 @@ var (
 	// ErrInvalidName is returned when a namespace or table name violates
 	// real S3 Tables naming rules (see validation.go).
 	ErrInvalidName = awserr.New("BadRequestException", awserr.ErrInvalidParameter)
+	// ErrStorageLensNotFound is returned when a Storage Lens configuration does not exist.
+	ErrStorageLensNotFound = awserr.New("NotFoundException", awserr.ErrNotFound)
 )

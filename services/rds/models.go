@@ -291,11 +291,12 @@ type ServerlessV2ScalingConfiguration struct {
 
 // DBCluster represents an Aurora-style RDS cluster.
 type DBCluster struct {
-	MasterSecret
 	ClusterCreateTime         time.Time                         `json:"clusterCreateTime"`
 	EarliestRestorableTime    time.Time                         `json:"-"`
 	LatestRestorableTime      time.Time                         `json:"-"`
 	ServerlessV2ScalingConfig *ServerlessV2ScalingConfiguration `json:"serverlessV2ScalingConfiguration,omitempty"`
+
+	MasterSecret
 
 	MonitoringRoleArn               string `json:"monitoringRoleArn,omitempty"`
 	StorageType                     string `json:"storageType,omitempty"`
@@ -305,6 +306,7 @@ type DBCluster struct {
 	DBClusterParameterGroupName     string `json:"dbClusterParameterGroupName"`
 	DBClusterArn                    string `json:"dbClusterArn,omitempty"`
 	DBClusterResourceID             string `json:"dbClusterResourceId,omitempty"`
+	DBClusterGroupIdentifier        string `json:"dbClusterGroupIdentifier,omitempty"`
 	Engine                          string `json:"engine"`
 	EngineVersion                   string `json:"engineVersion,omitempty"`
 	ActivityStreamAuditPolicy       string `json:"activityStreamAuditPolicy"`
@@ -333,6 +335,8 @@ type DBCluster struct {
 	AvailabilityZones            []string                     `json:"availabilityZones,omitempty"`
 	DBClusterMembers             []DBClusterMember            `json:"dbClusterMembers,omitempty"`
 	ReadReplicaIdentifiers       []string                     `json:"readReplicaIdentifiers,omitempty"`
+
+	DBClusterGroupUpgradeWave int `json:"dbClusterGroupUpgradeWave,omitempty"`
 
 	BacktrackWindow                    int64 `json:"backtrackWindow,omitempty"`
 	Port                               int   `json:"port"`
@@ -694,6 +698,9 @@ type Integration struct {
 	IntegrationDescription string             `json:"integrationDescription,omitempty"`
 	Status                 string             `json:"status"`
 	Errors                 []IntegrationError `json:"errors,omitempty"`
+	ResyncTime             time.Time          `json:"resyncTime,omitzero"`
+	ResyncTables           []string           `json:"resyncTables,omitempty"`
+	ResyncFull             bool               `json:"resyncFull,omitempty"`
 }
 
 // TenantDatabase represents a tenant database within a multi-tenant RDS instance.
@@ -866,6 +873,7 @@ type DBClusterOptions struct {
 	EnableHTTPEndpointSet              bool
 	PerformanceInsightsEnabled         bool
 	ApplyImmediately                   bool
+	DBClusterGroupUpgradeWave          int
 }
 
 // InMemoryBackend is the in-memory store for RDS resources.
@@ -910,6 +918,12 @@ type InMemoryBackend struct {
 	fisFailoverFaults         map[string]time.Time
 	automatedBackups          map[string]*DBInstanceAutomatedBackup
 	shardGroups               *store.Table[DBShardGroup]
+	clusterGroups             *store.Table[DBClusterGroup]
+	clusterGroupSnapshots     *store.Table[DBClusterGroupSnapshot]
+	clusterGroupBackups       *store.Table[DBClusterGroupAutomatedBackup]
+	capacityReservations      *store.Table[DBCapacityReservation]
+	branches                  *store.Table[Branch]
+	dataGroups                *store.Table[DataGroup]
 	integrations              *store.Table[Integration]
 	tenantDatabases           *store.Table[TenantDatabase]
 	clusterAutomatedBackups   *store.Table[DBClusterAutomatedBackup]

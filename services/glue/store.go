@@ -169,6 +169,10 @@ type InMemoryBackend struct {
 	jobBookmarks              *store.Table[JobBookmark]
 	dataQualityRulesets       *store.Table[DataQualityRuleset]
 	dataQualityEvalRuns       *store.Table[DataQualityEvaluationRun]
+	dqEvalConfigs             *store.Table[DataQualityEvaluationConfig]
+	catalogDiscovery          *store.Table[CatalogDiscoveryState]
+	systemTables              *store.Table[SystemTable]
+	lineageNodes              *store.Table[LineageNode]
 	triggers                  *store.Table[Trigger]
 	workflows                 *store.Table[Workflow]
 	workflowRuns              map[string][]*WorkflowRun // key: workflowName

@@ -27,8 +27,8 @@ func waitForInstanceAvailable(t *testing.T, backend *rds.InMemoryBackend, id str
 	require.Equal(t, "available", insts[0].DBInstanceStatus)
 }
 
-// waitForClusterStatus is waitForInstanceAvailable's DB cluster counterpart.
-func waitForClusterStatus(t *testing.T, backend *rds.InMemoryBackend, id, wantStatus string) {
+// waitForClusterAvailable is waitForInstanceAvailable's DB cluster counterpart.
+func waitForClusterAvailable(t *testing.T, backend *rds.InMemoryBackend, id string) {
 	t.Helper()
 
 	rds.FlushClusterLifecycle(backend)
@@ -36,7 +36,7 @@ func waitForClusterStatus(t *testing.T, backend *rds.InMemoryBackend, id, wantSt
 	clusters, err := backend.DescribeDBClusters(id)
 	require.NoError(t, err)
 	require.Len(t, clusters, 1)
-	require.Equal(t, wantStatus, clusters[0].Status)
+	require.Equal(t, "available", clusters[0].Status)
 }
 
 // TestRealClient_InstanceClusterLifecycle covers rds's highest-priority typed-client-
@@ -179,7 +179,7 @@ func testClusterLifecycleRealClient(t *testing.T) {
 		"slice8-cluster", "aurora-mysql", "admin", "mydb", "", 3306, nil, rds.DBClusterOptions{},
 	)
 	require.NoError(t, err)
-	waitForClusterStatus(t, backend, "slice8-cluster", "available")
+	waitForClusterAvailable(t, backend, "slice8-cluster")
 
 	modifyOut, err := client.ModifyDBCluster(ctx, &rdssdk.ModifyDBClusterInput{
 		DBClusterIdentifier:   aws.String("slice8-cluster"),
@@ -193,7 +193,7 @@ func testClusterLifecycleRealClient(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.Equal(t, "slice8-cluster", aws.ToString(rebootOut.DBCluster.DBClusterIdentifier))
-	waitForClusterStatus(t, backend, "slice8-cluster", "available")
+	waitForClusterAvailable(t, backend, "slice8-cluster")
 
 	failoverOut, err := client.FailoverDBCluster(
 		ctx, &rdssdk.FailoverDBClusterInput{DBClusterIdentifier: aws.String("slice8-cluster")},

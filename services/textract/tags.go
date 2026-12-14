@@ -36,6 +36,12 @@ func (b *InMemoryBackend) TagResource(ctx context.Context, resourceARN string, t
 		return nil
 	}
 
+	if t, ok := b.documentResourceTagsLocked(resourceARN); ok {
+		maps.Copy(t, tags)
+
+		return nil
+	}
+
 	return fmt.Errorf("%w: resource %s not found", ErrAdapterNotFound, resourceARN)
 }
 
@@ -65,6 +71,14 @@ func (b *InMemoryBackend) UntagResource(ctx context.Context, resourceARN string,
 		return nil
 	}
 
+	if t, ok := b.documentResourceTagsLocked(resourceARN); ok {
+		for _, k := range tagKeys {
+			delete(t, k)
+		}
+
+		return nil
+	}
+
 	return fmt.Errorf("%w: resource %s not found", ErrAdapterNotFound, resourceARN)
 }
 
@@ -86,5 +100,33 @@ func (b *InMemoryBackend) ListTagsForResource(ctx context.Context, resourceARN s
 		return cloneTags(a.Tags), nil
 	}
 
+	if t, ok := b.documentResourceTagsLocked(resourceARN); ok {
+		return cloneTags(t), nil
+	}
+
 	return nil, fmt.Errorf("%w: resource %s not found", ErrAdapterNotFound, resourceARN)
+}
+
+// documentResourceTagsLocked returns the live tag map of a blueprint, project or insights job ARN.
+func (b *InMemoryBackend) documentResourceTagsLocked(resourceARN string) (map[string]string, bool) {
+	var tags *map[string]string
+
+	switch {
+	case b.blueprints.Has(resourceARN):
+		bp, _ := b.blueprints.Get(resourceARN)
+		tags = &bp.Tags
+	case b.projects.Has(resourceARN):
+		p, _ := b.projects.Get(resourceARN)
+		tags = &p.Tags
+	case b.insightsJobs.Has(resourceARN):
+		j, _ := b.insightsJobs.Get(resourceARN)
+		tags = &j.Tags
+	default:
+		return nil, false
+	}
+	if *tags == nil {
+		*tags = make(map[string]string)
+	}
+
+	return *tags, true
 }

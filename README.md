@@ -137,12 +137,12 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Backup](services/backup/README.md) | B | 66 | 2 gaps; 3 structural gaps |
 | [Data Lifecycle Manager](services/dlm/README.md) | A | 8 | clean |
 | [EFS](services/efs/README.md) | A | 31 | 1 gap; 1 deferred |
-| [FSx](services/fsx/README.md) | A | — | 13 families; 1 gap; 2 structural gaps |
+| [FSx](services/fsx/README.md) | A | — | 13 families; 2 structural gaps |
 | [S3](services/s3/README.md) | B | 26 | 1 gap; 4 structural gaps |
 | [S3 Control](services/s3control/README.md) | A | 44 | 1 gap; 6 structural gaps; 2 deferred |
 | [S3 Files](services/s3files/README.md) | B | 21 | 1 gap; 1 structural gap |
 | [S3 Glacier](services/glacier/README.md) | A | 33 | clean |
-| [S3 Tables](services/s3tables/README.md) | A | 49 | 1 gap |
+| [S3 Tables](services/s3tables/README.md) | A | 55 | 1 gap |
 
 </details>
 
@@ -160,7 +160,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Neptune](services/neptune/README.md) | A | — | 13 families; 7 gaps; 2 structural gaps; 2 deferred |
 | [QLDB](services/qldb/README.md) | Removed | — | removed service |
 | [QLDB Session](services/qldbsession/README.md) | Removed | — | removed service |
-| [RDS](services/rds/README.md) | A | 52 | 6 gaps; 7 structural gaps |
+| [RDS](services/rds/README.md) | A | 52 | 5 gaps; 7 structural gaps |
 | [RDS Data](services/rdsdata/README.md) | A | 7 | 4 structural gaps |
 | [Redshift](services/redshift/README.md) | A | 9 | 2 gaps; 5 structural gaps |
 | [Redshift Data](services/redshiftdata/README.md) | A | 12 | 4 structural gaps; 1 deferred |
@@ -224,7 +224,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [EMR](services/emr/README.md) | A | 65 | 1 gap; 7 structural gaps |
 | [EMR Serverless](services/emrserverless/README.md) | A | 22 | 1 structural gap |
 | [Elasticsearch](services/elasticsearch/README.md) | A | 51 | 1 gap; 1 structural gap |
-| [Glue](services/glue/README.md) | A | 59 | 4 gaps; 5 structural gaps; 2 deferred |
+| [Glue](services/glue/README.md) | A | 70 | 4 gaps; 5 structural gaps; 2 deferred |
 | [Glue DataBrew](services/databrew/README.md) | A | 44 | 1 structural gap |
 | [Kinesis](services/kinesis/README.md) | A | 52 | 5 structural gaps |
 | [Kinesis Analytics](services/kinesisanalytics/README.md) | A | 20 | clean |
@@ -338,7 +338,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Rekognition](services/rekognition/README.md) | A | 50 | 3 structural gaps; 3 deferred |
 | [SageMaker](services/sagemaker/README.md) | A | 70 | 1 gap; 19 structural gaps |
 | [SageMaker Runtime](services/sagemakerruntime/README.md) | A | 3 | 1 structural gap |
-| [Textract](services/textract/README.md) | A | 25 | 1 gap; 2 structural gaps; 1 deferred |
+| [Textract](services/textract/README.md) | A | 38 | 2 structural gaps; 1 deferred |
 | [Transcribe](services/transcribe/README.md) | A | 44 | 7 gaps; 2 structural gaps |
 | [Translate](services/translate/README.md) | A | 19 | 2 structural gaps |
 

@@ -15144,8 +15144,8 @@ PUT	localhost:4566	/buckets?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Fs3tab
 PUT	localhost:4566	/buckets						S3tables	S3tables
 DELETE	localhost:4566	/namespaces/xtableb/xnamesp	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 DELETE	localhost:4566	/namespaces/xtableb/xnamesp						S3tables	S3tables
-DELETE	localhost:4566	/storagelens/xstorag	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
-DELETE	localhost:4566	/storagelens/xstorag						S3	S3
+DELETE	localhost:4566	/storagelens/xstorag	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
+DELETE	localhost:4566	/storagelens/xstorag						S3tables	S3tables
 DELETE	localhost:4566	/tables/xtableb/xnamesp/xname	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 DELETE	localhost:4566	/tables/xtableb/xnamesp/xname						S3tables	S3tables
 DELETE	localhost:4566	/buckets/xtableb	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
@@ -15163,7 +15163,7 @@ DELETE	localhost:4566	/table-replication	s3tables				User-Agent:aws-sdk-go-v2/1.
 PUT	localhost:4566	/table-replication/disassociate	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/tables/channel	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/namespaces/xtableb/xnamesp	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
-GET	localhost:4566	/storagelens/xstorag	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
+GET	localhost:4566	/storagelens/xstorag	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/get-table	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/buckets/xtableb	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/buckets/xtableb/encryption	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
@@ -15185,13 +15185,13 @@ GET	localhost:4566	/table-replication	s3tables				User-Agent:aws-sdk-go-v2/1.41.
 GET	localhost:4566	/replication-status	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/tables/xtableb/xnamesp/xname/storage-class	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/namespaces/xtableb	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
-GET	localhost:4566	/storagelens	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
+GET	localhost:4566	/storagelens	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/buckets	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/list-table-migrations	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
 GET	localhost:4566	/tables/xtableb	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/tag/xresour	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 POST	localhost:4566	/tables/rows	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
-PUT	localhost:4566	/storagelens/xstorag	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
+PUT	localhost:4566	/storagelens/xstorag	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 PUT	localhost:4566	/buckets/xtableb/encryption	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 PUT	localhost:4566	/buckets/xtableb/logging	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 PUT	localhost:4566	/buckets/xtableb/maintenance/xtype	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables

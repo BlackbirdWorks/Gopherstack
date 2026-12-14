@@ -56,6 +56,9 @@ type InMemoryBackend struct {
 
 	tableBuckets *store.Table[TableBucket] // keyed by ARN
 
+	storageLenses *store.Table[StorageLens]   // keyed by lens ID; guarded by muState
+	bucketLogging *store.Table[BucketLogging] // keyed by bucket ARN; guarded by muState
+
 	namespaces         *store.Table[Namespace] // keyed by tableBucketARN + "::" + namespace
 	namespacesByBucket *store.Index[Namespace] // secondary: tableBucketARN -> namespaces
 

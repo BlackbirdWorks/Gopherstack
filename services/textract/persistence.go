@@ -126,7 +126,11 @@ type backendSnapshot struct {
 	// an older snapshot, in which case every restored token is treated as expired on next
 	// write (restoredTokenMap/touchClientToken), not as permanently idempotency-immune.
 	ClientTokenCreatedAt map[string]time.Time `json:"clientTokenCreatedAt,omitempty"`
-	Version              int                  `json:"version"`
+	// Blueprints, Projects and InsightsJobs are additive: absent in an older snapshot.
+	Blueprints   []*Blueprint   `json:"blueprints,omitempty"`
+	Projects     []*Project     `json:"projects,omitempty"`
+	InsightsJobs []*InsightsJob `json:"insightsJobs,omitempty"`
+	Version      int            `json:"version"`
 }
 
 // Snapshot serialises the backend state to JSON.
@@ -175,9 +179,32 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 		ExpenseClientTokenToJobID: cloneRegionTokenMap(b.expenseClientTokenToJobID),
 		LendingClientTokenToJobID: cloneRegionTokenMap(b.lendingClientTokenToJobID),
 		ClientTokenCreatedAt:      clientTokenCreatedAt,
+		Blueprints:                snapshotClones(b.blueprints.Snapshot(), cloneBlueprint),
+		Projects:                  snapshotClones(b.projects.Snapshot(), cloneProject),
+		InsightsJobs:              snapshotClones(b.insightsJobs.Snapshot(), cloneInsightsJob),
 	}
 
 	return persistence.MarshalSnapshot(ctx, "textract", snap)
+}
+
+func snapshotClones[T any](items []*T, clone func(*T) *T) []*T {
+	out := make([]*T, 0, len(items))
+	for _, it := range items {
+		out = append(out, clone(it))
+	}
+
+	return out
+}
+
+func nonNilItems[T any](items []*T) []*T {
+	out := make([]*T, 0, len(items))
+	for _, it := range items {
+		if it != nil {
+			out = append(out, it)
+		}
+	}
+
+	return out
 }
 
 // cloneRegionTokenMap returns a deep copy of a region-nested
@@ -288,11 +315,9 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 	}
 
 	b.adapterVersions.Restore(liveAdapterVersions)
+	b.restoreDocumentResources(snap)
 
-	b.clientTokenToJobID = restoredTokenMap(snap.ClientTokenToJobID)
-	b.adapterClientTokenToID = restoredTokenMap(snap.AdapterClientTokenToID)
-	b.expenseClientTokenToJobID = restoredTokenMap(snap.ExpenseClientTokenToJobID)
-	b.lendingClientTokenToJobID = restoredTokenMap(snap.LendingClientTokenToJobID)
+	b.restoreClientTokens(snap)
 
 	if snap.ClientTokenCreatedAt != nil {
 		b.clientTokenCreatedAt = snap.ClientTokenCreatedAt
@@ -311,4 +336,17 @@ func (h *Handler) Snapshot(ctx context.Context) []byte {
 // Restore implements persistence.Persistable by delegating to the backend.
 func (h *Handler) Restore(ctx context.Context, data []byte) error {
 	return h.Backend.Restore(ctx, data)
+}
+
+func (b *InMemoryBackend) restoreDocumentResources(snap backendSnapshot) {
+	b.blueprints.Restore(nonNilItems(snap.Blueprints))
+	b.projects.Restore(nonNilItems(snap.Projects))
+	b.insightsJobs.Restore(nonNilItems(snap.InsightsJobs))
+}
+
+func (b *InMemoryBackend) restoreClientTokens(snap backendSnapshot) {
+	b.clientTokenToJobID = restoredTokenMap(snap.ClientTokenToJobID)
+	b.adapterClientTokenToID = restoredTokenMap(snap.AdapterClientTokenToID)
+	b.expenseClientTokenToJobID = restoredTokenMap(snap.ExpenseClientTokenToJobID)
+	b.lendingClientTokenToJobID = restoredTokenMap(snap.LendingClientTokenToJobID)
 }

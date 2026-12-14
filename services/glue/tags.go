@@ -69,6 +69,8 @@ func (b *InMemoryBackend) coreTagsFieldByARN(resourceARN string) *map[string]str
 		return &b.findJobByARN(resourceARN).Tags
 	case b.findDataQualityRulesetByARN(resourceARN) != nil:
 		return &b.findDataQualityRulesetByARN(resourceARN).Tags
+	case b.findDQEvalConfigByARN(resourceARN) != nil:
+		return &b.findDQEvalConfigByARN(resourceARN).Tags
 	case b.findConnectionByARN(resourceARN) != nil:
 		return &b.findConnectionByARN(resourceARN).Tags
 	case b.findTriggerByARN(resourceARN) != nil:
@@ -181,6 +183,10 @@ func (b *InMemoryBackend) entries(taggedOnly bool) []TaggedEntry {
 		out = appendTaggedEntry(out, r.ARN, r.Tags, taggedOnly)
 	}
 
+	for _, c := range b.dqEvalConfigs.All() {
+		out = appendTaggedEntry(out, b.dqEvalConfigARN(c.Name), c.Tags, taggedOnly)
+	}
+
 	for _, conn := range b.connections.All() {
 		out = appendTaggedEntry(out, conn.ARN, conn.Tags, taggedOnly)
 	}
@@ -263,6 +269,10 @@ func (b *InMemoryBackend) resourceTagsSnapshot() map[string]map[string]string {
 		addTags(r.ARN, r.Tags)
 	}
 
+	for _, c := range b.dqEvalConfigs.All() {
+		addTags(b.dqEvalConfigARN(c.Name), c.Tags)
+	}
+
 	for _, conn := range b.connections.All() {
 		addTags(conn.ARN, conn.Tags)
 	}
@@ -336,6 +346,10 @@ func (b *InMemoryBackend) restoreResourceTags(resourceTags map[string]map[string
 
 	for _, r := range b.dataQualityRulesets.All() {
 		r.Tags = resourceTags[r.ARN]
+	}
+
+	for _, c := range b.dqEvalConfigs.All() {
+		c.Tags = resourceTags[b.dqEvalConfigARN(c.Name)]
 	}
 
 	for _, conn := range b.connections.All() {

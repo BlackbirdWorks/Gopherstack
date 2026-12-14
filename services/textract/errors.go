@@ -38,4 +38,10 @@ var (
 	// types/errors.go:312): "Amazon Textract is unable to access the S3
 	// object that's specified in the request".
 	ErrInvalidS3Object = awserr.New("InvalidS3ObjectException", awserr.ErrInvalidParameter)
+	// ErrResourceNotFound is returned when a blueprint, project or document insights job does not exist.
+	ErrResourceNotFound = awserr.New("ResourceNotFoundException", awserr.ErrNotFound)
+	// ErrConflict is returned for duplicate names and for deleting a blueprint a project still references.
+	ErrConflict = awserr.New("ConflictException", awserr.ErrConflict)
+	// ErrIdempotentMismatch is returned when a ClientRequestToken is reused with different parameters.
+	ErrIdempotentMismatch = awserr.New("IdempotentParameterMismatchException", awserr.ErrInvalidParameter)
 )

@@ -688,6 +688,72 @@ var glueOpBindings = []struct {
 		},
 	},
 	{
+		name: "CreateDataQualityEvaluationConfig",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handleCreateDataQualityEvaluationConfig)
+		},
+	},
+	{
+		name: "DeleteDataQualityEvaluationConfig",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handleDeleteDataQualityEvaluationConfig)
+		},
+	},
+	{
+		name: "GetCatalogDiscovery",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handleGetCatalogDiscovery)
+		},
+	},
+	{
+		name: "GetDataQualityEvaluationConfig",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handleGetDataQualityEvaluationConfig)
+		},
+	},
+	{
+		name: "GetLineageNode",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handleGetLineageNode)
+		},
+	},
+	{
+		name: "GetSystemTable",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handleGetSystemTable)
+		},
+	},
+	{
+		name: "ListDataQualityEvaluationConfigs",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handleListDataQualityEvaluationConfigs)
+		},
+	},
+	{
+		name: "PostLineageEvent",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handlePostLineageEvent)
+		},
+	},
+	{
+		name: "PutCatalogDiscovery",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handlePutCatalogDiscovery)
+		},
+	},
+	{
+		name: "UpdateDataQualityEvaluationConfig",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handleUpdateDataQualityEvaluationConfig)
+		},
+	},
+	{
+		name: "UpdateSystemTable",
+		bind: func(h *Handler) service.JSONOpFunc {
+			return service.WrapOp(h.handleUpdateSystemTable)
+		},
+	},
+	{
 		name: "GetDataQualityRuleset",
 		bind: func(h *Handler) service.JSONOpFunc {
 			return service.WrapOp(h.handleGetDataQualityRuleset)

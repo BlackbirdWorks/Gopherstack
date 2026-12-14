@@ -105,6 +105,13 @@ type InMemoryBackend struct {
 	snapshots              *store.Table[storedSnapshot]
 	volumes                *store.Table[storedVolume]
 	s3AccessPoints         *store.Table[storedS3AccessPoint]
+
+	clusterPeers               *store.Table[storedClusterPeer]
+	snapmirrorPolicies         *store.Table[storedSnapmirrorPolicy]
+	snapmirrorRelationships    *store.Table[storedSnapmirrorRelationship]
+	snapshotPolicies           *store.Table[storedSnapshotPolicy]
+	storageVirtualMachinePeers *store.Table[storedStorageVirtualMachinePeer]
+
 	createFileSystemTokens map[string]fsCreateTokenEntry
 	sharedVpcEnabled       string
 	accountID              string
@@ -210,7 +217,7 @@ func (b *InMemoryBackend) arnExists(resourceARN string) bool {
 		return true
 	}
 
-	return false
+	return b.protectionARNExists(resourceARN)
 }
 
 // paginate returns (start, end, nextToken) for a sorted slice of length n.

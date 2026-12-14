@@ -171,6 +171,7 @@ func (b *InMemoryBackend) deleteStorageVirtualMachineLocked(svmID string) {
 		b.deleteVolumeLocked(id)
 	}
 
+	b.deleteProtectionForSVMLocked(svmID)
 	b.storageVirtualMachines.Delete(svmID)
 	delete(b.tags, svm.ResourceARN)
 }

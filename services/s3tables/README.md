@@ -7,7 +7,7 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 49 (49 ok) |
+| PARITY entries audited | 55 (55 ok) |
 | Feature families | 3 (3 ok) |
 | Known gaps | 1 |
 | Deferred items | 0 |
@@ -15,7 +15,7 @@
 
 ### Known gaps
 
-- service/s3tables@v1.30.0 added 15 operations that are not implemented: CompleteTableMigration, DeleteStorageLensConfiguration, DisassociateTableReplication, GetChannel, GetStorageLensConfiguration, GetTableBucketLogging, GetTableMigration, ListStorageLensConfigurations, ListTableMigrations, PutRows, PutStorageLensConfiguration, PutTableBucketLogging, StartTableMigration, SyncTableMigration, UpdateTableMigration. New SDK surface, not yet modelled.
+- service/s3tables@v1.30.0 operations not implemented. PutRows and GetChannel: rows must be committed as Parquet data files into the table's Iceberg metadata, and no row writer exists for table buckets. StartTableMigration, SyncTableMigration, GetTableMigration, ListTableMigrations, UpdateTableMigration, CompleteTableMigration: migrating an AWS Glue table needs a Glue source resolver and a data copy into Iceberg files, neither of which is wired. DisassociateTableReplication: replication creates no replica tables here (only the configuration and a status), so no table can be a replica to disassociate.
 
 ## More
 

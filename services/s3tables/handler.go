@@ -48,6 +48,8 @@ const (
 	segStorageClass         = "storage-class"
 	segMaintenanceJobStatus = "maintenance-job-status"
 	segMetadataLocation     = "metadata-location"
+	segStorageLens          = "storagelens"
+	segLogging              = "logging"
 	bucketTypeCustomer      = "customer"
 	keyType                 = "type"
 
@@ -108,6 +110,7 @@ func (h *Handler) GetSupportedOperations() []string {
 		"CreateTable",
 		"CreateTableBucket",
 		"DeleteNamespace",
+		"DeleteStorageLensConfiguration",
 		"DeleteTable",
 		"DeleteTableBucket",
 		"DeleteTableBucketEncryption",
@@ -117,9 +120,11 @@ func (h *Handler) GetSupportedOperations() []string {
 		"DeleteTablePolicy",
 		"DeleteTableReplication",
 		"GetNamespace",
+		"GetStorageLensConfiguration",
 		"GetTable",
 		"GetTableBucket",
 		"GetTableBucketEncryption",
+		"GetTableBucketLogging",
 		"GetTableBucketMaintenanceConfiguration",
 		"GetTableBucketMetricsConfiguration",
 		"GetTableBucketPolicy",
@@ -136,10 +141,13 @@ func (h *Handler) GetSupportedOperations() []string {
 		"GetTableReplicationStatus",
 		"GetTableStorageClass",
 		"ListNamespaces",
+		"ListStorageLensConfigurations",
 		"ListTableBuckets",
 		"ListTables",
 		"ListTagsForResource",
+		"PutStorageLensConfiguration",
 		"PutTableBucketEncryption",
+		"PutTableBucketLogging",
 		"PutTableBucketMaintenanceConfiguration",
 		"PutTableBucketMetricsConfiguration",
 		"PutTableBucketPolicy",
@@ -177,6 +185,7 @@ func (h *Handler) RouteMatcher() service.Matcher {
 			strings.HasPrefix(path, "/namespaces") ||
 			strings.HasPrefix(path, "/tables") ||
 			strings.HasPrefix(path, "/get-table") ||
+			strings.HasPrefix(path, "/storagelens") ||
 			strings.HasPrefix(path, "/table-bucket-replication") ||
 			strings.HasPrefix(path, "/table-replication") ||
 			strings.HasPrefix(path, "/table-record-expiration") ||
@@ -281,26 +290,33 @@ func (h *Handler) routeRequest(r *http.Request) (string, dispatchFunc) {
 		return h.routeNamespaces(segs, method)
 	case "tables":
 		return h.routeTables(segs, method, r)
-	case "get-table":
-		if method == http.MethodGet {
-			return "GetTable", h.handleGetTable
-		}
+	case segStorageLens:
+		return h.routeStorageLens(segs, method)
 	case "table-bucket-replication":
 		return h.routeTableBucketReplication(method, r)
 	case "table-replication":
 		return h.routeTableReplication(method, r)
 	case "table-record-expiration":
 		return h.routeTableRecordExpiration(method, r)
-	case "replication-status":
-		if method == http.MethodGet {
-			return "GetTableReplicationStatus", h.handleGetTableReplicationStatus
-		}
-	case "table-record-expiration-job-status":
-		if method == http.MethodGet {
-			return "GetTableRecordExpirationJobStatus", h.handleGetTableRecordExpirationJobStatus
-		}
 	case "tag":
 		return h.routeTag(segs, method)
+	}
+
+	return h.routeGetOnly(segs[0], method)
+}
+
+func (h *Handler) routeGetOnly(seg, method string) (string, dispatchFunc) {
+	if method != http.MethodGet {
+		return "", nil
+	}
+
+	switch seg {
+	case "get-table":
+		return "GetTable", h.handleGetTable
+	case "replication-status":
+		return "GetTableReplicationStatus", h.handleGetTableReplicationStatus
+	case "table-record-expiration-job-status":
+		return "GetTableRecordExpirationJobStatus", h.handleGetTableRecordExpirationJobStatus
 	}
 
 	return "", nil
@@ -360,6 +376,13 @@ func (h *Handler) routeBucketStorageOps(sub, method string) (string, dispatchFun
 			return "PutTableBucketEncryption", h.handlePutTableBucketEncryption
 		case http.MethodDelete:
 			return "DeleteTableBucketEncryption", h.handleDeleteTableBucketEncryption
+		}
+	case segLogging:
+		switch method {
+		case http.MethodGet:
+			return "GetTableBucketLogging", h.handleGetTableBucketLogging
+		case http.MethodPut:
+			return "PutTableBucketLogging", h.handlePutTableBucketLogging
 		}
 	case segMetrics:
 		switch method {

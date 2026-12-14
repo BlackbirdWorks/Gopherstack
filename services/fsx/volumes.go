@@ -359,6 +359,7 @@ func (b *InMemoryBackend) deleteVolumeLocked(volumeID string) {
 		b.snapshots.Delete(id)
 	}
 
+	b.deleteProtectionForVolumeLocked(volumeID)
 	b.volumes.Delete(volumeID)
 	delete(b.tags, v.ResourceARN)
 }
