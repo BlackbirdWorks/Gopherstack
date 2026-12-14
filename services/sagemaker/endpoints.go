@@ -370,6 +370,7 @@ func (b *InMemoryBackend) finishEndpointDelete(region, name string) {
 
 	delete(b.endpointARNIndexStore(region), cur.EndpointArn)
 	b.endpointsStore(region).Delete(name)
+	b.endpointPoliciesStore(region).Delete(name)
 }
 
 // UpdateEndpointOptions holds input fields for UpdateEndpoint

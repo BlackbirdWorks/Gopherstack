@@ -9,14 +9,17 @@
 | --- | --- |
 | PARITY entries audited | 70 (70 ok) |
 | Feature families | 34 (10 ok, 24 partial) |
-| Known gaps | 1 |
+| Known gaps | 4 |
 | Structural gaps (can't be emulated) | 19 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- service/sagemaker@v1.297.0 added 50 operations that are not implemented: AddCandidate, AddInferenceGateway, CreateClusterExtension, CreateGlobalInferenceGateway, CreateInferenceRouter, CreateLeaderboard, CreateModelMonitorConfig, CreateTrainingSession, DeleteCandidate, DeleteClusterExtension, DeleteEndpointPolicy, DeleteGlobalInferenceGateway, DeleteInferenceRouter, DeleteLeaderboard, DeleteModelMonitorConfig, DeleteTrainingSession, DescribeCapacityReservation, DescribeClusterExtension, DescribeClusterOperation, DescribeGlobalInferenceGateway, DescribeInferenceRouter, DescribeResourceAssociations, DescribeTrainingSession, GetCandidate, GetCapacityReservationUsage, GetEndpointPolicy, GetLeaderboard, GetModelMonitorConfig, GetModelMonitorExecution, ListCandidates, ListCapacityReservations, ListClusterExtensionVersions, ListClusterExtensions, ListClusterOperations, ListGlobalInferenceGateways, ListInferenceGateways, ListInferenceRouters, ListLeaderboards, ListModelMonitorConfigs, ListModelMonitorExecutions, ListTrainingSessions, MoveClusterNodes, PutEndpointPolicy, RemoveInferenceGateway, StopTrainingSession, UpdateClusterExtension, UpdateGlobalInferenceGateway, UpdateInferenceRouter, UpdateModelMonitorConfig, UpdateTrainingPlan. New SDK surface, not yet modelled.
+- DescribeCapacityReservation, ListCapacityReservations, GetCapacityReservationUsage, DescribeResourceAssociations: capacity reservations have no creating operation in the SDK, so there is no backend state to read.
+- GetModelMonitorExecution, ListModelMonitorExecutions: no monitoring engine produces executions to read.
+- ListClusterExtensionVersions: the AWS-side extension catalog is not available to the emulator.
+- MoveClusterNodes NodeLogicalIds: nodes carry no logical IDs, so the request form is rejected with ValidationException.
 
 ### Structural gaps
 

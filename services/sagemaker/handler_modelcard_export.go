@@ -97,7 +97,7 @@ func (h *Handler) handleDescribeModelCardExportJob(ctx context.Context, body []b
 	}
 
 	return json.Marshal(map[string]any{
-		"CreatedAt":              epochSeconds(job.CreatedAt),
+		keyCreatedAt:             epochSeconds(job.CreatedAt),
 		"LastModifiedAt":         epochSeconds(job.LastModifiedAt),
 		keyModelCardExportJobArn: job.ModelCardExportJobArn,
 		"ModelCardExportJobName": job.ModelCardExportJobName,

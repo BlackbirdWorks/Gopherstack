@@ -54,7 +54,7 @@ func parseJobDefRequest(body []byte, jobInputKey string) (jobDefRequest, error) 
 			if err := json.Unmarshal(v, &req.JobDefinitionName, jsonx.V1()); err != nil {
 				return jobDefRequest{}, fmt.Errorf("%w: %w", errInvalidRequest, err)
 			}
-		case "RoleArn":
+		case keyRoleArn:
 			if err := json.Unmarshal(v, &req.RoleArn, jsonx.V1()); err != nil {
 				return jobDefRequest{}, fmt.Errorf("%w: %w", errInvalidRequest, err)
 			}

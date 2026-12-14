@@ -682,7 +682,7 @@ var searchablePropertiesByResource = map[string][]string{
 		"TrainingJobName",
 		"TrainingJobStatus",
 		keyCreationTime,
-		"LastModifiedTime",
+		keyLastModifiedTime,
 		keyRoleArn,
 	},
 	resourcePipeline: {
@@ -695,11 +695,11 @@ var searchablePropertiesByResource = map[string][]string{
 	"Experiment":        {"ExperimentName", keyExperimentArn, keyCreationTime},
 	"ModelPackage":      {"ModelPackageName", keyModelApprovalStatus, keyModelPackageArn},
 	"ModelPackageGroup": {keyModelPackageGroupName, keyModelPackageGroupArn},
-	"Endpoint":          {keyEndpointNameField, "EndpointStatus", "EndpointArn"},
+	"Endpoint":          {keyEndpointNameField, "EndpointStatus", keyEndpointArn},
 	resourceModel:       {"ModelName", "ModelArn", keyCreationTime},
 	"FeatureGroup":      {keyFeatureGroupName, keyFeatureGroupStatus, keyFeatureGroupArn},
 	"Image":             {"ImageName", "ImageStatus", keyImageArn},
-	"ImageVersion":      {keyImageVersionArn, "ImageVersionStatus", "Version"},
+	"ImageVersion":      {keyImageVersionArn, "ImageVersionStatus", keyVersion},
 	"Project":           {"ProjectName", keyProjectArn, "ProjectStatus"},
 }
 

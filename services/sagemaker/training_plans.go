@@ -93,6 +93,7 @@ type TrainingPlan struct {
 	TrainingPlanArn           string                     `json:"TrainingPlanArn"`
 	Status                    string                     `json:"Status"`
 	Extensions                []*TrainingPlanExtension   `json:"-"`
+	ResourceAssociations      []ResourceAssociation      `json:"ResourceAssociations,omitempty"`
 	ReservedCapacitySummaries []*ReservedCapacitySummary `json:"ReservedCapacitySummaries,omitempty"`
 	TargetResources           []string                   `json:"TargetResources,omitempty"`
 	DurationHours             int64                      `json:"DurationHours,omitempty"`
@@ -215,6 +216,7 @@ func cloneTrainingPlan(t *TrainingPlan) *TrainingPlan {
 	cp := *t
 	cp.Tags = maps.Clone(t.Tags)
 	cp.TargetResources = append([]string(nil), t.TargetResources...)
+	cp.ResourceAssociations = append([]ResourceAssociation(nil), t.ResourceAssociations...)
 
 	cp.ReservedCapacitySummaries = make([]*ReservedCapacitySummary, len(t.ReservedCapacitySummaries))
 	for i, rc := range t.ReservedCapacitySummaries {

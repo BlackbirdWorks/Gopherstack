@@ -305,7 +305,10 @@ families:
 gaps: []
 
 items_still_open:
-  - "service/sagemaker@v1.297.0 added 50 operations that are not implemented: AddCandidate, AddInferenceGateway, CreateClusterExtension, CreateGlobalInferenceGateway, CreateInferenceRouter, CreateLeaderboard, CreateModelMonitorConfig, CreateTrainingSession, DeleteCandidate, DeleteClusterExtension, DeleteEndpointPolicy, DeleteGlobalInferenceGateway, DeleteInferenceRouter, DeleteLeaderboard, DeleteModelMonitorConfig, DeleteTrainingSession, DescribeCapacityReservation, DescribeClusterExtension, DescribeClusterOperation, DescribeGlobalInferenceGateway, DescribeInferenceRouter, DescribeResourceAssociations, DescribeTrainingSession, GetCandidate, GetCapacityReservationUsage, GetEndpointPolicy, GetLeaderboard, GetModelMonitorConfig, GetModelMonitorExecution, ListCandidates, ListCapacityReservations, ListClusterExtensionVersions, ListClusterExtensions, ListClusterOperations, ListGlobalInferenceGateways, ListInferenceGateways, ListInferenceRouters, ListLeaderboards, ListModelMonitorConfigs, ListModelMonitorExecutions, ListTrainingSessions, MoveClusterNodes, PutEndpointPolicy, RemoveInferenceGateway, StopTrainingSession, UpdateClusterExtension, UpdateGlobalInferenceGateway, UpdateInferenceRouter, UpdateModelMonitorConfig, UpdateTrainingPlan. New SDK surface, not yet modelled."
+  - "DescribeCapacityReservation, ListCapacityReservations, GetCapacityReservationUsage, DescribeResourceAssociations: capacity reservations have no creating operation in the SDK, so there is no backend state to read."
+  - "GetModelMonitorExecution, ListModelMonitorExecutions: no monitoring engine produces executions to read."
+  - "ListClusterExtensionVersions: the AWS-side extension catalog is not available to the emulator."
+  - "MoveClusterNodes NodeLogicalIds: nodes carry no logical IDs, so the request form is rejected with ValidationException."
 structural_gaps:
   - "Container-backed workloads need a reachable container runtime (SAGEMAKER_ENGINE=docker, or --engines=docker/auto): with the default stub engine endpoints and jobs stay control-plane objects and InvokeEndpoint returns ServiceUnavailable. Files created by containers running as root in new sub-directories of the staging area may not be removable by the emulator user."
   - "Presigned URL expiry (2026-10-07): ExpiresInSeconds/SessionExpirationDurationInSeconds are range-checked against the API reference but not enforced; the synthetic AuthorizedUrl is not served by anything that could expire or single-use it."
@@ -6957,3 +6960,19 @@ An unspecified ProductionVariant.InitialVariantWeight now defaults to 1.0 (sagem
 ## Emulator choices where the vendor is silent
 
 - DescribeJobSchemaVersion/ListJobSchemaVersions serve one synthetic JobConfigSchemaVersion ("1.0") with a generic per-JobCategory schema: checked api_op_DescribeJobSchemaVersion.go and the API reference, neither publishes per-category schema content, so there is no ground truth to model.
+
+## 2026-12-14 SDK v1.297.0 operations
+
+Implemented Leaderboard/Candidate (8), GlobalInferenceGateway and members (8), InferenceRouter (5), ModelMonitorConfig (5), TrainingSession (5), ClusterExtension (5), ClusterOperation and MoveClusterNodes (3), EndpointPolicy (3) and UpdateTrainingPlan. Every table is persisted through the region registry and tagged resources answer ListTags.
+
+Choices where the SDK is silent:
+
+- ARNs: `leaderboard/<name>`, `global-inference-gateway/<id>` (12-char id), `inference-router/<name>`, `training-session/<name>`, `cluster-extension/<cluster>/<name>`. Candidate id is the first 32 hex of the sha256 of the canonical candidate config.
+- Gateway routing weights default to 0.25 each; they are all-or-none, each in 0..1, summing to 1.0. `EndpointUrl` and `VpcEndpointServiceName` are never populated.
+- Cluster extension default version is 1.0.0; updates only upgrade. `ConfigurationValues` merge as an RFC 7386 patch.
+- ListCandidates defaults to descending order; ListClusterOperations defaults to ascending.
+- Async transitions use the service lifecycle delay (about 300ms). Scaling operations are Done immediately; deep health checks go InProgress then Done.
+- A retried ClientToken returns the original result; the same token with a different body is a ValidationException.
+- MoveClusterNodes applies at once (no attach/detach states) and does not enforce `MinInstanceCount`.
+- UpdateTrainingPlan treats the first target resource as the purchased-for one, so it cannot be removed; exactly one resource may change per call.
+- `BillableTokenUsage` on training sessions is never populated.

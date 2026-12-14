@@ -306,7 +306,7 @@ func (h *Handler) handleListImageVersions(ctx context.Context, body []byte) ([]b
 			keyImageArn:          iv.ImageArn,
 			"ImageVersionArn":    iv.ImageVersionArn,
 			"ImageVersionStatus": iv.ImageVersionStatus,
-			"Version":            iv.Version,
+			keyVersion:           iv.Version,
 			keyCreationTime:      epochSeconds(iv.CreationTime),
 			keyLastModifiedTime:  epochSeconds(iv.LastModifiedTime),
 		})

@@ -119,11 +119,12 @@ func (h *Handler) handleStartClusterHealthCheck(ctx context.Context, body []byte
 		return nil, fmt.Errorf("%w: ClusterName is required", errInvalidRequest)
 	}
 
-	clusterARN, err := h.Backend.StartClusterHealthCheck(
-		ctx,
-		req.ClusterName,
-		len(req.DeepHealthCheckConfigurations) > 0,
-	)
+	checks := make([]ClusterOperationHealthCheck, 0, len(req.DeepHealthCheckConfigurations))
+	for _, c := range req.DeepHealthCheckConfigurations {
+		checks = append(checks, ClusterOperationHealthCheck(c))
+	}
+
+	clusterARN, err := h.Backend.StartClusterHealthCheck(ctx, req.ClusterName, checks)
 	if err != nil {
 		return nil, err
 	}

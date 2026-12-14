@@ -316,7 +316,7 @@ type TrainingPlanOffering struct {
 var trainingPlanOfferingCatalog = []TrainingPlanOffering{
 	{
 		TrainingPlanOfferingID: "tpo-p5-48xlarge-30d",
-		TargetResources:        []string{"training-job"},
+		TargetResources:        []string{resourceNameTrainingJob},
 		CurrencyCode:           catalogCurrencyUSD,
 		UpfrontFee:             "184320.00",
 		DurationHours:          durationHours30Days,
@@ -329,7 +329,7 @@ var trainingPlanOfferingCatalog = []TrainingPlanOffering{
 	},
 	{
 		TrainingPlanOfferingID: "tpo-trn2-48xlarge-14d",
-		TargetResources:        []string{"training-job", "hyperpod-cluster"},
+		TargetResources:        []string{"training-job", resourceNameHyperpodCluster},
 		CurrencyCode:           catalogCurrencyUSD,
 		UpfrontFee:             "42000.00",
 		DurationHours:          durationHours14Days,

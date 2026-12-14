@@ -404,6 +404,7 @@ func (b *InMemoryBackend) DeleteCluster(ctx context.Context, nameOrArn string) (
 
 	b.clustersStore(region).Delete(c.ClusterName)
 	delete(b.clusterARNIndexStore(region), c.ClusterArn)
+	b.dropClusterDependentsLocked(region, c.ClusterArn)
 
 	return c.ClusterArn, nil
 }
@@ -420,7 +421,7 @@ func (b *InMemoryBackend) DeleteCluster(ctx context.Context, nameOrArn string) (
 func (b *InMemoryBackend) StartClusterHealthCheck(
 	ctx context.Context,
 	nameOrArn string,
-	hasDeepHealthCheckConfigurations bool,
+	checks []ClusterOperationHealthCheck,
 ) (string, error) {
 	b.mu.Lock("StartClusterHealthCheck")
 	defer b.mu.Unlock()
@@ -432,9 +433,11 @@ func (b *InMemoryBackend) StartClusterHealthCheck(
 		return "", err
 	}
 
-	if !hasDeepHealthCheckConfigurations {
+	if len(checks) == 0 {
 		return "", fmt.Errorf("%w: DeepHealthCheckConfigurations is required", ErrValidation)
 	}
+
+	b.recordHealthCheckLocked(region, c.ClusterArn, checks)
 
 	return c.ClusterArn, nil
 }
@@ -625,6 +628,8 @@ func (b *InMemoryBackend) UpdateCluster(ctx context.Context, opts UpdateClusterO
 		return nil, err
 	}
 
+	before := groupCountsLocked(c)
+
 	applyClusterScalarUpdatesLocked(c, opts)
 	deleteInstanceGroupsLocked(c, opts.InstanceGroupsToDelete)
 
@@ -635,6 +640,8 @@ func (b *InMemoryBackend) UpdateCluster(ctx context.Context, opts UpdateClusterO
 	for _, ig := range opts.RestrictedInstanceGroups {
 		upsertRestrictedInstanceGroupLocked(c, ig)
 	}
+
+	b.recordScalingLocked(region, c, before)
 
 	return cloneCluster(c), nil
 }

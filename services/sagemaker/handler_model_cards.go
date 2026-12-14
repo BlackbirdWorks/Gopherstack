@@ -290,7 +290,7 @@ func (h *Handler) handleListModelCardExportJobs(ctx context.Context, body []byte
 	summaries := make([]map[string]any, 0, len(jobs))
 	for _, j := range jobs {
 		summaries = append(summaries, map[string]any{
-			"CreatedAt":              epochSeconds(j.CreatedAt),
+			keyCreatedAt:             epochSeconds(j.CreatedAt),
 			"LastModifiedAt":         epochSeconds(j.LastModifiedAt),
 			keyModelCardExportJobArn: j.ModelCardExportJobArn,
 			"ModelCardExportJobName": j.ModelCardExportJobName,

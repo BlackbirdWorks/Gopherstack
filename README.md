@@ -336,7 +336,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Personalize](services/personalize/README.md) | A | 74 | clean |
 | [Polly](services/polly/README.md) | B | 10 | 1 gap |
 | [Rekognition](services/rekognition/README.md) | A | 50 | 3 structural gaps; 3 deferred |
-| [SageMaker](services/sagemaker/README.md) | A | 70 | 1 gap; 19 structural gaps |
+| [SageMaker](services/sagemaker/README.md) | A | 70 | 4 gaps; 19 structural gaps |
 | [SageMaker Runtime](services/sagemakerruntime/README.md) | A | 3 | 1 structural gap |
 | [Textract](services/textract/README.md) | A | 38 | 2 structural gaps; 1 deferred |
 | [Transcribe](services/transcribe/README.md) | A | 44 | 7 gaps; 2 structural gaps |

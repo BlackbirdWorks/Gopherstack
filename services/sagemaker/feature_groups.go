@@ -304,7 +304,7 @@ func (b *InMemoryBackend) ListFeatureGroups(
 			less = list[i].FeatureGroupStatus < list[k].FeatureGroupStatus
 		case "OfflineStoreStatus":
 			less = list[i].OfflineStoreStatus < list[k].OfflineStoreStatus
-		case "CreationTime":
+		case keyCreationTime:
 			less = list[i].CreationTime.Before(list[k].CreationTime)
 		default:
 			less = list[i].FeatureGroupName < list[k].FeatureGroupName

@@ -274,7 +274,7 @@ func (h *Handler) handleListInferenceExperiments(ctx context.Context, body []byt
 		item := map[string]any{
 			keyGenericName:      e.Name,
 			keyStatus:           e.Status,
-			"Type":              e.Type,
+			keyType:             e.Type,
 			keyCreationTime:     epochSeconds(e.CreationTime),
 			keyLastModifiedTime: epochSeconds(e.LastModifiedTime),
 		}
