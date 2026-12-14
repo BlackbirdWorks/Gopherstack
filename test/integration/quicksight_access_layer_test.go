@@ -61,7 +61,7 @@ func TestIntegration_QuickSight_AccessLayer(t *testing.T) {
 		AuthenticationType: qstypes.AccessControlApplicationAuthenticationTypeOidc,
 		IdpAuthorizingConfiguration: &qstypes.IdpAuthorizingConfigInput{
 			IdpAuthorizingType: qstypes.IdpAuthorizingTypeExternalIdpPublicAuthCode,
-			IdpAuthorizingConfigurationDetailInput: &qstypes.IdpAuthorizingConfigurationDetailInputMemberExternalIdpPublicAuthCode{
+			IdpAuthorizingConfigurationDetailInput: &qstypes.IdpAuthorizingConfigurationDetailInputMemberExternalIdpPublicAuthCode{ //nolint:lll // SDK union member type name
 				Value: qstypes.ExternalIdpPublicAuthCodeAuthorizingConfig{
 					ClientId: aws.String("client"), IssuerUrl: aws.String("https://idp.example.com"),
 				},
@@ -69,7 +69,7 @@ func TestIntegration_QuickSight_AccessLayer(t *testing.T) {
 		},
 		QuickAuthenticationConfiguration: &qstypes.QuickAuthenticationConfigInput{
 			QuickAuthenticationType: qstypes.QuickAuthenticationTypeQuickManagedPublicAuthCode,
-			QuickAuthenticationConfigurationDetailInput: &qstypes.QuickAuthenticationConfigurationDetailInputMemberQuickManagedPublicAuthCode{
+			QuickAuthenticationConfigurationDetailInput: &qstypes.QuickAuthenticationConfigurationDetailInputMemberQuickManagedPublicAuthCode{ //nolint:lll // SDK union member type name
 				Value: qstypes.QuickManagedAuthCodeQuickAuthenticationConfigInput{
 					RedirectUris: []string{"https://app.example.com"},
 				},
