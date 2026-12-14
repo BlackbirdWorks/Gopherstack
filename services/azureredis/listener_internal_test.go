@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/blackbirdworks/gopherstack/pkgs/portalloc"
+	"github.com/blackbirdworks/gopherstack/pkgs/portalloc/portalloctest"
 )
 
 func TestOpenFront_SkipsBusyPort(t *testing.T) {
@@ -16,63 +16,47 @@ func TestOpenFront_SkipsBusyPort(t *testing.T) {
 
 	tests := []struct {
 		name string
-		busy int
+		busy bool
 	}{
-		{name: "first port busy", busy: 1},
-		{name: "none busy", busy: 0},
+		{name: "one port busy", busy: true},
+		{name: "none busy", busy: false},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			start := freeBlock(t, 4)
+			alloc := portalloctest.New(t, 2)
 
-			for i := range tc.busy {
-				ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp",
-					net.JoinHostPort("127.0.0.1", strconv.Itoa(start+i)))
-				require.NoError(t, err)
+			first, err := alloc.Acquire("probe")
+			require.NoError(t, err)
+
+			second, err := alloc.Acquire("probe")
+			require.NoError(t, err)
+
+			require.NoError(t, alloc.Release(first))
+			require.NoError(t, alloc.Release(second))
+
+			if tc.busy {
+				ln, lerr := (&net.ListenConfig{}).Listen(t.Context(), "tcp",
+					net.JoinHostPort("127.0.0.1", strconv.Itoa(first)))
+				require.NoError(t, lerr)
 				t.Cleanup(func() { _ = ln.Close() })
 			}
 
-			alloc, err := portalloc.New(start, start+4)
-			require.NoError(t, err)
+			// Twice, so a round-robin cursor cannot dodge the busy port by luck.
+			for range 2 {
+				f, oerr := openFront(alloc, "t", "127.0.0.1:1", nil, nil)
+				require.NoError(t, oerr)
 
-			f, err := openFront(alloc, "t", "127.0.0.1:1", nil, nil)
-			require.NoError(t, err)
-			t.Cleanup(f.close)
+				if tc.busy {
+					assert.Equal(t, second, f.port)
+				} else {
+					assert.Contains(t, []int{first, second}, f.port)
+				}
 
-			assert.Equal(t, start+tc.busy, f.port)
+				f.close()
+			}
 		})
 	}
-}
-
-func freeBlock(t *testing.T, n int) int {
-	t.Helper()
-
-	for start := 20000; start < 60000; start += 101 {
-		var held []net.Listener
-
-		for i := range n {
-			ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp",
-				net.JoinHostPort("127.0.0.1", strconv.Itoa(start+i)))
-			if err != nil {
-				break
-			}
-
-			held = append(held, ln)
-		}
-
-		for _, ln := range held {
-			_ = ln.Close()
-		}
-
-		if len(held) == n {
-			return start
-		}
-	}
-
-	t.Fatal("no free port block")
-
-	return 0
 }
