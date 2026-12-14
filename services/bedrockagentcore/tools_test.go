@@ -90,13 +90,17 @@ func invoke(
 	stream := out.GetStream()
 	defer stream.Close()
 
+	// Drain to channel close: the SDK reader goroutine shares one decoder per
+	// client, so returning early races the next invoke's reader.
+	var res *types.CodeInterpreterResult
+
 	for ev := range stream.Events() {
-		if r, ok := ev.(*types.CodeInterpreterStreamOutputMemberResult); ok {
-			return &r.Value, stream.Err()
+		if r, ok := ev.(*types.CodeInterpreterStreamOutputMemberResult); ok && res == nil {
+			res = &r.Value
 		}
 	}
 
-	return nil, stream.Err()
+	return res, stream.Err()
 }
 
 func TestCodeInterpreter_Files(t *testing.T) {
