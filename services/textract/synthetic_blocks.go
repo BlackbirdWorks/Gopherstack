@@ -153,7 +153,7 @@ func syntheticBlocks(documentURI string) []Block {
 
 	line1Text := "Synthetic extracted text from " + documentURI
 	line1Block := Block{
-		BlockType:  "LINE",
+		BlockType:  blockTypeLine,
 		Text:       line1Text,
 		Confidence: confidenceLine,
 		ID:         line1ID,
@@ -165,7 +165,7 @@ func syntheticBlocks(documentURI string) []Block {
 	}
 
 	line2Block := Block{
-		BlockType:  "LINE",
+		BlockType:  blockTypeLine,
 		Text:       "Document processed successfully",
 		Confidence: confidenceLine,
 		ID:         line2ID,
@@ -586,3 +586,5 @@ func paginateBlocks(blocks []Block, maxResults int, nextToken string) ([]Block, 
 func PaginateBlocks(blocks []Block, maxResults int, nextToken string) ([]Block, string) {
 	return paginateBlocks(blocks, maxResults, nextToken)
 }
+
+const blockTypeLine = "LINE"

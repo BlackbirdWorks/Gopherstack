@@ -233,6 +233,12 @@ var tableRegistrations = []func(*InMemoryBackend){
 		)
 	},
 	func(b *InMemoryBackend) {
+		b.dqEvalConfigs = store.Register(b.registry, "dqEvalConfigs", store.New(dqEvalConfigKeyFn))
+		b.catalogDiscovery = store.Register(b.registry, "catalogDiscovery", store.New(catalogDiscoveryKeyFn))
+		b.systemTables = store.Register(b.registry, "systemTables", store.New(systemTableKeyFn))
+		b.lineageNodes = store.Register(b.registry, "lineageNodes", store.New(lineageNodeKeyFn))
+	},
+	func(b *InMemoryBackend) {
 		b.triggers = store.Register(b.registry, "triggers", store.New(triggerKeyFn))
 	},
 	func(b *InMemoryBackend) {

@@ -38,6 +38,19 @@ ops:
   CreateAdapter: {wire: ok, errors: ok, state: ok, persist: ok, note: ClientRequestToken dedup; FeatureTypes restricted to FORMS/QUERIES}
   GetAdapter: {wire: ok, errors: ok, state: ok, persist: ok, note: "FIXED — CreationTime was an RFC3339 string (\"2006-01-02T15:04:05Z\"); real SDK deserializer requires epoch-seconds JSON number (unixTimestamp format). Not-found error FIXED from InvalidParameterException to ResourceNotFoundException"}
   UpdateAdapter: {wire: ok, errors: ok, state: ok, persist: ok, note: "FIXED — response had an invented Tags field (real UpdateAdapterOutput has no Tags member); CreationTime FIXED to epoch-seconds. Not-found error FIXED to ResourceNotFoundException"}
+  CreateBlueprint: {wire: ok, errors: ok, state: ok, persist: ok, note: "ClientRequestToken replay; duplicate name is ConflictException; Schema must be a JSON object"}
+  CreateBlueprintVersion: {wire: ok, errors: ok, state: ok, persist: ok, note: "numbered snapshots 1,2,...; token replay returns the same version"}
+  GetBlueprint: {wire: ok, errors: ok, state: ok, persist: ok, note: "no version returns the working copy; a version returns that snapshot"}
+  UpdateBlueprint: {wire: ok, errors: ok, state: ok, persist: ok, note: "replaces the working copy only; published versions are immutable"}
+  DeleteBlueprint: {wire: ok, errors: ok, state: ok, persist: ok, note: "a version or the whole blueprint; ConflictException while a project references it"}
+  ListBlueprints: {wire: ok, errors: ok, state: ok, persist: ok, note: "BlueprintArn, ProjectFilter and ResourceOwner filters; SERVICE is always empty"}
+  CreateProject: {wire: ok, errors: ok, state: ok, persist: ok, note: "ExtractionConfiguration validated (unique granularity/text types, CSV not alone); referenced blueprints must exist"}
+  GetProject: {wire: ok, errors: ok, state: ok, persist: ok, note: "all stored configurations echoed"}
+  UpdateProject: {wire: ok, errors: ok, state: ok, persist: ok, note: "each supplied configuration replaces the stored one; KmsEncryptionContext kept when omitted"}
+  DeleteProject: {wire: ok, errors: ok, state: ok, persist: ok}
+  ListProjects: {wire: ok, errors: ok, state: ok, persist: ok, note: "BlueprintFilter matches Blueprints and FallbackBlueprints"}
+  StartDocumentInsights: {wire: ok, errors: ok, state: ok, persist: ok, note: "async job; output written under the OutputConfiguration S3Uri when S3 is wired"}
+  GetDocumentInsights: {wire: ok, errors: ok, state: ok, persist: ok, note: "Status, OutputConfiguration, ErrorType/ErrorMessage on output write failure"}
   ListAdapters: {wire: ok, errors: ok, state: ok, persist: ok, note: "FIXED — input was an empty struct silently dropping AfterCreationTime/BeforeCreationTime/MaxResults/NextToken; now filters + paginates via pkgs/page and echoes NextToken. CreationTime FIXED to epoch-seconds"}
   DeleteAdapter: {wire: ok, errors: ok, state: ok, persist: ok, note: "cascades to delete all adapter versions; not-found error FIXED to ResourceNotFoundException"}
   CreateAdapterVersion: {wire: ok, errors: ok, state: ok, persist: ok, note: "CREATION_IN_PROGRESS -> ACTIVE lifecycle; adapter-not-found error FIXED to ResourceNotFoundException. 2026-09-06 (gopherstack-u416): InvalidS3ObjectException now enforced against DatasetConfig.ManifestS3Object when S3 is wired -- missed by gopherstack-eshx's sweep of the 8 request-side ops; see Notes."}
@@ -56,8 +69,7 @@ families:
   timestamps: {status: ok, note: "FIXED — Adapter/AdapterVersion CreationTime was serialized as an RFC3339 string across GetAdapter/UpdateAdapter/ListAdapters/GetAdapterVersion/ListAdapterVersions; the awsjson1.1 protocol's unixTimestamp format requires epoch-seconds JSON numbers (confirmed via deserializers.go's smithytime.ParseEpochSeconds(f64) call sites). Now uses pkgs/awstime.Epoch throughout. DocumentJob/ExpenseJob/LendingJob.CreationTime were never wire-exposed (internal only), so unaffected."}
   pagination: {status: ok, note: "FIXED — GetExpenseAnalysis/GetLendingAnalysis accepted MaxResults/NextToken but silently ignored them (no NextToken in response, no truncation); ListAdapters/ListAdapterVersions accepted no pagination fields at all. All four now paginate via pkgs/page.New and echo NextToken, matching GetDocumentAnalysis/GetDocumentTextDetection's pre-existing PaginateBlocks pattern."}
 gaps: []
-items_still_open:
-  - "service/textract@v1.52.0 added 13 operations that are not implemented: CreateBlueprint, CreateBlueprintVersion, CreateProject, DeleteBlueprint, DeleteProject, GetBlueprint, GetDocumentInsights, GetProject, ListBlueprints, ListProjects, StartDocumentInsights, UpdateBlueprint, UpdateProject. New SDK surface, not yet modelled."
+items_still_open: []
 structural_gaps:
   - "Geometry.RotationAngle is never populated and Extraction.IdentityDocument is never returned: there is no OCR or document classifier, so no page rotation is detected and syntheticLendingResults always yields a fixed PAYSTUB/LendingDocument result."
   - "AnalyzeDocument/StartDocumentAnalysis's HumanLoopConfig-triggered activation decision (AnalyzeDocumentOutput.HumanLoopActivationOutput) cannot be computed: real AWS evaluates the referenced FlowDefinition's HumanLoopActivationConditionsConfig, a JsonPath-based rules engine over per-block confidence scores that lives in SageMaker Augmented AI, a service gopherstack does not model the condition-evaluation semantics of anywhere (SageMaker's own FlowDefinition resource is tracked, but only as a CRUD record, not as an executable condition set). Approximating activation (e.g. a fixed probability, or a made-up confidence threshold) would fabricate a business decision, not derive one from held state -- exactly the failure mode this campaign removes. What IS buildable and built this pass (gopherstack-n1bo): HumanLoopConfig's two required members (FlowDefinitionArn, HumanLoopName) are validated, InvalidParameterException on either missing; HumanLoopActivationOutput is correctly omitted (nil) rather than fabricated. (bd: gopherstack-n1bo)"
@@ -500,3 +512,13 @@ Clean. UpdateAdapter changes only the members present (AdapterName, Description,
 ### 2026-10-07: OutputConfig job output written to S3
 
 When `OutputConfig.S3Bucket` is set, Start{DocumentTextDetection,DocumentAnalysis,ExpenseAnalysis,LendingAnalysis} write `<S3Prefix>/<JobId>/.s3_access_check` and `<S3Prefix>/<JobId>/1` (Get*-shaped page: DocumentMetadata, Blocks/ExpenseDocuments/Results, model version) on SUCCEEDED, via `S3Writer`/`SetS3Writer` or the emulated S3 from `AppContext.Config`. Unverified: multi-page splitting into `2`, `3`... (we emit a single file) and exact `.s3_access_check` content (empty). A failed write marks the job FAILED. Adapter-version OutputConfig is unchanged.
+
+## 2026-12-14 (blueprints, projects, document insights)
+
+Added the 13 operations of textract@v1.52.0. State lives in three additive tables on the backend snapshot (no version bump); blueprints, projects and insights jobs are taggable through TagResource.
+
+- The SDK documents no blueprint versioning model. Choice: UpdateBlueprint edits a mutable working copy, CreateBlueprintVersion snapshots it as version 1, 2, ... (counter never reused), GetBlueprint without a version returns the working copy and with a version that snapshot; ListBlueprints reports the latest published version.
+- Resource ID shapes (`blueprint/`, `project/`, `insights-job/` ARN paths), name rules, quotas and the per-operation error set are undocumented. Duplicate names are ConflictException; a blueprint or version a project still references cannot be deleted (ConflictException); an unknown job ARN is ResourceNotFoundException.
+- ClientRequestToken is remembered for the lifetime of the blueprint, blueprint version or project; a reuse with a different name is IdempotentParameterMismatchException.
+- KmsKeyId and KmsEncryptionContext are stored and echoed, not checked against the KMS emulator. EventBridge notification state is stored; no events are emitted. Amazon Textract provided blueprints do not exist, so ResourceOwner SERVICE lists nothing.
+- StartDocumentInsights output (`<prefix>/<JobId>/1`) carries the same synthetic Blocks as the other Start* jobs; real insight extraction is not modelled.

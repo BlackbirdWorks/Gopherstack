@@ -93,13 +93,19 @@ ops:
   UntagResource: {wire: ok, errors: ok, state: ok, persist: ok}
   ListTagsForResource: {wire: ok, errors: ok, state: ok, persist: ok}
 # Families audited as a group (when per-op is impractical):
+  PutStorageLensConfiguration: {wire: ok, errors: ok, state: ok, persist: ok, note: "validates id match, categories, include xor exclude, data export destinations; tags replace only when supplied"}
+  GetStorageLensConfiguration: {wire: ok, errors: ok, state: ok, persist: ok}
+  ListStorageLensConfigurations: {wire: ok, errors: ok, state: ok, persist: ok, note: "per home Region; nextToken paging"}
+  DeleteStorageLensConfiguration: {wire: ok, errors: ok, state: ok, persist: ok, note: "also drops the configuration's tags"}
+  PutTableBucketLogging: {wire: ok, errors: ok, state: ok, persist: ok, note: "empty status disables logging"}
+  GetTableBucketLogging: {wire: ok, errors: ok, state: ok, persist: ok}
 families:
   route-matcher: {status: ok, note: "verified every op's HTTP method + path prefix against aws-sdk-go-v2/service/s3tables@v1.14.3 serializers.go (49/49 ops); tableBucketARN path segments correctly URL-decoded as single segments via rawPathSegments (RawPath + url.PathUnescape per segment, not naive Split), so ARNs containing '/' and ':' route correctly"}
   timestamps: {status: ok, note: "createdAt/modifiedAt correctly use RFC3339 date-time strings (smithytime.ParseDateTime on the client side), NOT epoch-seconds -- restjson1 s3tables model uses date-time trait, unlike some other json services"}
   naming-rules: {status: ok, note: "FIXED this pass (gopherstack-spp4): CreateTableBucket/CreateNamespace/CreateTable now enforce real S3 Tables naming rules (validation.go), field-diffed against https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-buckets-naming.html -- bucket names: 3-63 chars, lowercase+digits+hyphens only, must begin/end with letter or number, no underscore/period, reserved prefix denylist (xn--, sthree-, amzn-s3-demo-, aws) and reserved suffix denylist (-s3alias, --ol-s3, --x-s3, --table-s3); namespace/table names: 1-255 chars, lowercase+digits+underscores ONLY (no hyphens/periods), must begin with letter or number, namespace additionally rejects the reserved 'aws' prefix (table names do not have this restriction). Real error: BadRequestException (new ErrInvalidBucketName/ErrInvalidName sentinels), matching the exception type actually present in types/errors.go (there is no dedicated naming-violation exception). This was previously blocked on a test-fixture migration (~10+ files used hyphenated namespace/table names and underscore-containing bucket-name suffixes derived from t.Name()) -- that migration was done this pass rather than deferred again: every hyphenated namespace/table literal across handler_namespaces_test.go, handler_table_maintenance_test.go, handler_tables_test.go, persistence_test.go, tables_test.go, table_buckets_test.go, and test/integration/s3tables_test.go was renamed to the real underscore-only convention, and every bucket name built from a table-test case's name now runs through a new bucketSuffix() helper (lowercases + swaps '_' for '-') in handler_test.go. New table tests: TestBackend_CreateTableBucket_NameValidation, TestBackend_CreateNamespace_NameValidation, TestBackend_CreateTable_NameValidation."}
 gaps: []
 items_still_open:
-  - "service/s3tables@v1.30.0 added 15 operations that are not implemented: CompleteTableMigration, DeleteStorageLensConfiguration, DisassociateTableReplication, GetChannel, GetStorageLensConfiguration, GetTableBucketLogging, GetTableMigration, ListStorageLensConfigurations, ListTableMigrations, PutRows, PutStorageLensConfiguration, PutTableBucketLogging, StartTableMigration, SyncTableMigration, UpdateTableMigration. New SDK surface, not yet modelled."
+  - "service/s3tables@v1.30.0 operations not implemented. PutRows and GetChannel: rows must be committed as Parquet data files into the table's Iceberg metadata, and no row writer exists for table buckets. StartTableMigration, SyncTableMigration, GetTableMigration, ListTableMigrations, UpdateTableMigration, CompleteTableMigration: migrating an AWS Glue table needs a Glue source resolver and a data copy into Iceberg files, neither of which is wired. DisassociateTableReplication: replication creates no replica tables here (only the configuration and a status), so no table can be a replica to disassociate."
 leaks: {status: clean, note: "no goroutines/janitors in this service; all state lives in InMemoryBackend's store.Table/map fields guarded by lockmetrics.RWMutex, snapshotted via Handler.Snapshot/Restore delegation to InMemoryBackend"}
 ---
 
@@ -743,3 +749,11 @@ s3tables is region-isolated: table buckets, namespaces and tables live per regio
 ## 2026-10-05 (gopherstack-uox6 pass 9, value semantics)
 
 CreateTable now inherits the table bucket storage class when StorageClassConfiguration is omitted (api_op_CreateTable.go:86-88); it previously reported STANDARD regardless of the bucket. Proof: `TestCreateTable_StorageClassInheritsBucket`.
+
+## 2026-12-14 (storage lens, bucket logging)
+
+Added six operations of s3tables@v1.30.0 (Storage Lens configuration CRUD and list, table bucket logging get/put). Both live in additive registry tables (`storageLenses`, `bucketLogging`); no snapshot-version bump. New REST prefix `/storagelens` is in the routing gate line.
+
+- The SDK names no Storage Lens ID rules, quotas or supported home Regions; the emulator accepts any non-empty ID and any Region. Validation follows the doc comments: id must match the body id, categories distinct, include xor exclude (each with 1 to 50 entries, none with awsOrg), a dataExport with at least one destination, KMS key required for aws:kms.
+- No metrics are collected and no export is written, no organization lookup is made; the configuration is stored and echoed. A configuration is listed and fetched by the Region it was put in (its home Region).
+- Bucket logging stores the target bucket and prefix without checking the general purpose bucket exists or delivering any access log records.

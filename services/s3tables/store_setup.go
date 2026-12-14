@@ -85,6 +85,9 @@ func tableRecordExpiryKeyFn(v *TableRecordExpiryConfig) string { return v.TableA
 func registerAllTables(b *InMemoryBackend) {
 	b.tableBuckets = store.Register(b.registry, "tableBuckets", store.New(tableBucketKeyFn))
 
+	b.storageLenses = store.Register(b.registry, "storageLenses", store.New(storageLensKeyFn))
+	b.bucketLogging = store.Register(b.registry, "bucketLogging", store.New(bucketLoggingKeyFn))
+
 	b.namespaces = store.Register(b.registry, "namespaces", store.New(namespaceKeyFn))
 	b.namespacesByBucket = b.namespaces.AddIndex("byBucket", namespaceBucketIndexKeyFn)
 

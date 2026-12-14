@@ -315,6 +315,17 @@ type StorageBackend interface {
 		catalogID, dbName, tableName, optimizerType string,
 		config TableOptimizerConfiguration,
 	) error
+	CreateDataQualityEvaluationConfig(in *DataQualityEvaluationConfig) (*DataQualityEvaluationConfig, error)
+	GetDataQualityEvaluationConfig(name string) (*DataQualityEvaluationConfig, error)
+	UpdateDataQualityEvaluationConfig(name string, p DQEvalConfigPatch) (*DataQualityEvaluationConfig, error)
+	DeleteDataQualityEvaluationConfig(name string) error
+	ListDataQualityEvaluationConfigs(level string) ([]*DataQualityEvaluationConfig, error)
+	GetCatalogDiscovery() CatalogDiscoveryState
+	PutCatalogDiscovery(mode string) (CatalogDiscoveryState, error)
+	GetSystemTable(tableType string) (*SystemTable, error)
+	UpdateSystemTable(tableType, action string, enc *SystemTableEncryption, additional map[string]string) error
+	PostLineageEvent(event string) error
+	GetLineageNode(identifier string) (*LineageNode, error)
 	GetTableOptimizer(dbName, tableName, optimizerType string) (*TableOptimizer, error)
 	UpdateTableOptimizer(
 		dbName, tableName, optimizerType string,

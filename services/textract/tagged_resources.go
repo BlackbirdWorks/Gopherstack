@@ -42,5 +42,32 @@ func (b *InMemoryBackend) entries(region string, taggedOnly bool) []TaggedEntry 
 		}
 	}
 
+	add := func(arn string, tags map[string]string) {
+		if !taggedOnly || len(tags) > 0 {
+			out = append(out, TaggedEntry{ARN: arn, Tags: maps.Clone(tags)})
+		}
+	}
+	b.eachDocumentResource(region, add)
+
 	return out
+}
+
+func (b *InMemoryBackend) eachDocumentResource(region string, add func(string, map[string]string)) {
+	for _, bp := range b.blueprints.All() {
+		if bp.Region == region {
+			add(bp.ARN, bp.Tags)
+		}
+	}
+
+	for _, p := range b.projects.All() {
+		if p.Region == region {
+			add(p.ARN, p.Tags)
+		}
+	}
+
+	for _, j := range b.insightsJobs.All() {
+		if j.Region == region {
+			add(j.ARN, j.Tags)
+		}
+	}
 }

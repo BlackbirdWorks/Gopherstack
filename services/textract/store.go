@@ -85,6 +85,9 @@ type InMemoryBackend struct {
 	adaptersByRegion         *store.Index[Adapter]
 	adapterVersions          *store.Table[AdapterVersion]
 	adapterVersionsByAdapter *store.Index[AdapterVersion]
+	blueprints               *store.Table[Blueprint]
+	projects                 *store.Table[Project]
+	insightsJobs             *store.Table[InsightsJob]
 	mu                       *lockmetrics.RWMutex
 	cancel                   context.CancelFunc
 	accountID                string

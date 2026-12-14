@@ -215,6 +215,7 @@ func (b *InMemoryBackend) DeleteTableBucket(bucketARN string) error {
 	}
 
 	b.bucketReplication.Delete(bucketARN)
+	b.bucketLogging.Delete(bucketARN)
 	delete(b.tags, bucketARN)
 	b.tableBuckets.Delete(bucketARN)
 

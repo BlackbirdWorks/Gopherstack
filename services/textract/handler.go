@@ -154,6 +154,19 @@ func (h *Handler) GetSupportedOperations() []string {
 		"TagResource",
 		"UntagResource",
 		"UpdateAdapter",
+		"CreateBlueprint",
+		"CreateBlueprintVersion",
+		"CreateProject",
+		"DeleteBlueprint",
+		"DeleteProject",
+		"GetBlueprint",
+		"GetDocumentInsights",
+		"GetProject",
+		"ListBlueprints",
+		"ListProjects",
+		"StartDocumentInsights",
+		"UpdateBlueprint",
+		"UpdateProject",
 	}
 }
 
@@ -275,6 +288,19 @@ func (h *Handler) buildOps() map[string]service.JSONOpFunc {
 		"TagResource":                service.WrapOp(h.handleTagResource),
 		"UntagResource":              service.WrapOp(h.handleUntagResource),
 		"UpdateAdapter":              service.WrapOp(h.handleUpdateAdapter),
+		"CreateBlueprint":            service.WrapOp(h.handleCreateBlueprint),
+		"CreateBlueprintVersion":     service.WrapOp(h.handleCreateBlueprintVersion),
+		"CreateProject":              service.WrapOp(h.handleCreateProject),
+		"DeleteBlueprint":            service.WrapOp(h.handleDeleteBlueprint),
+		"DeleteProject":              service.WrapOp(h.handleDeleteProject),
+		"GetBlueprint":               service.WrapOp(h.handleGetBlueprint),
+		"GetDocumentInsights":        service.WrapOp(h.handleGetDocumentInsights),
+		"GetProject":                 service.WrapOp(h.handleGetProject),
+		"ListBlueprints":             service.WrapOp(h.handleListBlueprints),
+		"ListProjects":               service.WrapOp(h.handleListProjects),
+		"StartDocumentInsights":      service.WrapOp(h.handleStartDocumentInsights),
+		"UpdateBlueprint":            service.WrapOp(h.handleUpdateBlueprint),
+		"UpdateProject":              service.WrapOp(h.handleUpdateProject),
 	}
 }
 
@@ -345,8 +371,13 @@ func (h *Handler) handleError(_ context.Context, c *echo.Context, action string,
 	switch {
 	case errors.Is(err, ErrJobNotFound):
 		code, status = "InvalidJobIdException", http.StatusBadRequest
-	case errors.Is(err, ErrAdapterNotFound), errors.Is(err, ErrAdapterVersionNotFound):
+	case errors.Is(err, ErrAdapterNotFound), errors.Is(err, ErrAdapterVersionNotFound),
+		errors.Is(err, ErrResourceNotFound):
 		code, status = "ResourceNotFoundException", http.StatusBadRequest
+	case errors.Is(err, ErrConflict):
+		code, status = "ConflictException", http.StatusBadRequest
+	case errors.Is(err, ErrIdempotentMismatch):
+		code, status = "IdempotentParameterMismatchException", http.StatusBadRequest
 	case errors.Is(err, ErrInvalidS3Object):
 		code, status = "InvalidS3ObjectException", http.StatusBadRequest
 	case errors.Is(err, ErrValidation), errors.Is(err, errInvalidRequest),

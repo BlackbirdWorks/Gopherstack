@@ -274,6 +274,10 @@ func (h *Handler) handleDescribeDBClusterGroups(vals url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	groups, err = applyClusterGroupFilters(vals, groups)
+	if err != nil {
+		return nil, err
+	}
 	members, marker, err := paginateDescribe(vals, groups,
 		lessByString(func(g DBClusterGroup) string { return normalizeID(g.Identifier) }),
 		func(g DBClusterGroup) xmlDBClusterGroup { return h.toXMLClusterGroup(&g) })
@@ -331,6 +335,10 @@ func (h *Handler) handleDescribeDBClusterGroupSnapshots(vals url.Values) (any, e
 	if err != nil {
 		return nil, err
 	}
+	snaps, err = applyClusterGroupSnapshotFilters(vals, snaps)
+	if err != nil {
+		return nil, err
+	}
 	members, marker, err := paginateDescribe(vals, snaps,
 		lessByString(func(s DBClusterGroupSnapshot) string { return normalizeID(s.Identifier) }),
 		func(s DBClusterGroupSnapshot) xmlDBClusterGroupSnapshot { return h.toXMLGroupSnapshot(&s) })
@@ -345,6 +353,10 @@ func (h *Handler) handleDescribeDBClusterGroupSnapshots(vals url.Values) (any, e
 func (h *Handler) handleDescribeDBClusterGroupAutomatedBackups(vals url.Values) (any, error) {
 	backups, err := h.Backend.DescribeDBClusterGroupAutomatedBackups(
 		vals.Get("DBClusterGroupIdentifier"), vals.Get("DBClusterGroupResourceId"))
+	if err != nil {
+		return nil, err
+	}
+	backups, err = applyClusterGroupBackupFilters(vals, backups)
 	if err != nil {
 		return nil, err
 	}

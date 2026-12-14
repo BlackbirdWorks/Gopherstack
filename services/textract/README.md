@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 25 (25 ok) |
+| PARITY entries audited | 38 (38 ok) |
 | Feature families | 6 (6 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 2 |
 | Deferred items | 1 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/textract@v1.52.0 added 13 operations that are not implemented: CreateBlueprint, CreateBlueprintVersion, CreateProject, DeleteBlueprint, DeleteProject, GetBlueprint, GetDocumentInsights, GetProject, ListBlueprints, ListProjects, StartDocumentInsights, UpdateBlueprint, UpdateProject. New SDK surface, not yet modelled.
 
 ### Structural gaps
 
