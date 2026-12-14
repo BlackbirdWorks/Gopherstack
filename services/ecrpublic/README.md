@@ -7,21 +7,18 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 23 (23 ok) |
+| PARITY entries audited | 42 (42 ok) |
 | Feature families | 6 (6 ok) |
-| Known gaps | 1 |
-| Structural gaps (can't be emulated) | 3 |
+| Known gaps | none |
+| Structural gaps (can't be emulated) | 4 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/ecrpublic@v1.49.0 added 19 operations that are not implemented: AssociateRepositories, CreatePremiumRepository, DeletePremiumRepository, DeletePremiumRepositoryPolicy, DescribeEntitledImageTags, DescribeEntitledImages, DescribeEntitledRepositories, DescribeImageScanFindings, DescribePremiumRepositories, DisassociateRepositories, GetDownloadUrlForPublisherReport, GetPremiumRepositoryCatalogData, GetPremiumRepositoryPolicy, ListPublisherReports, PutPremiumRepositoryCatalogData, PutPremiumRepositoryProducts, SetImageStatus, SetPremiumRepositoryPolicy, SetRepositoryState. New SDK surface, not yet modelled.
 
 ### Structural gaps
 
 These do not block an A grade — no implementation could produce real data here because the underlying data source cannot exist in an emulator.
 
+- Premium-repository verification and entitlement are vendor/Marketplace processes: registry verified status is derived from a non-empty registry DisplayName, entitlement is granted to the registry owner for non-DRAFT repos, image scans always return zero findings, and publisher report counts are zero (no pull tracking).
 - No Docker Registry v2 data plane: a docker push/pull addresses the repositoryUri host (public.ecr.aws/<alias>/<name>), which needs public DNS and TLS the emulator cannot own, and /v2/ on the emulator port is already claimed by services/ecr, whose embedded distribution registry is itself not coupled to its control-plane state. The layer/image control-plane ops are real (bytes buffered and SHA256-verified, manifests validated, tags tracked) but nothing serves blobs over /v2.
 - GetAuthorizationToken returns a stable AWS:password credential: with no registry to authenticate against there is nothing for a docker login to be checked by (same convention as services/ecr).
 - verified / marketplaceCertified badges are always false: they are set by the AWS Marketplace vendor-verification workflow, a human process no emulator can drive.

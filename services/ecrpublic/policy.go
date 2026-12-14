@@ -10,6 +10,10 @@ import (
 
 // GetRepositoryPolicy returns the repository's resource policy text.
 func (b *InMemoryBackend) GetRepositoryPolicy(registryID, name string) (string, error) {
+	return b.getPolicy(registryID, name, false)
+}
+
+func (b *InMemoryBackend) getPolicy(registryID, name string, premium bool) (string, error) {
 	b.mu.RLock("GetRepositoryPolicy")
 	defer b.mu.RUnlock()
 
@@ -17,9 +21,9 @@ func (b *InMemoryBackend) GetRepositoryPolicy(registryID, name string) (string, 
 		return "", err
 	}
 
-	repo, ok := b.repos.Get(name)
-	if !ok {
-		return "", fmt.Errorf("%w: %s", ErrRepositoryNotFound, name)
+	repo, err := b.repoOfTypeLocked(name, premium)
+	if err != nil {
+		return "", err
 	}
 
 	if !repo.HasPolicy {
@@ -31,6 +35,10 @@ func (b *InMemoryBackend) GetRepositoryPolicy(registryID, name string) (string, 
 
 // SetRepositoryPolicy sets or replaces the repository's resource policy text.
 func (b *InMemoryBackend) SetRepositoryPolicy(registryID, name, policyText string) (string, error) {
+	return b.setPolicy(registryID, name, policyText, false)
+}
+
+func (b *InMemoryBackend) setPolicy(registryID, name, policyText string, premium bool) (string, error) {
 	if !jsontext.Value([]byte(policyText)).IsValid(jsonx.V1()) ||
 		!strings.HasPrefix(strings.TrimSpace(policyText), "{") {
 		return "", fmt.Errorf(
@@ -45,9 +53,9 @@ func (b *InMemoryBackend) SetRepositoryPolicy(registryID, name, policyText strin
 		return "", err
 	}
 
-	repo, ok := b.repos.Get(name)
-	if !ok {
-		return "", fmt.Errorf("%w: %s", ErrRepositoryNotFound, name)
+	repo, err := b.repoOfTypeLocked(name, premium)
+	if err != nil {
+		return "", err
 	}
 
 	repo.PolicyText = policyText
@@ -59,6 +67,10 @@ func (b *InMemoryBackend) SetRepositoryPolicy(registryID, name, policyText strin
 // DeleteRepositoryPolicy deletes the repository's resource policy, returning
 // the deleted policy text.
 func (b *InMemoryBackend) DeleteRepositoryPolicy(registryID, name string) (string, error) {
+	return b.deletePolicy(registryID, name, false)
+}
+
+func (b *InMemoryBackend) deletePolicy(registryID, name string, premium bool) (string, error) {
 	b.mu.Lock("DeleteRepositoryPolicy")
 	defer b.mu.Unlock()
 
@@ -66,9 +78,9 @@ func (b *InMemoryBackend) DeleteRepositoryPolicy(registryID, name string) (strin
 		return "", err
 	}
 
-	repo, ok := b.repos.Get(name)
-	if !ok {
-		return "", fmt.Errorf("%w: %s", ErrRepositoryNotFound, name)
+	repo, err := b.repoOfTypeLocked(name, premium)
+	if err != nil {
+		return "", err
 	}
 
 	if !repo.HasPolicy {

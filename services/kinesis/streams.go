@@ -104,6 +104,11 @@ func (b *InMemoryBackend) CreateStream(ctx context.Context, input *CreateStreamI
 		}
 	}
 
+	strategy, err := resolveRecordDistributionStrategy(input.RecordDistributionStrategy, streamMode)
+	if err != nil {
+		return err
+	}
+
 	maxRecordSizeBytes, err := resolveCreateStreamMaxRecordSize(input.MaxRecordSizeInKiB)
 	if err != nil {
 		return err
@@ -130,6 +135,8 @@ func (b *InMemoryBackend) CreateStream(ctx context.Context, input *CreateStreamI
 		StreamMode:          streamMode,
 		MaxRecordSizeBytes:  maxRecordSizeBytes,
 		WarmThroughputMiBps: input.WarmThroughputMiBps,
+
+		RecordDistributionStrategy: strategy,
 	})
 
 	return nil
@@ -186,6 +193,12 @@ func (b *InMemoryBackend) deleteStreamLocked(ctx context.Context, input *DeleteS
 
 		if len(stream.Consumers) > 0 && !input.EnforceConsumerDeletion {
 			opErr = ErrStreamHasConsumers
+
+			return
+		}
+
+		if b.queuesOnStreamLocked(stream.ARN) > 0 {
+			opErr = ErrStreamHasQueues
 
 			return
 		}
@@ -285,6 +298,7 @@ func (b *InMemoryBackend) DescribeStream(
 		WarmThroughputMiBps:     stream.WarmThroughputMiBps,
 
 		CurrentWarmThroughputMiBps: currentWarm,
+		RecordDistributionStrategy: effectiveDistributionStrategy(stream),
 	}, nil
 }
 

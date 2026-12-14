@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 39 (39 ok) |
+| PARITY entries audited | 52 (52 ok) |
 | Feature families | 9 (9 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 5 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/kinesis@v1.59.1 added 12 operations that are not implemented: AcknowledgeDeadLetterQueueRecords, AcknowledgeQueueRecords, CreateQueue, DeleteQueue, DescribeQueue, ListQueues, ReceiveDeadLetterQueueRecords, ReceiveQueueRecords, RestoreDeadLetterQueueRecords, UpdateDeadLetterQueueRecordsVisibility, UpdateQueue, UpdateQueueRecordsVisibility. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

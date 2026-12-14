@@ -11,9 +11,9 @@ func (b *InMemoryBackend) GetRepositoryCatalogData(registryID, name string) (*Ca
 		return nil, err
 	}
 
-	repo, ok := b.repos.Get(name)
-	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrRepositoryNotFound, name)
+	repo, err := b.repoOfTypeLocked(name, false)
+	if err != nil {
+		return nil, err
 	}
 
 	cd := repo.CatalogData
@@ -32,12 +32,12 @@ func (b *InMemoryBackend) PutRepositoryCatalogData(
 		return nil, err
 	}
 
-	repo, ok := b.repos.Get(name)
-	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrRepositoryNotFound, name)
+	repo, err := b.repoOfTypeLocked(name, false)
+	if err != nil {
+		return nil, err
 	}
 
-	if err := validateCatalogData(catalogData); err != nil {
+	if err = validateCatalogData(catalogData); err != nil {
 		return nil, err
 	}
 
@@ -58,11 +58,13 @@ func (b *InMemoryBackend) DescribeRegistries() ([]RegistryInfo, error) {
 	b.mu.RLock("DescribeRegistries")
 	defer b.mu.RUnlock()
 
+	verified := b.registryVerifiedLocked()
+
 	info := RegistryInfo{
 		RegistryArn: registryARN(b.region, b.accountID),
 		RegistryID:  b.accountID,
 		RegistryURI: repositoryURIHost + "/" + b.registryAlias,
-		Verified:    false,
+		Verified:    verified,
 		Aliases: []RegistryAliasInfo{
 			{
 				Name:                 b.registryAlias,
@@ -71,6 +73,10 @@ func (b *InMemoryBackend) DescribeRegistries() ([]RegistryInfo, error) {
 				Status:               "ACTIVE",
 			},
 		},
+	}
+
+	if verified {
+		info.PremiumStatus = "ENABLED"
 	}
 
 	return []RegistryInfo{info}, nil
@@ -119,5 +125,43 @@ func validateCatalogData(cd *CatalogData) error {
 		return fmt.Errorf("%w: operatingSystems can have at most %d entries", ErrInvalidParameter, maxCatalogListLen)
 	}
 
+	return validateCategories(cd.Categories)
+}
+
+const maxCategories = 3
+
+func isValidCategory(c string) bool {
+	switch c {
+	case "BASE_IMAGES", "APPLICATION_RUNTIMES", "DATABASES", "AI_ML", "NETWORKING", "SECURITY", "MONITORING",
+		"CI_CD_TOOLS", "KUBERNETES_EXTENSIONS", "WEB_SERVERS", "STREAMING":
+		return true
+	default:
+		return false
+	}
+}
+
+func validateCategories(categories []string) error {
+	if len(categories) > maxCategories {
+		return fmt.Errorf("%w: categories can have at most %d entries", ErrInvalidParameter, maxCategories)
+	}
+
+	seen := make(map[string]bool, len(categories))
+
+	for _, c := range categories {
+		if !isValidCategory(c) || seen[c] {
+			return fmt.Errorf("%w: invalid or duplicate category %q", ErrInvalidParameter, c)
+		}
+
+		seen[c] = true
+	}
+
 	return nil
+}
+
+// registryVerifiedLocked reports whether the registry counts as verified. The
+// real verified-account badge comes from a vendor process the emulator cannot
+// drive; a registry display name, which AWS only allows for verified
+// accounts, stands in for it. Caller must hold b.mu.
+func (b *InMemoryBackend) registryVerifiedLocked() bool {
+	return b.registryCatalogData.DisplayName != ""
 }

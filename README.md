@@ -226,7 +226,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Elasticsearch](services/elasticsearch/README.md) | A | 51 | 1 gap; 1 structural gap |
 | [Glue](services/glue/README.md) | A | 59 | 4 gaps; 5 structural gaps; 2 deferred |
 | [Glue DataBrew](services/databrew/README.md) | A | 44 | 1 structural gap |
-| [Kinesis](services/kinesis/README.md) | A | 39 | 1 gap; 5 structural gaps |
+| [Kinesis](services/kinesis/README.md) | A | 52 | 5 structural gaps |
 | [Kinesis Analytics](services/kinesisanalytics/README.md) | A | 20 | clean |
 | [Kinesis Analytics v2](services/kinesisanalyticsv2/README.md) | A | 33 | 1 gap; 1 structural gap; 1 deferred |
 | [Kinesis Data Firehose](services/firehose/README.md) | A | 12 | 4 structural gaps |
@@ -493,7 +493,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Cur](services/cur/README.md) | B | 7 | clean |
 | [Directconnect](services/directconnect/README.md) | A | 73 | 8 structural gaps; 1 deferred |
 | [Dsql](services/dsql/README.md) | A | 16 | 7 gaps; 2 structural gaps |
-| [Ecrpublic](services/ecrpublic/README.md) | A | 23 | 1 gap; 3 structural gaps |
+| [Ecrpublic](services/ecrpublic/README.md) | A | 42 | 4 structural gaps |
 | [Globalaccelerator](services/globalaccelerator/README.md) | B | 56 | 1 gap; 2 structural gaps |
 | [Grafana](services/grafana/README.md) | A | 25 | 1 structural gap |
 | [HealthOmics](services/omics/README.md) | A | — | 25 families; 5 structural gaps; 1 deferred |

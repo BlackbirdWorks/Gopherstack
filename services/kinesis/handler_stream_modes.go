@@ -79,3 +79,20 @@ func (h *Handler) handleUpdateStreamWarmThroughput(
 		},
 	}, nil
 }
+
+func (h *Handler) handleUpdateStreamRecordDistributionStrategy(
+	ctx context.Context,
+	_ *http.Request,
+	body []byte,
+) (any, error) {
+	var req struct {
+		RecordDistributionStrategy string `json:"RecordDistributionStrategy"`
+		StreamARN                  string `json:"StreamARN"`
+	}
+	if err := json.Unmarshal(body, &req, jsonx.V1()); err != nil || req.StreamARN == "" {
+		return nil, ErrInvalidArgument
+	}
+
+	return struct{}{}, h.Backend.UpdateStreamRecordDistributionStrategy(
+		ctx, req.StreamARN, req.RecordDistributionStrategy)
+}

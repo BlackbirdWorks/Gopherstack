@@ -61,6 +61,7 @@ func (b *InMemoryBackend) RegisterStreamConsumer(
 		return nil, ErrStreamNotFound
 	}
 	stream.mu.Lock("RegisterStreamConsumer.stream")
+	queueCount := b.queuesOnStreamLocked(stream.ARN)
 	b.mu.RUnlock()
 	defer stream.mu.Unlock()
 
@@ -77,7 +78,7 @@ func (b *InMemoryBackend) RegisterStreamConsumer(
 	}
 
 	// AWS caps enhanced fan-out registrations at 20 consumers per stream.
-	if len(stream.Consumers) >= maxConsumersPerStream {
+	if len(stream.Consumers)+queueCount >= maxConsumersPerStream {
 		return nil, ErrLimitExceeded
 	}
 

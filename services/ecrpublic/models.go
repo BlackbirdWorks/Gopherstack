@@ -4,15 +4,20 @@ import "time"
 
 // Repository is the domain model for a public ECR repository.
 type Repository struct {
-	CreatedAt      time.Time
-	Tags           map[string]string
-	RepositoryName string
-	RepositoryArn  string
-	RegistryID     string
-	RepositoryURI  string
-	PolicyText     string
-	CatalogData    CatalogData
-	HasPolicy      bool
+	CreatedAt                time.Time
+	Tags                     map[string]string
+	PolicyText               string
+	RepositoryArn            string
+	RegistryID               string
+	RepositoryURI            string
+	RepositoryName           string
+	Type                     string
+	State                    string
+	AssociatedRepositoryName string
+	AssociatedRepositoryType string
+	MarketplaceProducts      []string
+	CatalogData              CatalogData
+	HasPolicy                bool
 }
 
 // CatalogData is the publicly-visible Gallery metadata for a repository.
@@ -23,7 +28,19 @@ type CatalogData struct {
 	LogoImageBlob        []byte
 	Architectures        []string
 	OperatingSystems     []string
+	Categories           []string
 	MarketplaceCertified bool
+}
+
+// CatalogPatch is a partial catalog update: nil fields are left unchanged.
+type CatalogPatch struct {
+	AboutText        *string
+	Description      *string
+	UsageText        *string
+	LogoImageBlob    *[]byte
+	Architectures    []string
+	OperatingSystems []string
+	Categories       []string
 }
 
 // RegistryCatalogData is the account-wide Gallery display metadata.
@@ -35,7 +52,9 @@ type RegistryCatalogData struct {
 // (repository, digest) via imageTableKey.
 type Image struct {
 	ImagePushedAt          time.Time
+	ScheduledDeletionAt    time.Time
 	RepositoryName         string
+	ImageStatus            string
 	ImageDigest            string
 	ImageManifest          string
 	ImageManifestMediaType string
@@ -71,6 +90,8 @@ type ImageIdentifier struct {
 // current tags; it is not itself persisted state.
 type ImageDetail struct {
 	ImagePushedAt          time.Time
+	ScheduledDeletionAt    time.Time
+	ImageStatus            string
 	ArtifactMediaType      string
 	ImageDigest            string
 	ImageManifestMediaType string
@@ -84,6 +105,8 @@ type ImageDetail struct {
 type ImageTagDetail struct {
 	CreatedAt              time.Time
 	ImagePushedAt          time.Time
+	ScheduledDeletionAt    time.Time
+	ImageStatus            string
 	ImageTag               string
 	ArtifactMediaType      string
 	ImageDigest            string
@@ -126,8 +149,10 @@ type RegistryInfo struct {
 	RegistryArn string
 	RegistryID  string
 	RegistryURI string
-	Aliases     []RegistryAliasInfo
-	Verified    bool
+	// PremiumStatus is empty unless the registry is verified.
+	PremiumStatus string
+	Aliases       []RegistryAliasInfo
+	Verified      bool
 }
 
 // PutImageRequest carries the fields PutImage needs from the wire request.
@@ -136,4 +161,49 @@ type PutImageRequest struct {
 	ImageManifest          string
 	ImageManifestMediaType string
 	ImageTag               string
+}
+
+// PublisherReport is a generated publisher report; the CSV itself is never
+// stored, only its metadata.
+type PublisherReport struct {
+	CreatedAt   time.Time
+	ReportID    string
+	ReportType  string
+	Granularity string
+	StartDate   string
+	EndDate     string
+	SizeInBytes int64
+}
+
+// AssociatedRepository names the repository on the other side of an association.
+type AssociatedRepository struct {
+	RepositoryName string
+	RepositoryType string
+}
+
+// ImageStatusResult is the outcome of SetImageStatus.
+type ImageStatusResult struct {
+	ScheduledDeletionAt time.Time
+	ImageID             ImageIdentifier
+	RepositoryName      string
+	Status              string
+}
+
+// EntitledRepository is a premium repository the caller can pull from.
+type EntitledRepository struct {
+	EntitledViaProductID string
+	RegistryAlias        string
+	RegistryDisplayName  string
+	RepositoryArn        string
+	RepositoryName       string
+	RepositoryURI        string
+	State                string
+}
+
+// ImageScan is the scan result for one image.
+type ImageScan struct {
+	CompletedAt time.Time
+	ImageID     ImageIdentifier
+	Status      string
+	Description string
 }

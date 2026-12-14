@@ -30,6 +30,8 @@ func toImageDetail(img *Image, tags []string) ImageDetail {
 		ImagePushedAt:          img.ImagePushedAt,
 		ImageSizeInBytes:       img.ImageSizeInBytes,
 		ImageTags:              tags,
+		ImageStatus:            img.ImageStatus,
+		ScheduledDeletionAt:    img.ScheduledDeletionAt,
 		RegistryID:             img.RegistryID,
 		RepositoryName:         img.RepositoryName,
 	}
@@ -133,6 +135,8 @@ func (b *InMemoryBackend) DescribeImageTags(registryID, repositoryName string) (
 			ImageManifestMediaType: img.ImageManifestMediaType,
 			ImagePushedAt:          img.ImagePushedAt,
 			ImageSizeInBytes:       img.ImageSizeInBytes,
+			ImageStatus:            img.ImageStatus,
+			ScheduledDeletionAt:    img.ScheduledDeletionAt,
 			ImageTag:               tag,
 		})
 	}
@@ -153,7 +157,8 @@ func (b *InMemoryBackend) PutImage(registryID, repositoryName string, req PutIma
 		return nil, err
 	}
 
-	if !b.repos.Has(repositoryName) {
+	repo, ok := b.repos.Get(repositoryName)
+	if !ok {
 		return nil, fmt.Errorf("%w: %s", ErrRepositoryNotFound, repositoryName)
 	}
 
@@ -162,7 +167,7 @@ func (b *InMemoryBackend) PutImage(registryID, repositoryName string, req PutIma
 		return nil, err
 	}
 
-	doc, _ := parseManifest(req.ImageManifest)
+	doc := parseManifest(req.ImageManifest)
 
 	mediaType := req.ImageManifestMediaType
 	if mediaType == "" {
@@ -183,7 +188,7 @@ func (b *InMemoryBackend) PutImage(registryID, repositoryName string, req PutIma
 	}
 
 	if req.ImageTag != "" {
-		if existing, ok := b.tagIndex[repositoryName][req.ImageTag]; ok {
+		if existing, found := b.tagIndex[repositoryName][req.ImageTag]; found {
 			if existing.Digest == digest {
 				return nil, fmt.Errorf("%w: tag %s in %s", ErrImageAlreadyExists, req.ImageTag, repositoryName)
 			}
@@ -193,6 +198,7 @@ func (b *InMemoryBackend) PutImage(registryID, repositoryName string, req PutIma
 	}
 
 	img := &Image{
+		ImageStatus:            initialImageStatus(repo),
 		ArtifactMediaType:      doc.artifactMediaType(),
 		ImageDigest:            digest,
 		ImageManifest:          req.ImageManifest,
@@ -279,15 +285,22 @@ func (b *InMemoryBackend) BatchDeleteImage(
 		return nil, nil, err
 	}
 
-	if !b.repos.Has(repositoryName) {
+	repo, ok := b.repos.Get(repositoryName)
+	if !ok {
 		return nil, nil, fmt.Errorf("%w: %s", ErrRepositoryNotFound, repositoryName)
+	}
+
+	if isPremium(repo) && repo.State != stateDraft {
+		return nil, nil, fmt.Errorf(
+			"%w: images in a premium repository can be deleted only in the DRAFT state; use SetImageStatus",
+			ErrDeletionNotAllowed)
 	}
 
 	deleted := make([]ImageIdentifier, 0, len(imageIDs))
 	failures := make([]ImageFailure, 0, len(imageIDs))
 
 	for _, id := range imageIDs {
-		if ok := b.deleteImageIdentifierLocked(repositoryName, id); ok {
+		if b.deleteImageIdentifierLocked(repositoryName, id) {
 			deleted = append(deleted, id)
 		} else {
 			failures = append(failures, ImageFailure{

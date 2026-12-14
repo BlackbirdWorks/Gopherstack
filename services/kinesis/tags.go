@@ -27,6 +27,10 @@ func (b *InMemoryBackend) ListTagsForResource(
 		return b.listChannelTags(input.ResourceARN)
 	}
 
+	if isQueueARN(input.ResourceARN) {
+		return b.listQueueTags(input.ResourceARN)
+	}
+
 	b.mu.RLock("ListTagsForResource")
 
 	streamName := streamNameFromARN(input.ResourceARN)
@@ -151,6 +155,10 @@ func (b *InMemoryBackend) TagResource(ctx context.Context, input *TagResourceInp
 		return b.tagChannel(input.ResourceARN, input.Tags)
 	}
 
+	if isQueueARN(input.ResourceARN) {
+		return b.tagQueue(input.ResourceARN, input.Tags)
+	}
+
 	b.mu.RLock("TagResource")
 
 	streamName := streamNameFromARN(input.ResourceARN)
@@ -237,6 +245,10 @@ func (b *InMemoryBackend) UntagResource(ctx context.Context, input *UntagResourc
 		return b.untagChannel(input.ResourceARN, input.TagKeys)
 	}
 
+	if isQueueARN(input.ResourceARN) {
+		return b.untagQueue(input.ResourceARN, input.TagKeys)
+	}
+
 	b.mu.RLock("UntagResource")
 
 	streamName := streamNameFromARN(input.ResourceARN)
@@ -296,6 +308,66 @@ func (b *InMemoryBackend) untagChannel(channelARN string, keys []string) error {
 
 	for _, k := range keys {
 		delete(channel.Tags, k)
+	}
+
+	return nil
+}
+
+// listQueueTags is ListTagsForResource's queue-ARN path.
+func (b *InMemoryBackend) listQueueTags(queueARN string) (*ListTagsForResourceOutput, error) {
+	b.mu.Lock("ListTagsForResource")
+	defer b.mu.Unlock()
+
+	q, err := b.lookupQueueLocked(queueARN, b.nowFunc())
+	if err != nil {
+		return nil, err
+	}
+
+	return &ListTagsForResourceOutput{Tags: maps.Clone(q.Tags)}, nil
+}
+
+// tagQueue is TagResource's queue-ARN path.
+func (b *InMemoryBackend) tagQueue(queueARN string, newTags map[string]string) error {
+	if err := validateTagKVs(newTags); err != nil {
+		return err
+	}
+
+	b.mu.Lock("TagResource")
+	defer b.mu.Unlock()
+
+	q, err := b.lookupQueueLocked(queueARN, b.nowFunc())
+	if err != nil {
+		return err
+	}
+
+	merged := maps.Clone(q.Tags)
+	if merged == nil {
+		merged = make(map[string]string, len(newTags))
+	}
+
+	maps.Copy(merged, newTags)
+
+	if len(merged) > maxTagsPerStream {
+		return ErrTagLimitExceeded
+	}
+
+	q.Tags = merged
+
+	return nil
+}
+
+// untagQueue is UntagResource's queue-ARN path.
+func (b *InMemoryBackend) untagQueue(queueARN string, keys []string) error {
+	b.mu.Lock("UntagResource")
+	defer b.mu.Unlock()
+
+	q, err := b.lookupQueueLocked(queueARN, b.nowFunc())
+	if err != nil {
+		return err
+	}
+
+	for _, k := range keys {
+		delete(q.Tags, k)
 	}
 
 	return nil

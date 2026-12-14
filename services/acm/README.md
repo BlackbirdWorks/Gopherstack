@@ -15,7 +15,7 @@
 
 ### Known gaps
 
-- service/acm@v1.54.1 added 15 operations that are not implemented: DeleteMemberCertificate, DeleteMemberCertificateAuthority, GetInventoryConfiguration, GetInventoryInsights, ListInventoryFindings, ListInventoryRelatedResources, ListInventoryUsages, PutInventoryConfiguration, RenewMemberCertificate, RestoreMemberCertificateAuthority, RevokeMemberCertificate, RevokeMemberIssuedCertificate, SearchInventory, UpdateMemberCertificateAuthority, UpdateMemberCertificateOptions. New SDK surface, not yet modelled.
+- service/acm@v1.54.1 added 15 operations that are not implemented: DeleteMemberCertificate, DeleteMemberCertificateAuthority, GetInventoryConfiguration, GetInventoryInsights, ListInventoryFindings, ListInventoryRelatedResources, ListInventoryUsages, PutInventoryConfiguration, RenewMemberCertificate, RestoreMemberCertificateAuthority, RevokeMemberCertificate, RevokeMemberIssuedCertificate, SearchInventory, UpdateMemberCertificateAuthority, UpdateMemberCertificateOptions. Not started: every op needs an AWS Organizations caller check (management or delegated administrator, home Region) and the member ops act on other accounts' certificates, but the ACM backend is single-account with no Organizations hook and no cross-account data plane; SearchInventory adds a nested filter DSL, and the insights/findings/usages/related-resources ops need the inventory collection pipeline.
 
 ### Structural gaps
 

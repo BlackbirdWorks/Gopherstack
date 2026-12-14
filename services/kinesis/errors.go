@@ -46,6 +46,14 @@ var (
 	// ListTagsForResource/TagResource/UntagResource for an unrecognized
 	// channel ARN.
 	ErrChannelNotFound = awserr.New("ResourceNotFoundException", awserr.ErrNotFound)
+	// ErrQueueNotFound is returned by queue operations for an unknown queue ARN.
+	ErrQueueNotFound = awserr.New("ResourceNotFoundException", awserr.ErrNotFound)
+	// ErrQueueAlreadyExists is returned by CreateQueue for a name already in use in the region.
+	ErrQueueAlreadyExists = awserr.New("ResourceInUseException", awserr.ErrAlreadyExists)
+	// ErrQueueNotActive is returned when a queue is CREATING or DELETING.
+	ErrQueueNotActive = awserr.New("ResourceInUseException", awserr.ErrConflict)
+	// ErrStreamHasQueues is returned by DeleteStream and the switch to provisioned mode while queues exist.
+	ErrStreamHasQueues = awserr.New("ResourceInUseException", awserr.ErrConflict)
 	// ErrChannelAlreadyExists is returned by CreateChannel when ChannelName
 	// collides with an existing channel: "The name is unique within your
 	// Amazon Web Services account and Amazon Web Services Region"

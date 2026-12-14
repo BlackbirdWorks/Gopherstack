@@ -10,7 +10,11 @@ package ecrpublic
 // Tag.Key/Tag.Value are capitalized on the wire (unlike every other field in
 // this API, which is lowerCamelCase) -- confirmed by
 // request_snapshot/CreateRepository.request.snap: `{"Key":"...","Value":"..."}`.
-import "github.com/blackbirdworks/gopherstack/pkgs/awstime"
+import (
+	"time"
+
+	"github.com/blackbirdworks/gopherstack/pkgs/awstime"
+)
 
 // TagWire mirrors types.Tag.
 type TagWire struct {
@@ -20,11 +24,30 @@ type TagWire struct {
 
 // RepositoryWire mirrors types.Repository.
 type RepositoryWire struct {
-	RegistryID     string  `json:"registryId,omitempty"`
-	RepositoryArn  string  `json:"repositoryArn,omitempty"`
-	RepositoryName string  `json:"repositoryName,omitempty"`
-	RepositoryURI  string  `json:"repositoryUri,omitempty"`
-	CreatedAt      float64 `json:"createdAt,omitempty"`
+	RegistryID             string                     `json:"registryId,omitempty"`
+	RepositoryArn          string                     `json:"repositoryArn,omitempty"`
+	RepositoryName         string                     `json:"repositoryName,omitempty"`
+	RepositoryURI          string                     `json:"repositoryUri,omitempty"`
+	AssociatedRepositories []AssociatedRepositoryWire `json:"associatedRepositories,omitempty"`
+	CreatedAt              float64                    `json:"createdAt,omitempty"`
+}
+
+// AssociatedRepositoryWire mirrors types.AssociatedRepository.
+type AssociatedRepositoryWire struct {
+	RepositoryName string `json:"repositoryName"`
+	RepositoryType string `json:"repositoryType"`
+}
+
+// PremiumRepositoryWire mirrors types.PremiumRepository.
+type PremiumRepositoryWire struct {
+	RegistryID             string                     `json:"registryId,omitempty"`
+	RepositoryArn          string                     `json:"repositoryArn,omitempty"`
+	RepositoryName         string                     `json:"repositoryName,omitempty"`
+	RepositoryURI          string                     `json:"repositoryUri,omitempty"`
+	State                  string                     `json:"state,omitempty"`
+	MarketplaceProducts    []string                   `json:"marketplaceProducts,omitempty"`
+	AssociatedRepositories []AssociatedRepositoryWire `json:"associatedRepositories,omitempty"`
+	CreatedAt              float64                    `json:"createdAt,omitempty"`
 }
 
 // CatalogDataInputWire mirrors types.RepositoryCatalogDataInput.
@@ -32,9 +55,10 @@ type CatalogDataInputWire struct {
 	AboutText        *string  `json:"aboutText,omitempty"`
 	Description      *string  `json:"description,omitempty"`
 	UsageText        *string  `json:"usageText,omitempty"`
-	LogoImageBlob    []byte   `json:"logoImageBlob,omitempty"`
+	LogoImageBlob    *[]byte  `json:"logoImageBlob,omitempty"`
 	Architectures    []string `json:"architectures,omitempty"`
 	OperatingSystems []string `json:"operatingSystems,omitempty"`
+	Categories       []string `json:"categories,omitempty"`
 }
 
 // CatalogDataWire mirrors types.RepositoryCatalogData.
@@ -45,6 +69,7 @@ type CatalogDataWire struct {
 	UsageText            string   `json:"usageText,omitempty"`
 	Architectures        []string `json:"architectures,omitempty"`
 	OperatingSystems     []string `json:"operatingSystems,omitempty"`
+	Categories           []string `json:"categories,omitempty"`
 	MarketplaceCertified bool     `json:"marketplaceCertified,omitempty"`
 }
 
@@ -58,11 +83,12 @@ type RegistryAliasWire struct {
 
 // RegistryWire mirrors types.Registry.
 type RegistryWire struct {
-	RegistryArn string              `json:"registryArn"`
-	RegistryID  string              `json:"registryId"`
-	RegistryURI string              `json:"registryUri"`
-	Aliases     []RegistryAliasWire `json:"aliases"`
-	Verified    bool                `json:"verified"`
+	RegistryArn   string              `json:"registryArn"`
+	RegistryID    string              `json:"registryId"`
+	RegistryURI   string              `json:"registryUri"`
+	PremiumStatus string              `json:"premiumStatus,omitempty"`
+	Aliases       []RegistryAliasWire `json:"aliases"`
+	Verified      bool                `json:"verified"`
 }
 
 // RegistryCatalogDataWire mirrors types.RegistryCatalogData.
@@ -89,9 +115,11 @@ type ImageDetailWire struct {
 	ImageManifestMediaType string   `json:"imageManifestMediaType,omitempty"`
 	RegistryID             string   `json:"registryId,omitempty"`
 	RepositoryName         string   `json:"repositoryName,omitempty"`
+	ImageStatus            string   `json:"imageStatus,omitempty"`
 	ImageTags              []string `json:"imageTags,omitempty"`
 	ImagePushedAt          float64  `json:"imagePushedAt,omitempty"`
 	ImageSizeInBytes       int64    `json:"imageSizeInBytes,omitempty"`
+	ScheduledDeletionAt    float64  `json:"scheduledDeletionAt,omitempty"`
 }
 
 // ReferencedImageDetailWire mirrors types.ReferencedImageDetail.
@@ -99,8 +127,10 @@ type ReferencedImageDetailWire struct {
 	ArtifactMediaType      string  `json:"artifactMediaType,omitempty"`
 	ImageDigest            string  `json:"imageDigest,omitempty"`
 	ImageManifestMediaType string  `json:"imageManifestMediaType,omitempty"`
+	ImageStatus            string  `json:"imageStatus,omitempty"`
 	ImagePushedAt          float64 `json:"imagePushedAt,omitempty"`
 	ImageSizeInBytes       int64   `json:"imageSizeInBytes,omitempty"`
+	ScheduledDeletionAt    float64 `json:"scheduledDeletionAt,omitempty"`
 }
 
 // ImageTagDetailWire mirrors types.ImageTagDetail.
@@ -159,13 +189,46 @@ func tagsFromWire(tags []TagWire) map[string]string {
 	return out
 }
 
+func associatedWire(r *Repository) []AssociatedRepositoryWire {
+	if r.AssociatedRepositoryName == "" {
+		return nil
+	}
+
+	return []AssociatedRepositoryWire{{
+		RepositoryName: r.AssociatedRepositoryName,
+		RepositoryType: r.AssociatedRepositoryType,
+	}}
+}
+
+func toPremiumRepositoryWire(r *Repository) PremiumRepositoryWire {
+	return PremiumRepositoryWire{
+		AssociatedRepositories: associatedWire(r),
+		CreatedAt:              awstime.Epoch(r.CreatedAt),
+		MarketplaceProducts:    r.MarketplaceProducts,
+		RegistryID:             r.RegistryID,
+		RepositoryArn:          r.RepositoryArn,
+		RepositoryName:         r.RepositoryName,
+		RepositoryURI:          r.RepositoryURI,
+		State:                  r.State,
+	}
+}
+
+func epochOrZero(t time.Time) float64 {
+	if t.IsZero() {
+		return 0
+	}
+
+	return awstime.Epoch(t)
+}
+
 func toRepositoryWire(r *Repository) RepositoryWire {
 	return RepositoryWire{
-		CreatedAt:      awstime.Epoch(r.CreatedAt),
-		RegistryID:     r.RegistryID,
-		RepositoryArn:  r.RepositoryArn,
-		RepositoryName: r.RepositoryName,
-		RepositoryURI:  r.RepositoryURI,
+		AssociatedRepositories: associatedWire(r),
+		CreatedAt:              awstime.Epoch(r.CreatedAt),
+		RegistryID:             r.RegistryID,
+		RepositoryArn:          r.RepositoryArn,
+		RepositoryName:         r.RepositoryName,
+		RepositoryURI:          r.RepositoryURI,
 	}
 }
 
@@ -177,7 +240,11 @@ func toCatalogDataInput(w *CatalogDataInputWire) *CatalogData {
 	cd := &CatalogData{
 		Architectures:    w.Architectures,
 		OperatingSystems: w.OperatingSystems,
-		LogoImageBlob:    w.LogoImageBlob,
+		Categories:       w.Categories,
+	}
+
+	if w.LogoImageBlob != nil {
+		cd.LogoImageBlob = *w.LogoImageBlob
 	}
 
 	if w.AboutText != nil {
@@ -202,6 +269,7 @@ func toCatalogDataWire(cd *CatalogData) CatalogDataWire {
 		Description:          cd.Description,
 		OperatingSystems:     cd.OperatingSystems,
 		UsageText:            cd.UsageText,
+		Categories:           cd.Categories,
 		MarketplaceCertified: cd.MarketplaceCertified,
 	}
 
@@ -227,9 +295,11 @@ func toImageDetailWire(d ImageDetail) ImageDetailWire {
 		ImageManifestMediaType: d.ImageManifestMediaType,
 		ImagePushedAt:          awstime.Epoch(d.ImagePushedAt),
 		ImageSizeInBytes:       d.ImageSizeInBytes,
+		ImageStatus:            d.ImageStatus,
 		ImageTags:              d.ImageTags,
 		RegistryID:             d.RegistryID,
 		RepositoryName:         d.RepositoryName,
+		ScheduledDeletionAt:    epochOrZero(d.ScheduledDeletionAt),
 	}
 }
 
@@ -242,6 +312,8 @@ func toImageTagDetailWire(d ImageTagDetail) ImageTagDetailWire {
 			ImageManifestMediaType: d.ImageManifestMediaType,
 			ImagePushedAt:          awstime.Epoch(d.ImagePushedAt),
 			ImageSizeInBytes:       d.ImageSizeInBytes,
+			ImageStatus:            d.ImageStatus,
+			ScheduledDeletionAt:    epochOrZero(d.ScheduledDeletionAt),
 		},
 		ImageTag: d.ImageTag,
 	}
@@ -279,10 +351,11 @@ func toRegistryWire(info RegistryInfo) RegistryWire {
 	}
 
 	return RegistryWire{
-		Aliases:     aliases,
-		RegistryArn: info.RegistryArn,
-		RegistryID:  info.RegistryID,
-		RegistryURI: info.RegistryURI,
-		Verified:    info.Verified,
+		Aliases:       aliases,
+		RegistryArn:   info.RegistryArn,
+		RegistryID:    info.RegistryID,
+		RegistryURI:   info.RegistryURI,
+		Verified:      info.Verified,
+		PremiumStatus: info.PremiumStatus,
 	}
 }

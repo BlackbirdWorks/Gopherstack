@@ -52,6 +52,29 @@ func (b *InMemoryBackend) putRecord(ctx context.Context, input *PutRecordInput) 
 	return out, nil
 }
 
+// selectShardForPut routes a record: AUTO spreads load, otherwise by hash key.
+func selectShardForPut(stream *Stream, input *PutRecordInput) (*Shard, error) {
+	if stream.RecordDistributionStrategy == recordDistributionAuto {
+		return leastLoadedOpenShard(stream.Shards), nil
+	}
+
+	if input.ExplicitHashKey == "" {
+		return shardForPartitionKey(stream.Shards, input.PartitionKey), nil
+	}
+
+	routingHash := new(big.Int)
+	if _, ok := routingHash.SetString(input.ExplicitHashKey, hashKeyDecimalBase); !ok {
+		return nil, ErrInvalidArgument
+	}
+
+	maxHashKey := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), maxHashKeyBits), big.NewInt(1))
+	if routingHash.Sign() < 0 || routingHash.Cmp(maxHashKey) > 0 {
+		return nil, ErrInvalidArgument
+	}
+
+	return shardForHashKey(stream.Shards, routingHash), nil
+}
+
 // putRecordLocked performs the validated shard write for PutRecord. Must be
 // called with stream.mu held; the caller releases it. Returns the stream's
 // ARN (captured while still locked, since it must not be read after
@@ -94,23 +117,9 @@ func (b *InMemoryBackend) putRecordLocked(
 		return nil, "", ErrInvalidArgument
 	}
 
-	var shard *Shard
-	if input.ExplicitHashKey != "" {
-		routingHash := new(big.Int)
-		if _, ok := routingHash.SetString(input.ExplicitHashKey, hashKeyDecimalBase); !ok {
-			return nil, "", ErrInvalidArgument
-		}
-		// Validate range [0, 2^128-1].
-		maxHashKey := new(big.Int).Sub(
-			new(big.Int).Lsh(big.NewInt(1), maxHashKeyBits),
-			big.NewInt(1),
-		)
-		if routingHash.Sign() < 0 || routingHash.Cmp(maxHashKey) > 0 {
-			return nil, "", ErrInvalidArgument
-		}
-		shard = shardForHashKey(stream.Shards, routingHash)
-	} else {
-		shard = shardForPartitionKey(stream.Shards, input.PartitionKey)
+	shard, err := selectShardForPut(stream, input)
+	if err != nil {
+		return nil, "", err
 	}
 	if shard == nil {
 		return nil, "", ErrInvalidArgument

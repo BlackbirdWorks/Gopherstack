@@ -17,6 +17,31 @@ type Backend interface {
 	SetRepositoryPolicy(registryID, name, policyText string) (string, error)
 	DeleteRepositoryPolicy(registryID, name string) (string, error)
 
+	CreatePremiumRepository(
+		name string, products []string, catalogData *CatalogData, tags map[string]string,
+	) (*Repository, error)
+	DescribePremiumRepositories(registryID string, names []string) ([]*Repository, error)
+	DeletePremiumRepository(registryID, name string) (*Repository, error)
+	GetPremiumRepositoryCatalogData(registryID, name string) (*CatalogData, error)
+	PutPremiumRepositoryCatalogData(registryID, name string, patch CatalogPatch) (*CatalogData, error)
+	PutPremiumRepositoryProducts(registryID, name string, products []string) ([]string, error)
+	GetPremiumRepositoryPolicy(registryID, name string) (string, error)
+	SetPremiumRepositoryPolicy(registryID, name, policyText string) (string, error)
+	DeletePremiumRepositoryPolicy(registryID, name string) (string, error)
+	SetRepositoryState(registryID, name, repoType, state string) (string, error)
+	AssociateRepositories(registryID string, src, assoc AssociatedRepository) error
+	DisassociateRepositories(registryID string, src, assoc AssociatedRepository) error
+
+	DescribeEntitledRepositories() []EntitledRepository
+	DescribeEntitledImages(alias, name string, imageIDs []ImageIdentifier) ([]ImageDetail, error)
+	DescribeEntitledImageTags(alias, name string) ([]ImageTagDetail, error)
+	SetImageStatus(
+		registryID, name, repoType string, id ImageIdentifier, status string, days *int32,
+	) (*ImageStatusResult, error)
+	DescribeImageScanFindings(registryID, name, repoType string, id ImageIdentifier) (*ImageScan, error)
+	ListPublisherReports(granularity, reportType string) ([]*PublisherReport, error)
+	GetDownloadURLForPublisherReport(reportID string) (string, error)
+
 	TagResource(resourceARN string, tags map[string]string) error
 	UntagResource(resourceARN string, tagKeys []string) error
 	ListTagsForResource(resourceARN string) (map[string]string, error)
