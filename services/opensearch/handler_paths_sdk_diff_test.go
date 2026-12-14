@@ -28,6 +28,20 @@ import (
 // "request.Method" and the httpbinding.SplitURI(...) argument from its body.
 func sdkRouteCases() []struct{ op, method, path string } {
 	return []struct{ op, method, path string }{
+		{"AddReplicationPeer", "POST", "/2021-01-01/opensearch/domain/PLACEHOLDER/replication/addPeer"},
+		{"CancelIngestionJob", "POST", "/2021-01-01/opensearch/domain/PLACEHOLDER/ingestionJob/PLACEHOLDER/cancel"},
+		{"CompareDomainConfiguration", "POST", "/2021-01-01/opensearch/compareDomainConfiguration"},
+		{"CreateIngestionJob", "POST", "/2021-01-01/opensearch/domain/PLACEHOLDER/ingestionJob"},
+		{"CreateIngestionStream", "POST", "/2021-01-01/opensearch/domain/PLACEHOLDER/ingestionStream"},
+		{"DeleteIngestionStream", "DELETE", "/2021-01-01/opensearch/domain/PLACEHOLDER/ingestionStream/PLACEHOLDER"},
+		{"DescribeDomainReplication", "GET", "/2021-01-01/opensearch/domain/PLACEHOLDER/replication"},
+		{"FailoverReplication", "POST", "/2021-01-01/opensearch/domain/PLACEHOLDER/replication/failover"},
+		{"GetIngestionJob", "GET", "/2021-01-01/opensearch/domain/PLACEHOLDER/ingestionJob/PLACEHOLDER"},
+		{"GetIngestionStream", "GET", "/2021-01-01/opensearch/domain/PLACEHOLDER/ingestionStream/PLACEHOLDER"},
+		{"ListIngestionJobs", "GET", "/2021-01-01/opensearch/domain/PLACEHOLDER/ingestionJobs"},
+		{"ListIngestionStreams", "GET", "/2021-01-01/opensearch/domain/PLACEHOLDER/ingestionStreams"},
+		{"RemoveReplicationPeer", "POST", "/2021-01-01/opensearch/domain/PLACEHOLDER/replication/removePeer"},
+		{"SwitchoverReplication", "POST", "/2021-01-01/opensearch/domain/PLACEHOLDER/replication/switchover"},
 		{"AcceptInboundConnection", "PUT", "/2021-01-01/opensearch/cc/inboundConnection/PLACEHOLDER/accept"},
 		{"AddDataSource", "POST", "/2021-01-01/opensearch/domain/PLACEHOLDER/dataSource"},
 		{"AddDirectQueryDataSource", "POST", "/2021-01-01/opensearch/directQueryDataSource"},

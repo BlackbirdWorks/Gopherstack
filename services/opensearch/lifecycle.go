@@ -91,6 +91,8 @@ func (b *InMemoryBackend) removeDomainLocked(name string) {
 		b.domainDataSources.Delete(dataSourceKey(ds.DomainName, ds.Name))
 	}
 
+	b.removeIngestionLocked(ingestScopeDomain, name)
+	b.replications.Delete(name)
 	delete(b.vpcAuthorizations, name)
 
 	for pkgID := range b.domainPackages[name] {

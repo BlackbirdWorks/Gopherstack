@@ -12116,7 +12116,7 @@ POST	localhost:4566	/2021-01-01/opensearch/domain/xdomain/ingestionJob/xingest/c
 POST	localhost:4566	/2021-01-01/opensearch/domain/xdomain/ingestionJob/xingest/cancel						OpenSearch	OpenSearch
 POST	localhost:4566	/2021-01-01/opensearch/serviceSoftwareUpdate/cancel	es				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/opensearch#1.0.0	OpenSearch	OpenSearch
 POST	localhost:4566	/2021-01-01/opensearch/serviceSoftwareUpdate/cancel						OpenSearch	OpenSearch
-POST	localhost:4566	/2021-01-01/opensearch/compareDomainConfiguration	es				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/opensearch#1.0.0	S3	S3
+POST	localhost:4566	/2021-01-01/opensearch/compareDomainConfiguration	es				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/opensearch#1.0.0	OpenSearch	OpenSearch
 POST	localhost:4566	/2021-01-01/opensearch/application	es				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/opensearch#1.0.0	OpenSearch	OpenSearch
 POST	localhost:4566	/2021-01-01/opensearch/domain	es				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/opensearch#1.0.0	OpenSearch	OpenSearch
 POST	localhost:4566	/2021-01-01/opensearch/domain/xdomain/index	es				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/opensearch#1.0.0	OpenSearch	OpenSearch

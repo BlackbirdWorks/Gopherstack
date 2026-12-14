@@ -2,6 +2,7 @@ package opensearch
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/labstack/echo/v5"
@@ -54,6 +55,20 @@ func domainOperations() []string {
 		"UpdateDomainConfig",
 		opUpdateIndex,
 		"UpgradeDomain",
+		"AddReplicationPeer",
+		opCancelIngestionJob,
+		"CompareDomainConfiguration",
+		opCreateIngestionJob,
+		opCreateIngestionStream,
+		opDeleteIngestionStream,
+		"DescribeDomainReplication",
+		"FailoverReplication",
+		opGetIngestionJob,
+		opGetIngestionStream,
+		opListIngestionJobs,
+		opListIngestionStreams,
+		"RemoveReplicationPeer",
+		"SwitchoverReplication",
 	}
 }
 
@@ -301,6 +316,7 @@ func extractLegacyDomainOp(path, method string) string {
 // Returns an empty string when the path does not match any known non-domain route.
 func extractNonDomainOperation(path, method string) string {
 	for _, fn := range []func(string, string) string{
+		extractIngestionReplicationOp,
 		extractCCOp,
 		extractDirectQueryOp,
 		extractPackageOp,
@@ -897,4 +913,53 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 	}
 
 	return strings.TrimSuffix(rest, "/")
+}
+
+// extractIngestionReplicationOp names the ingestion, replication and compare routes.
+func extractIngestionReplicationOp(path, method string) string {
+	if path == openSearchCompareConfigPath {
+		if method == http.MethodPost {
+			return "CompareDomainConfiguration"
+		}
+
+		return ""
+	}
+
+	rest, ok := strings.CutPrefix(path, openSearchPathPrefix+"/")
+	if !ok {
+		return ""
+	}
+
+	parts := strings.Split(strings.Trim(rest, "/"), "/")
+	if len(parts) < 2 || len(parts) > maxRoutePartsWithAction {
+		return ""
+	}
+
+	key := method + " " + parts[1] + "/" + strconv.Itoa(len(parts))
+	if len(parts) == maxRoutePartsWithAction {
+		key = method + " " + parts[1] + "/" + parts[3]
+	}
+
+	if len(parts) == 3 && parts[1] == "replication" {
+		key = method + " replication/" + parts[2]
+	}
+
+	return ingestionReplicationOps[key]
+}
+
+//nolint:gochecknoglobals // route-shape to operation lookup
+var ingestionReplicationOps = map[string]string{
+	"POST ingestionJob/2":         opCreateIngestionJob,
+	"GET ingestionJob/3":          opGetIngestionJob,
+	"POST ingestionJob/cancel":    opCancelIngestionJob,
+	"GET ingestionJobs/2":         opListIngestionJobs,
+	"POST ingestionStream/2":      opCreateIngestionStream,
+	"GET ingestionStream/3":       opGetIngestionStream,
+	"DELETE ingestionStream/3":    opDeleteIngestionStream,
+	"GET ingestionStreams/2":      opListIngestionStreams,
+	"GET replication/2":           "DescribeDomainReplication",
+	"POST replication/addPeer":    "AddReplicationPeer",
+	"POST replication/removePeer": "RemoveReplicationPeer",
+	"POST replication/switchover": "SwitchoverReplication",
+	"POST replication/failover":   "FailoverReplication",
 }

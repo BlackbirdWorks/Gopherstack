@@ -58,6 +58,11 @@ type InMemoryBackend struct {
 	pools               *store.Table[storedPool]
 	poolSessions        *store.Table[storedPoolSession]
 	connectAddIns       *store.Table[storedConnectAddIn]
+	agenticContexts     *store.Table[storedAgenticContext]
+	enforcedPolicies    *store.Table[storedEnforcedPolicy]
+	agenticPersonas     *store.Table[storedPersona]
+	agenticWorkspaces   *store.Table[storedAgenticWorkspace]
+	agenticAccount      *store.Table[storedAgenticAccount]
 	registry            *store.Registry
 	clientBranding      *store.Table[storedClientBranding]
 	imagePermissions    map[string]map[string]bool

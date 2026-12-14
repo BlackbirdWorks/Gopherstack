@@ -31,7 +31,7 @@ func TestHandlerOpsLen(t *testing.T) {
 	// (lifecycle policies, collection groups, account settings, policy
 	// stats, BatchGetVpcEndpoint), plus 1 more (UpdateCollection) from the
 	// same-day finish-the-surface pass.
-	assert.Equal(t, 134, opensearch.HandlerOpsLen(h))
+	assert.Equal(t, 148, opensearch.HandlerOpsLen(h))
 }
 
 func TestExtractOperation_NewRoutes(t *testing.T) {
@@ -291,7 +291,7 @@ func TestOpenSearchHandler_GetSupportedOperations(t *testing.T) {
 	// CreateVpcEndpoint/ListVpcEndpoints/UpdateVpcEndpoint/DeleteVpcEndpoint
 	// -- which share their name with an already-counted classic op, so they
 	// add no new entries here; see sdk_completeness_test.go's dualSurfaceOps).
-	assert.Len(t, ops, 134)
+	assert.Len(t, ops, 148)
 }
 
 func TestOpenSearchHandler_ExtractOperation(t *testing.T) {

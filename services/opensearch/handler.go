@@ -39,6 +39,7 @@ const (
 	openSearchInstanceTypeLimitsPath = "/2021-01-01/opensearch/instanceTypeLimits"
 	openSearchServerlessPath         = "/2021-11-01/opensearch/serverless"
 	openSearchInsightsPath           = "/2021-01-01/opensearch/insights"
+	openSearchCompareConfigPath      = "/2021-01-01/opensearch/compareDomainConfiguration"
 	openSearchInsightDetailsPath     = "/2021-01-01/opensearch/insight-details"
 	openSearchInsightFeedbackPath    = "/2021-01-01/opensearch/insight-feedback"
 	openSearchAppMigrationsPath      = "/2021-01-01/opensearch/app-migrations"
@@ -126,6 +127,7 @@ type Handler struct {
 	proxyTransport   http.RoundTripper
 	Backend          StorageBackend
 	peers            *regionpeers.Set[Handler]
+	home             *Handler
 	AccountID        string
 	Region           string
 }
@@ -160,6 +162,7 @@ var openSearchPathPrefixes = []string{
 	openSearchInstanceTypeLimitsPath,
 	openSearchServerlessPath,
 	openSearchInsightsPath,
+	openSearchCompareConfigPath,
 	openSearchInsightDetailsPath,
 	openSearchInsightFeedbackPath,
 	openSearchAppMigrationsPath,
@@ -366,6 +369,8 @@ func (h *Handler) dispatchNonDomainExtRoutes(w http.ResponseWriter, r *http.Requ
 		h.handleUpgradeDomainRoutes(w, r)
 	case strings.HasPrefix(path, openSearchServerlessPath):
 		h.handleServerlessRoutes(w, r)
+	case path == openSearchCompareConfigPath:
+		h.handleCompareDomainConfiguration(w, r)
 	case path == openSearchInsightsPath:
 		h.handleListInsights(w, r)
 	case path == openSearchInsightDetailsPath:
@@ -395,6 +400,10 @@ func (h *Handler) dispatchDomainRoutes(w http.ResponseWriter, r *http.Request) {
 	if !strings.HasPrefix(rest, "/") {
 		h.writeError(r, w, http.StatusNotFound, "ResourceNotFoundException", "route not found")
 
+		return
+	}
+
+	if h.dispatchIngestionReplicationRoutes(w, r, rest) {
 		return
 	}
 

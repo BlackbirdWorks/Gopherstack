@@ -57,6 +57,10 @@ type InMemoryBackend struct {
 	migrations                 *store.Table[Migration]
 	migrationsByApp            *store.Index[Migration]
 	workspaces                 *store.Table[Workspace]
+	ingestionJobs              *store.Table[IngestionJob]
+	ingestionStreams           *store.Table[IngestionStream]
+	replications               *store.Table[ReplicationState]
+	appConfig                  any
 	workspacesByApp            *store.Index[Workspace]
 	securityConfigs            *store.Table[SecurityConfig]
 	registry                   *store.Registry

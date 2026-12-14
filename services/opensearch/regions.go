@@ -59,6 +59,7 @@ func (h *Handler) EnableRegions() {
 
 		p := NewHandler(nb)
 		p.AccountID = h.AccountID
+		p.home = h
 		p.Region = region
 		p.endpointStrategy = h.endpointStrategy
 		p.customBackend, p.proxyTransport = h.customBackend, h.proxyTransport
