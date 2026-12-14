@@ -30,6 +30,7 @@ func applyMetricAlarmStateLocked(
 	a *MetricAlarm,
 	stateValue, stateReason, stateReasonData string,
 	now time.Time,
+	manual bool,
 ) []string {
 	update.oldState = a.StateValue
 	update.alarmArn = a.AlarmArn
@@ -50,6 +51,10 @@ func applyMetricAlarmStateLocked(
 	// call that re-affirms the current StateValue -- unlike
 	// StateTransitionedTimestamp, which only moves on an actual value change.
 	a.StateUpdatedTimestamp = now
+	a.ManualStateSetAt = time.Time{}
+	if manual {
+		a.ManualStateSetAt = now
+	}
 
 	return instanceIDs
 }
@@ -113,6 +118,7 @@ func applyLogAlarmStateLocked(
 // funlen count.
 func (b *InMemoryBackend) setAlarmStateLocked(
 	alarmName, stateValue, stateReason, stateReasonData string,
+	manual bool,
 ) (*alarmStateUpdate, error) {
 	b.mu.Lock("SetAlarmState")
 	defer b.mu.Unlock()
@@ -133,7 +139,7 @@ func (b *InMemoryBackend) setAlarmStateLocked(
 	case hasMetric:
 		update.histAlarmType = "MetricAlarm"
 		instanceIDs = applyMetricAlarmStateLocked(
-			update, metricAlarm, stateValue, stateReason, stateReasonData, now,
+			update, metricAlarm, stateValue, stateReason, stateReasonData, now, manual,
 		)
 	case hasComposite:
 		update.histAlarmType = "CompositeAlarm"
@@ -169,9 +175,18 @@ func (b *InMemoryBackend) setAlarmStateLocked(
 }
 
 // SetAlarmState manually sets the state of an alarm and fires the corresponding actions.
+// The evaluator leaves a manually set state alone for one alarm period.
 func (b *InMemoryBackend) SetAlarmState(
 	ctx context.Context,
 	alarmName, stateValue, stateReason, stateReasonData string,
+) error {
+	return b.setAlarmState(ctx, alarmName, stateValue, stateReason, stateReasonData, true)
+}
+
+func (b *InMemoryBackend) setAlarmState(
+	ctx context.Context,
+	alarmName, stateValue, stateReason, stateReasonData string,
+	manual bool,
 ) error {
 	if err := checkEnum(
 		"stateValue",
@@ -183,7 +198,7 @@ func (b *InMemoryBackend) SetAlarmState(
 		return err
 	}
 
-	update, err := b.setAlarmStateLocked(alarmName, stateValue, stateReason, stateReasonData)
+	update, err := b.setAlarmStateLocked(alarmName, stateValue, stateReason, stateReasonData, manual)
 	if err != nil {
 		return err
 	}

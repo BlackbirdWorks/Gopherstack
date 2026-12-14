@@ -8312,6 +8312,7 @@
       "MetricAlarm.EvaluationWindow *AlarmEvaluationWindow `json:\"EvaluationWindow,omitempty\"`",
       "MetricAlarm.ExtendedStatistic string `json:\"ExtendedStatistic,omitempty\"`",
       "MetricAlarm.InsufficientDataActions []string `json:\"InsufficientDataActions,omitempty\"`",
+      "MetricAlarm.ManualStateSetAt time.Time `json:\"ManualStateSetAt,omitzero\"`",
       "MetricAlarm.MetricName string `json:\"MetricName\"`",
       "MetricAlarm.Metrics []MetricDataQuery `json:\"Metrics,omitempty\"`",
       "MetricAlarm.Namespace string `json:\"Namespace\"`",
