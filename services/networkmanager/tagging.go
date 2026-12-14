@@ -4,6 +4,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/store"
 	"github.com/blackbirdworks/gopherstack/pkgs/tags"
 )
 
@@ -57,78 +58,108 @@ type tagResolver func(b *InMemoryBackend, id string) *tags.Tags
 // services/mgn's identical dataReplicationInitiationStepNames() idiom.
 func tagResolvers() map[string]tagResolver {
 	return map[string]tagResolver{
-		"global-network": func(b *InMemoryBackend, id string) *tags.Tags {
-			v, ok := b.globalNetworks.Get(id)
-			if !ok {
-				return nil
-			}
+		"global-network": resolveTags(
+			func(b *InMemoryBackend) *store.Table[GlobalNetwork] { return b.globalNetworks },
+			tagsOf[GlobalNetwork],
+		),
+		"site": resolveTags(
+			func(b *InMemoryBackend) *store.Table[Site] { return b.sites },
+			tagsOf[Site],
+		),
+		"device": resolveTags(
+			func(b *InMemoryBackend) *store.Table[Device] { return b.devices },
+			tagsOf[Device],
+		),
+		"link": resolveTags(
+			func(b *InMemoryBackend) *store.Table[Link] { return b.links },
+			tagsOf[Link],
+		),
+		resourceTypeConnection: resolveTags(
+			func(b *InMemoryBackend) *store.Table[Connection] { return b.connections },
+			tagsOf[Connection],
+		),
+		resourceTypeConnectPeer: resolveTags(
+			func(b *InMemoryBackend) *store.Table[ConnectPeer] { return b.connectPeers },
+			tagsOf[ConnectPeer],
+		),
+		resourceTypeCoreNetwork: resolveTags(
+			func(b *InMemoryBackend) *store.Table[CoreNetwork] { return b.coreNetworks },
+			tagsOf[CoreNetwork],
+		),
+		"peering": resolveTags(
+			func(b *InMemoryBackend) *store.Table[Peering] { return b.peerings },
+			tagsOf[Peering],
+		),
+		resourceTypeSse: resolveTags(
+			func(b *InMemoryBackend) *store.Table[SseConnect] { return b.sseConnects },
+			tagsOf[SseConnect],
+		),
+		resourceTypeSseTgw: resolveTags(
+			func(b *InMemoryBackend) *store.Table[SseConnectTransitGatewayAttachment] { return b.sseTgwAttachments },
+			tagsOf[SseConnectTransitGatewayAttachment],
+		),
+		resourceTypeScope: resolveTags(
+			func(b *InMemoryBackend) *store.Table[NetworkScope] { return b.networkScopes },
+			tagsOf[NetworkScope],
+		),
+		resourceTypeContextStore: resolveTags(
+			func(b *InMemoryBackend) *store.Table[ContextStore] { return b.contextStores },
+			tagsOf[ContextStore],
+		),
+		resourceTypeAttachment: resolveTags(
+			func(b *InMemoryBackend) *store.Table[Attachment] { return b.attachments },
+			tagsOf[Attachment],
+		),
+	}
+}
 
-			return v.Tags
-		},
-		"site": func(b *InMemoryBackend, id string) *tags.Tags {
-			v, ok := b.sites.Get(id)
-			if !ok {
-				return nil
-			}
+// taggedResource is any stored resource carrying a *tags.Tags field.
+type taggedResource interface {
+	GlobalNetwork | Site | Device | Link | Connection | ConnectPeer | CoreNetwork | Peering | Attachment |
+		SseConnect | SseConnectTransitGatewayAttachment | NetworkScope | ContextStore
+}
 
-			return v.Tags
-		},
-		"device": func(b *InMemoryBackend, id string) *tags.Tags {
-			v, ok := b.devices.Get(id)
-			if !ok {
-				return nil
-			}
+func tagsOf[V taggedResource](v *V) *tags.Tags {
+	switch r := any(v).(type) {
+	case *GlobalNetwork:
+		return r.Tags
+	case *Site:
+		return r.Tags
+	case *Device:
+		return r.Tags
+	case *Link:
+		return r.Tags
+	case *Connection:
+		return r.Tags
+	case *ConnectPeer:
+		return r.Tags
+	case *CoreNetwork:
+		return r.Tags
+	case *Peering:
+		return r.Tags
+	case *Attachment:
+		return r.Tags
+	case *SseConnect:
+		return r.Tags
+	case *SseConnectTransitGatewayAttachment:
+		return r.Tags
+	case *NetworkScope:
+		return r.Tags
+	case *ContextStore:
+		return r.Tags
+	}
 
-			return v.Tags
-		},
-		"link": func(b *InMemoryBackend, id string) *tags.Tags {
-			v, ok := b.links.Get(id)
-			if !ok {
-				return nil
-			}
+	return nil
+}
 
-			return v.Tags
-		},
-		resourceTypeConnection: func(b *InMemoryBackend, id string) *tags.Tags {
-			v, ok := b.connections.Get(id)
-			if !ok {
-				return nil
-			}
+func resolveTags[V taggedResource](table func(*InMemoryBackend) *store.Table[V], pick func(*V) *tags.Tags) tagResolver {
+	return func(b *InMemoryBackend, id string) *tags.Tags {
+		v, ok := table(b).Get(id)
+		if !ok {
+			return nil
+		}
 
-			return v.Tags
-		},
-		resourceTypeConnectPeer: func(b *InMemoryBackend, id string) *tags.Tags {
-			v, ok := b.connectPeers.Get(id)
-			if !ok {
-				return nil
-			}
-
-			return v.Tags
-		},
-		resourceTypeCoreNetwork: func(b *InMemoryBackend, id string) *tags.Tags {
-			v, ok := b.coreNetworks.Get(id)
-			if !ok {
-				return nil
-			}
-
-			return v.Tags
-		},
-		"peering": func(b *InMemoryBackend, id string) *tags.Tags {
-			v, ok := b.peerings.Get(id)
-			if !ok {
-				return nil
-			}
-
-			return v.Tags
-		},
-		resourceTypeAttachment: func(b *InMemoryBackend, id string) *tags.Tags {
-			v, ok := b.attachments.Get(id)
-			if !ok {
-				return nil
-			}
-
-			return v.Tags
-		},
+		return pick(v)
 	}
 }
 
@@ -224,43 +255,59 @@ func (b *InMemoryBackend) entries(taggedOnly bool) []TaggedResource {
 		out = append(out, entry)
 	}
 
-	for _, v := range b.globalNetworks.Snapshot() {
-		add(v.GlobalNetworkArn, v.Tags)
+	arnOf := []func(add func(string, *tags.Tags)){
+		func(add func(string, *tags.Tags)) {
+			addTagged(b.globalNetworks, func(v *GlobalNetwork) string { return v.GlobalNetworkArn }, add)
+		},
+		func(add func(string, *tags.Tags)) { addTagged(b.sites, func(v *Site) string { return v.SiteArn }, add) },
+		func(add func(string, *tags.Tags)) {
+			addTagged(b.devices, func(v *Device) string { return v.DeviceArn }, add)
+		},
+		func(add func(string, *tags.Tags)) { addTagged(b.links, func(v *Link) string { return v.LinkArn }, add) },
+		func(add func(string, *tags.Tags)) {
+			addTagged(b.connections, func(v *Connection) string { return v.ConnectionArn }, add)
+		},
+		func(add func(string, *tags.Tags)) {
+			addTagged(b.connectPeers, func(v *ConnectPeer) string { return b.connectPeerARN(v.ConnectPeerID) }, add)
+		},
+		func(add func(string, *tags.Tags)) {
+			addTagged(b.coreNetworks, func(v *CoreNetwork) string { return v.CoreNetworkArn }, add)
+		},
+		func(add func(string, *tags.Tags)) {
+			addTagged(b.peerings, func(v *Peering) string { return b.peeringARN(v.PeeringID) }, add)
+		},
+		func(add func(string, *tags.Tags)) {
+			addTagged(b.attachments, func(v *Attachment) string { return b.attachmentARN(v.AttachmentID) }, add)
+		},
+		func(add func(string, *tags.Tags)) {
+			addTagged(b.sseConnects, func(v *SseConnect) string { return v.SseConnectArn }, add)
+		},
+		func(add func(string, *tags.Tags)) {
+			addTagged(
+				b.sseTgwAttachments,
+				func(v *SseConnectTransitGatewayAttachment) string { return v.AttachmentArn },
+				add,
+			)
+		},
+		func(add func(string, *tags.Tags)) {
+			addTagged(b.networkScopes, func(v *NetworkScope) string { return v.ScopeArn }, add)
+		},
+		func(add func(string, *tags.Tags)) {
+			addTagged(b.contextStores, func(v *ContextStore) string { return v.ContextStoreArn }, add)
+		},
 	}
 
-	for _, v := range b.sites.Snapshot() {
-		add(v.SiteArn, v.Tags)
-	}
-
-	for _, v := range b.devices.Snapshot() {
-		add(v.DeviceArn, v.Tags)
-	}
-
-	for _, v := range b.links.Snapshot() {
-		add(v.LinkArn, v.Tags)
-	}
-
-	for _, v := range b.connections.Snapshot() {
-		add(v.ConnectionArn, v.Tags)
-	}
-
-	for _, v := range b.connectPeers.Snapshot() {
-		add(b.connectPeerARN(v.ConnectPeerID), v.Tags)
-	}
-
-	for _, v := range b.coreNetworks.Snapshot() {
-		add(v.CoreNetworkArn, v.Tags)
-	}
-
-	for _, v := range b.peerings.Snapshot() {
-		add(b.peeringARN(v.PeeringID), v.Tags)
-	}
-
-	for _, v := range b.attachments.Snapshot() {
-		add(b.attachmentARN(v.AttachmentID), v.Tags)
+	for _, collect := range arnOf {
+		collect(add)
 	}
 
 	sort.Slice(out, func(i, j int) bool { return out[i].ARN < out[j].ARN })
 
 	return out
+}
+
+func addTagged[V taggedResource](table *store.Table[V], arn func(*V) string, add func(string, *tags.Tags)) {
+	for _, v := range table.Snapshot() {
+		add(arn(v), tagsOf(v))
+	}
 }

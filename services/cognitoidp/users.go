@@ -139,6 +139,10 @@ func (b *InMemoryBackend) deleteUserStateLocked(poolID, username string) {
 	b.users.Delete(userKey(poolID, username))
 	b.deleteRefreshTokensForUserLocked(poolID, username)
 
+	for _, s := range slices.Clone(b.tokenSessionsByUser.Get(userKey(poolID, username))) {
+		b.tokenSessions.Delete(s.SessionID)
+	}
+
 	key := userStateKey(poolID, username)
 	delete(b.devices, key)
 	delete(b.authEvents, key)

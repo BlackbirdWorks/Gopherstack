@@ -84,8 +84,15 @@ func (b *InMemoryBackend) AcceptAttachment(id string) (*Attachment, error) {
 	a.State = attachmentStateCreating
 	a.UpdatedAt = nowUTC()
 
-	scheduleAdvance(b, "AttachmentAvailable", b.attachments, id,
-		func(v *Attachment) *string { return &v.State }, attachmentStateCreating, attachmentStateAvailable)
+	b.work.After("AttachmentAvailable", b.transitionDelay, func() {
+		b.mu.Lock("AttachmentAvailable")
+		defer b.mu.Unlock()
+
+		if v, found := b.attachments.Get(id); found && v.State == attachmentStateCreating {
+			v.State = attachmentStateAvailable
+			settleNatLocked(v)
+		}
+	})
 
 	return a.clone(), nil
 }

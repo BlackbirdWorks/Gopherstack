@@ -211,4 +211,19 @@ var tableRegistrations = []func(*InMemoryBackend){
 		b.userPoolReplicas = store.Register(b.registry, "userPoolReplicas", store.New(userPoolReplicasKeyFn))
 		b.userPoolReplicasByPool = b.userPoolReplicas.AddIndex("byPool", userPoolReplicasPoolIndexFn)
 	},
+	func(b *InMemoryBackend) {
+		b.userPoolSessionConfigs = store.Register(
+			b.registry, "userPoolSessionConfigs", store.New(userPoolSessionConfigKeyFn))
+		b.clientSessionConfigs = store.Register(
+			b.registry, "clientSessionConfigs", store.New(clientSessionConfigKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.cimdPolicies = store.Register(b.registry, "cimdPolicies", store.New(cimdPolicyKeyFn))
+		b.cimdPoliciesByPool = b.cimdPolicies.AddIndex("byPool", cimdPolicyPoolIndexFn)
+	},
+	func(b *InMemoryBackend) {
+		b.tokenSessions = store.Register(b.registry, "tokenSessions", store.New(tokenSessionKeyFn))
+		b.tokenSessionsByPool = b.tokenSessions.AddIndex("byPool", tokenSessionPoolIndexFn)
+		b.tokenSessionsByUser = b.tokenSessions.AddIndex("byUser", tokenSessionUserIndexFn)
+	},
 }

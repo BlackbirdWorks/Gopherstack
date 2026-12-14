@@ -114,6 +114,13 @@ type InMemoryBackend struct {
 	authEvents                    map[string]map[string]*AuthEvent
 	userPoolReplicas              *store.Table[UserPoolReplica]
 	userPoolReplicasByPool        *store.Index[UserPoolReplica]
+	userPoolSessionConfigs        *store.Table[UserPoolSessionConfig]
+	clientSessionConfigs          *store.Table[ClientSessionConfig]
+	cimdPolicies                  *store.Table[CIMDPolicy]
+	cimdPoliciesByPool            *store.Index[CIMDPolicy]
+	tokenSessions                 *store.Table[TokenSession]
+	tokenSessionsByPool           *store.Index[TokenSession]
+	tokenSessionsByUser           *store.Index[TokenSession]
 	provisionedLimits             map[string]int32
 	accountID                     string
 	quotaGate                     *quotalimit.Gate

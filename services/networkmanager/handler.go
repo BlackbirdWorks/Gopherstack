@@ -262,6 +262,8 @@ func classifyError(err error) (int, string) {
 		return http.StatusConflict, "ConflictException"
 	case errors.Is(err, errCoreNetworkPolicy):
 		return http.StatusBadRequest, "CoreNetworkPolicyException"
+	case errors.Is(err, errDryRun):
+		return http.StatusPreconditionFailed, "DryRunOperation"
 	case errors.Is(err, errInternalServer):
 		return http.StatusInternalServerError, "InternalServerException"
 	case errors.Is(err, errNotFoundSentinel):
@@ -416,6 +418,10 @@ func (h *Handler) routeTable() []route {
 			h.orgAccessRoutes(),
 			h.resourcePolicyRoutes(),
 			h.taggingRoutes(),
+			h.natConfigRoutes(),
+			h.sseConnectRoutes(),
+			h.networkScopeRoutes(),
+			h.contextStoreRoutes(),
 		)
 	})
 

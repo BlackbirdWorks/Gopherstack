@@ -431,7 +431,7 @@ func toAttachmentWire(a *Attachment) *attachmentWire {
 		return nil
 	}
 
-	return &attachmentWire{
+	w := &attachmentWire{
 		AttachmentID:               a.AttachmentID,
 		AttachmentType:             a.AttachmentType,
 		CoreNetworkArn:             a.CoreNetworkArn,
@@ -448,7 +448,15 @@ func toAttachmentWire(a *Attachment) *attachmentWire {
 		AttachmentPolicyRuleNumber: a.AttachmentPolicyRuleNumber,
 		LastModificationErrors:     toAttachmentErrorsWire(a.LastModificationErrors),
 		Tags:                       tagsKV(a.Tags),
+		NatGatewaySupport:          a.NatGatewaySupport,
 	}
+
+	if a.NatGatewaySupport != "" {
+		sys := a.NatSystemRouteSupport
+		w.NatSystemRouteSupport = &sys
+	}
+
+	return w
 }
 
 func toVpcOptionsWire(o *VpcOptions) *vpcOptionsWire {

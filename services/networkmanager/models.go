@@ -564,8 +564,8 @@ type Attachment struct {
 	Tags                        *tags.Tags
 	VpcOptions                  *VpcOptions
 	ConnectOptions              *ConnectAttachmentOptions
-	OwnerAccountID              string
-	RoutingPolicyLabel          string
+	SegmentName                 string
+	DirectConnectGatewayArn     string
 	AttachmentType              string
 	CoreNetworkArn              string
 	CoreNetworkID               string
@@ -573,18 +573,22 @@ type Attachment struct {
 	NetworkFunctionGroupName    string
 	TransitGatewayRouteTableArn string
 	ResourceArn                 string
-	SegmentName                 string
+	OwnerAccountID              string
 	State                       string
 	AttachmentID                string
 	PeeringID                   string
-	DirectConnectGatewayArn     string
+	RoutingPolicyLabel          string
 	VpcArn                      string
 	VpnConnectionArn            string
 	TransportAttachmentID       string
-	SubnetArns                  []string
-	EdgeLocations               []string
+	SseConnectArn               string
+	NatGatewaySupport           string
 	LastModificationErrors      []AttachmentError
+	NatRules                    []NatRule
+	EdgeLocations               []string
+	SubnetArns                  []string
 	AttachmentPolicyRuleNumber  int32
+	NatSystemRouteSupport       bool
 }
 
 func (a *Attachment) clone() *Attachment {
@@ -596,6 +600,7 @@ func (a *Attachment) clone() *Attachment {
 	cp.EdgeLocations = append([]string(nil), a.EdgeLocations...)
 	cp.SubnetArns = append([]string(nil), a.SubnetArns...)
 	cp.LastModificationErrors = append([]AttachmentError(nil), a.LastModificationErrors...)
+	cp.NatRules = append([]NatRule(nil), a.NatRules...)
 
 	if a.VpcOptions != nil {
 		o := *a.VpcOptions

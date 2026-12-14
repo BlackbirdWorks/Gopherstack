@@ -16,7 +16,7 @@
 
 ### Known gaps
 
-- service/networkmanager@v1.56.0 added 37 operations that are not implemented: AssociateContextStore, AssociateNetworkScopePrincipal, CreateContextStore, CreateNetworkScope, CreateSseConnect, CreateSseConnectAttachment, CreateSseConnectTransitGatewayAttachment, DeleteContextStore, DeleteNetworkScope, DeleteSseConnect, DeleteSseConnectTransitGatewayAttachment, DisassociateContextStore, DisassociateNetworkScopePrincipal, GetContextStore, GetContextStoreAssociation, GetContextVersion, GetNetworkScope, GetSseConnect, GetSseConnectAttachment, GetSseConnectRoutes, GetSseConnectTransitGatewayAttachment, ListAttachmentNatConfigurations, ListContextChanges, ListContextStoreAssociations, ListContextStores, ListContexts, ListCoreNetworkDryRunRoutes, ListNetworkScopePrincipals, ListNetworkScopes, ListSSERegions, ListSseConnectTransitGatewayAttachments, ListSseConnects, StartCoreNetworkPolicyDryRun, UpdateAttachmentNatConfiguration, UpdateContextStore, UpdateNetworkScope, UpdateSseConnect. New SDK surface, not yet modelled.
+- service/networkmanager@v1.56.0 ops still not implemented: GetContextVersion, ListContexts, ListContextChanges (context entries derive from EC2 inventory behind associated transit gateways, which the EC2Resolver does not expose); StartCoreNetworkPolicyDryRun, ListCoreNetworkDryRunRoutes (need a computed core-network route table, same basis as the structural GetNetworkRoutes).
 
 ### Structural gaps
 

@@ -339,6 +339,7 @@ func (b *InMemoryBackend) issueScopedTokensLocked(
 		AuthTime:  now.Unix(),
 		ExpiresAt: now.UTC().Add(settings.refreshTokenTTL),
 	})
+	b.recordTokenSessionLocked(pool.ID, clientID, user.Username, params.OriginJTI, now)
 
 	return &AuthResult{Tokens: tokens}, nil
 }
@@ -594,6 +595,8 @@ func (b *InMemoryBackend) exchangeRefreshToken(
 	if commitErr := b.commitRefreshLocked(pool, user, refreshToken, entry, seq); commitErr != nil {
 		return nil, commitErr
 	}
+
+	b.touchTokenSessionLocked(entry.PoolID, user.Username, entry.ChainID)
 
 	retire := opts.honorRotation && rotate
 

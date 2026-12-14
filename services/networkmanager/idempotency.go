@@ -17,6 +17,11 @@ const (
 	opCreateCoreNetwork                        = "CreateCoreNetwork"
 	opCreateTransitGatewayPeering              = "CreateTransitGatewayPeering"
 	opPutCoreNetworkPolicy                     = "PutCoreNetworkPolicy"
+	opCreateSseConnect                         = "CreateSseConnect"
+	opCreateSseConnectAttachment               = "CreateSseConnectAttachment"
+	opCreateSseConnectTransitGatewayAttachment = "CreateSseConnectTransitGatewayAttachment"
+	opCreateNetworkScope                       = "CreateNetworkScope"
+	opCreateContextStore                       = "CreateContextStore"
 )
 
 // replayCreate replays a create made earlier with the same ClientToken and parameters.

@@ -98,6 +98,10 @@ func (b *InMemoryBackend) DeleteGlobalNetwork(id string) (*GlobalNetwork, error)
 		return nil, conflictError(resourceGlobalNetwork, id, "global network has registered transit gateways")
 	case tableHasMatch(b.coreNetworks, func(v *CoreNetwork) bool { return inGN(v.GlobalNetworkID) }):
 		return nil, conflictError(resourceGlobalNetwork, id, "global network has core networks")
+	case tableHasMatch(b.contextStores, func(v *ContextStore) bool {
+		return inGN(v.GlobalNetworkID) && v.State != contextStoreDeleting
+	}):
+		return nil, conflictError(resourceGlobalNetwork, id, "global network has context stores")
 	}
 
 	g.State = stateDeleting
