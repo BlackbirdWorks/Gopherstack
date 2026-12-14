@@ -2,6 +2,8 @@ package ecrpublic
 
 import "github.com/blackbirdworks/gopherstack/pkgs/store"
 
+func reportKeyFn(r *PublisherReport) string { return r.ReportID }
+
 func repoKeyFn(r *Repository) string { return r.RepositoryName }
 
 // imageTableKey returns the store.Table primary key for an image: repository
@@ -18,6 +20,8 @@ func imageRepoIndexKeyFn(img *Image) string { return img.RepositoryName }
 // duplicate name.
 func registerAllTables(b *InMemoryBackend) {
 	b.repos = store.Register(b.registry, "repos", store.New(repoKeyFn))
+
+	b.reports = store.Register(b.registry, "publisherReports", store.New(reportKeyFn))
 
 	imagesT := store.Register(b.registry, "images", store.New(imageKeyFn))
 	b.images = imagesT

@@ -70,6 +70,8 @@ type StorageBackend interface {
 
 	// Handshake operations
 	AcceptHandshake(ctx context.Context, handshakeID string) (*Handshake, error)
+	AcceptHandshakeWithPasscode(ctx context.Context, handshakeID, passcode string) (*Handshake, error)
+	ResendOneTimePasscode(ctx context.Context, resourceID string) (int, error)
 	CancelHandshake(ctx context.Context, handshakeID string) (*Handshake, error)
 	DeclineHandshake(ctx context.Context, handshakeID string) (*Handshake, error)
 	DescribeHandshake(handshakeID string) (*Handshake, error)

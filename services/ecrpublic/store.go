@@ -27,6 +27,7 @@ type InMemoryBackend struct {
 	repos        *store.Table[Repository]
 	images       *store.Table[Image]
 	imagesByRepo *store.Index[Image]
+	reports      *store.Table[PublisherReport]
 
 	// tagIndex, uploadedLayers, and layerUploads carry no identity field of
 	// their own (see services/ecr/store_setup.go's registerAllTables doc for

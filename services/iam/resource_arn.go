@@ -306,6 +306,12 @@ func extractFormResourceARN(r *http.Request) string {
 		return values.Get("RoleArn")
 	}
 
+	for _, key := range []string{"WorkloadIdentityProviderArn", "WorkloadIdentityTemplateArn"} {
+		if v := values.Get(key); v != "" {
+			return v
+		}
+	}
+
 	return ""
 }
 

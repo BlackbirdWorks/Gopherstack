@@ -86,6 +86,7 @@ func NewHandler(backend StorageBackend) *Handler {
 	}
 	h.actions = h.buildDispatchTable()
 	h.callerActions = h.iamDelegationCallerActions()
+	maps.Copy(h.callerActions, h.iamWorkloadIdentityCallerActions())
 
 	return h
 }
@@ -362,12 +363,50 @@ func roleManagerIAMOperations() []string {
 	}
 }
 
+// workloadIdentityIAMOperations returns the workload identity, organization-level
+// resource and OIDC propagation operations added by the iam v1.71.0 SDK bump.
+func workloadIdentityIAMOperations() []string {
+	return []string{
+		"CreateWorkloadIdentityProvider",
+		"CreateWorkloadIdentityProviderOutboundSigner",
+		"CreateWorkloadIdentityTemplate",
+		"DeleteWorkloadIdentityProvider",
+		"DeleteWorkloadIdentityProviderOutboundSigner",
+		"DeleteWorkloadIdentityProviderResourcePolicy",
+		"DeleteWorkloadIdentityTemplate",
+		"DeleteWorkloadIdentityTemplateAttestationPolicy",
+		"DisableOrganizationLevelResources",
+		"DisableWorkloadIdentityProviderOutboundSigner",
+		"EnableOrganizationLevelResources",
+		"EnableWorkloadIdentityProviderOutboundSigner",
+		"GetWorkloadIdentityProvider",
+		"GetWorkloadIdentityProviderDeletionStatus",
+		"GetWorkloadIdentityProviderResourcePolicy",
+		"GetWorkloadIdentityTemplate",
+		"GetWorkloadIdentityTemplateAttestationPolicy",
+		"ListWorkloadIdentityProviderOutboundSigners",
+		"ListWorkloadIdentityProviderTags",
+		"ListWorkloadIdentityProviders",
+		"ListWorkloadIdentityTemplateTags",
+		"ListWorkloadIdentityTemplates",
+		"PutWorkloadIdentityProviderResourcePolicy",
+		"PutWorkloadIdentityTemplateAttestationPolicy",
+		"TagWorkloadIdentityProvider",
+		"TagWorkloadIdentityTemplate",
+		"UntagWorkloadIdentityProvider",
+		"UntagWorkloadIdentityTemplate",
+		"UpdateOpenIDConnectProvider",
+		"UpdateWorkloadIdentityProviderOutboundSigner",
+	}
+}
+
 // GetSupportedOperations returns the list of supported IAM operations.
 func (h *Handler) GetSupportedOperations() []string {
 	ops := coreIAMOperations()
 	ops = append(ops, extendedIAMOperations()...)
 	ops = append(ops, completenessIAMOperations()...)
 	ops = append(ops, roleManagerIAMOperations()...)
+	ops = append(ops, workloadIdentityIAMOperations()...)
 
 	return ops
 }
@@ -576,6 +615,7 @@ func (h *Handler) buildDispatchTable() map[string]iamActionFn {
 		h.iamComprehensiveDispatchTable(),     // SSH keys, MFA linking, access advisor, real SSC reset
 		h.iamRoleTemplateDispatchTable(),      // AcquireRole, GetRoleTemplateVersion
 		h.iamAccountPropertiesDispatchTable(), // GetAccountProperties, PutAccountProperties
+		h.iamWorkloadIdentityDispatchTable(),  // workload identity providers/templates, organization-level resources
 	}
 
 	combined := make(map[string]iamActionFn)
@@ -669,6 +709,16 @@ var iamErrorMappings = []iamErrorMapping{
 	{ErrInvalidAuthenticationCode, "InvalidAuthenticationCode", http.StatusForbidden},
 	{ErrRoleTemplateNotFound, codeNoSuchEntity, http.StatusNotFound},
 	{ErrRoleTemplateDisabled, "RoleTemplateDisabled", http.StatusBadRequest},
+	{ErrWorkloadIdentityNotFound, codeNoSuchEntity, http.StatusNotFound},
+	{ErrWorkloadIdentityAlreadyExists, codeEntityAlreadyExists, http.StatusConflict},
+	{ErrFeatureDisabled, "FeatureDisabled", http.StatusNotFound},
+	{ErrFeatureEnabled, "FeatureEnabled", http.StatusConflict},
+	{ErrOrganizationNotFound, "OrganizationNotFound", http.StatusNotFound},
+	{ErrCallerNotManagementAccount, "CallerIsNotManagementAccount", http.StatusForbidden},
+	{ErrAccountNotManagementOrDelegatedAdmin, "AccountNotManagementOrDelegatedAdministrator", http.StatusForbidden},
+	{ErrOrganizationNotInAllFeaturesMode, "OrganizationNotInAllFeaturesMode", http.StatusConflict},
+	{ErrServiceAccessNotEnabled, "ServiceAccessNotEnabled", http.StatusBadRequest},
+	{ErrOrganizationLevelResourcesExist, "OrganizationLevelResourcesExist", http.StatusConflict},
 }
 
 // handleError writes a standardized IAM XML error response.

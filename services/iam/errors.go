@@ -94,4 +94,26 @@ var (
 	// AcquireRole's own deserializeOpError switch (iam@v1.63.0) models
 	// RoleTemplateDisabled as its own distinct exception code.
 	ErrRoleTemplateDisabled = errors.New("RoleTemplateDisabled")
+	// ErrFeatureDisabled is returned when an operation needs a feature that is not enabled.
+	ErrFeatureDisabled = errors.New("FeatureDisabled")
+	// ErrFeatureEnabled is returned when enabling a feature that is already enabled.
+	ErrFeatureEnabled = errors.New("FeatureEnabled")
+	// ErrOrganizationNotFound is returned when the account does not belong to an organization.
+	ErrOrganizationNotFound = errors.New("OrganizationNotFound")
+	// ErrCallerNotManagementAccount is returned when only the management account may call an operation.
+	ErrCallerNotManagementAccount = errors.New("CallerIsNotManagementAccount")
+	// ErrAccountNotManagementOrDelegatedAdmin is returned when the caller is neither the management
+	// account nor a delegated administrator.
+	ErrAccountNotManagementOrDelegatedAdmin = errors.New("AccountNotManagementOrDelegatedAdministrator")
+	// ErrOrganizationNotInAllFeaturesMode is returned when the organization has only consolidated billing.
+	ErrOrganizationNotInAllFeaturesMode = errors.New("OrganizationNotInAllFeaturesMode")
+	// ErrServiceAccessNotEnabled is returned when trusted access for IAM is not enabled in Organizations.
+	ErrServiceAccessNotEnabled = errors.New("ServiceAccessNotEnabled")
+	// ErrOrganizationLevelResourcesExist is returned when disabling organization-level resources
+	// while some still exist.
+	ErrOrganizationLevelResourcesExist = errors.New("OrganizationLevelResourcesExist")
+	// ErrWorkloadIdentityNotFound is returned when a workload identity provider, template or related record is absent.
+	ErrWorkloadIdentityNotFound = errors.New("NoSuchEntity: workload identity")
+	// ErrWorkloadIdentityAlreadyExists is returned when a workload identity provider, template or signer slot is taken.
+	ErrWorkloadIdentityAlreadyExists = errors.New("EntityAlreadyExists: workload identity")
 )

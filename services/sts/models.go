@@ -223,6 +223,30 @@ type GetSessionTokenResponse struct {
 	ResponseMetadata      ResponseMetadata      `xml:"ResponseMetadata"`
 }
 
+// ScopedSessionInfo is the SessionInfo member of GetScopedCredentials output.
+type ScopedSessionInfo struct {
+	Arn             string `xml:"Arn"`
+	ScopedSessionID string `xml:"ScopedSessionId"`
+}
+
+// GetScopedCredentialsResult wraps the GetScopedCredentials output members.
+type GetScopedCredentialsResult struct {
+	SessionInfo             ScopedSessionInfo `xml:"SessionInfo"`
+	Credentials             Credentials       `xml:"Credentials"`
+	SourceIdentity          string            `xml:"SourceIdentity,omitempty"`
+	ScopedPoliciesCount     int               `xml:"ScopedPoliciesCount"`
+	SessionTokenSize        int               `xml:"SessionTokenSize"`
+	SessionTokenUtilization int               `xml:"SessionTokenUtilization"`
+}
+
+// GetScopedCredentialsResponse is the top-level XML envelope returned by GetScopedCredentials.
+type GetScopedCredentialsResponse struct {
+	XMLName                    xml.Name                   `xml:"GetScopedCredentialsResponse"`
+	Xmlns                      string                     `xml:"xmlns,attr"`
+	GetScopedCredentialsResult GetScopedCredentialsResult `xml:"GetScopedCredentialsResult"`
+	ResponseMetadata           ResponseMetadata           `xml:"ResponseMetadata"`
+}
+
 // ErrorResponse is the XML error envelope returned on failed STS operations.
 type ErrorResponse struct {
 	XMLName   xml.Name    `xml:"ErrorResponse"`
@@ -282,6 +306,9 @@ type SessionInfo struct {
 	// rather than assuming a role. ResolvePrincipal uses this to report the
 	// correct awsmeta.PrincipalKind to IAM's cross-service enforcement path.
 	IsAssumedRole bool `json:"is_assumed_role,omitempty"`
+	// ScopedPolicies are the scope-down policies applied by GetScopedCredentials; stored, not enforced.
+	ScopedPolicies      []string `json:"scoped_policies,omitempty"`
+	ScopedPoliciesCount int      `json:"scoped_policies_count,omitempty"`
 }
 
 // SessionMetrics represents STS session and janitor sweep metrics for dashboard views.

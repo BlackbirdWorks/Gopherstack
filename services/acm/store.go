@@ -2,8 +2,10 @@ package acm
 
 import (
 	"context"
+	"strings"
 	"time"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/awsmeta"
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
 	"github.com/blackbirdworks/gopherstack/pkgs/store"
 )
@@ -64,6 +66,11 @@ type InMemoryBackend struct {
 	endpointIdempotency         map[string]map[string]acmeIdempotencyEntry
 	eabIdempotency              map[string]map[string]acmeIdempotencyEntry
 	domainValidationIdempotency map[string]map[string]acmeIdempotencyEntry
+
+	inventoryConfig   *store.Table[InventoryConfig]
+	inventoryFindings *store.Table[inventoryFindingRecord]
+	org               OrgReader
+	caAdmin           PrivateCAAdmin
 
 	registry             *store.Registry
 	mu                   *lockmetrics.RWMutex
@@ -210,3 +217,34 @@ func (b *InMemoryBackend) Close() {
 	}
 	b.timers = make(map[string]map[string]*time.Timer)
 }
+
+// callerAccount is the request account; direct calls without request metadata use the backend account.
+func (b *InMemoryBackend) callerAccount(ctx context.Context) string {
+	if m, ok := awsmeta.Key.Get(ctx); ok && m != nil && m.Account != "" {
+		return m.Account
+	}
+
+	return b.accountID
+}
+
+// arnAccount returns the account segment of an ARN, or "" when it has none.
+func arnAccount(a string) string {
+	parts := strings.SplitN(a, ":", arnPartCount)
+	if len(parts) < arnPartCount {
+		return ""
+	}
+
+	return parts[4]
+}
+
+// arnRegion returns the region segment of an ARN, or "" when it has none.
+func arnRegion(a string) string {
+	parts := strings.SplitN(a, ":", arnPartCount)
+	if len(parts) < arnPartCount {
+		return ""
+	}
+
+	return parts[3]
+}
+
+const arnPartCount = 6

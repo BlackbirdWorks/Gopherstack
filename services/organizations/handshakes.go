@@ -70,6 +70,14 @@ const (
 // AcceptHandshake accepts an OPEN handshake.
 // For INVITE handshakes, the invited account is added to the organization.
 func (b *InMemoryBackend) AcceptHandshake(ctx context.Context, handshakeID string) (*Handshake, error) {
+	return b.AcceptHandshakeWithPasscode(ctx, handshakeID, "")
+}
+
+// AcceptHandshakeWithPasscode accepts an OPEN handshake, checking the one-time passcode when the
+// invitation requires one.
+func (b *InMemoryBackend) AcceptHandshakeWithPasscode(
+	ctx context.Context, handshakeID, passcode string,
+) (*Handshake, error) {
 	b.mu.Lock("AcceptHandshake")
 	defer b.mu.Unlock()
 
@@ -86,6 +94,10 @@ func (b *InMemoryBackend) AcceptHandshake(ctx context.Context, handshakeID strin
 
 	if h.State != handshakeStateOpen {
 		return nil, handshakeStateError(h.State, handshakeStateAccepted)
+	}
+
+	if err := b.checkPasscodeLocked(h, passcode); err != nil {
+		return nil, err
 	}
 
 	h.State = handshakeStateAccepted
@@ -385,6 +397,14 @@ func (b *InMemoryBackend) InviteAccountToOrganization(
 	notes string,
 	tags []Tag,
 ) (*Handshake, error) {
+	var notify func()
+
+	defer func() {
+		if notify != nil {
+			notify()
+		}
+	}()
+
 	b.mu.Lock("InviteAccountToOrganization")
 	defer b.mu.Unlock()
 
@@ -441,7 +461,28 @@ func (b *InMemoryBackend) InviteAccountToOrganization(
 		h.Resources = append(h.Resources, HandshakeResource{Type: handshakeResourceNotes, Value: notes})
 	}
 
+	var passcode string
+
+	if target.Type == handshakeTargetEmail {
+		code, err := newPasscode()
+		if err != nil {
+			return nil, err
+		}
+
+		passcode = code
+		issued := b.passcodeNow()
+		h.OTP = &HandshakePasscode{
+			Code: code, IssuedAt: issued, NextAvailableAt: issued.Add(passcodeResendCooldown),
+		}
+		h.Resources = append(h.Resources,
+			HandshakeResource{Type: handshakeResourceVerificationMethod, Value: verificationMethodOneTimePasscode})
+	}
+
 	b.handshakes.Put(h)
+
+	if passcode != "" {
+		notify = func() { b.deliverPasscode(context.Background(), target.ID, id, passcode) }
+	}
 
 	return copyHandshake(h), nil
 }
@@ -732,6 +773,11 @@ func copyHandshake(h *Handshake) *Handshake {
 	}
 
 	cp.Resources = copyHandshakeResources(h.Resources)
+
+	if h.OTP != nil {
+		otp := *h.OTP
+		cp.OTP = &otp
+	}
 
 	return &cp
 }

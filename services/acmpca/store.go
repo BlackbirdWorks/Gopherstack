@@ -238,3 +238,8 @@ func (b *InMemoryBackend) Reset() {
 	b.policies = make(map[string]map[string]string)
 	b.idempotency = make(map[string]idempotencyRecord)
 }
+
+// WithRegion returns ctx scoped to region for backend calls made outside a request.
+func WithRegion(ctx context.Context, region string) context.Context {
+	return context.WithValue(ctx, regionContextKey{}, region)
+}

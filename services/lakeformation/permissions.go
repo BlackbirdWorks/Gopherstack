@@ -722,7 +722,10 @@ func (b *InMemoryBackend) resolveLFTagPolicyExpressionLocked(p *LFTagPolicyResou
 // permissions for a path, so tag-derived grants must be resolved here to be
 // visible at all. Caller must hold b.mu for reading.
 func (b *InMemoryBackend) expandLFTagPolicyGrantsLocked(resourceArn string) []*PermissionEntry {
-	target := resourceFromARN(resourceArn)
+	return b.expandLFTagPolicyGrantsForResourceLocked(resourceFromARN(resourceArn))
+}
+
+func (b *InMemoryBackend) expandLFTagPolicyGrantsForResourceLocked(target *Resource) []*PermissionEntry {
 	if target == nil {
 		return nil
 	}

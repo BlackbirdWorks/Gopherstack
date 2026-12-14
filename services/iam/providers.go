@@ -219,6 +219,18 @@ func oidcProviderPathFromURL(rawURL string) string {
 func (b *InMemoryBackend) CreateOpenIDConnectProvider(
 	rawURL string, clientIDs, thumbprints []string,
 ) (*OIDCProvider, error) {
+	return b.CreateOpenIDConnectProviderWithPropagation(rawURL, clientIDs, thumbprints, nil, "")
+}
+
+// CreateOpenIDConnectProviderWithPropagation creates an OIDC provider that may carry a
+// trusted identity propagation context provider and IAM Identity Center association.
+func (b *InMemoryBackend) CreateOpenIDConnectProviderWithPropagation(
+	rawURL string, clientIDs, thumbprints []string, cp *OIDCContextProvider, identityCenterArn string,
+) (*OIDCProvider, error) {
+	if err := validateOIDCPropagation(cp, identityCenterArn); err != nil {
+		return nil, err
+	}
+
 	b.mu.Lock("CreateOpenIDConnectProvider")
 	defer b.mu.Unlock()
 
@@ -243,6 +255,9 @@ func (b *InMemoryBackend) CreateOpenIDConnectProvider(
 		ClientIDList:   append([]string(nil), clientIDs...),
 		ThumbprintList: append([]string(nil), thumbprints...),
 		CreateDate:     time.Now().UTC(),
+
+		ContextProvider:           cloneOIDCContextProvider(cp),
+		IdentityCenterInstanceArn: identityCenterArn,
 	}
 	b.oidcProviders.Put(&p)
 

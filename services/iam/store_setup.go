@@ -48,6 +48,12 @@ func serverCertificatesKeyFn(v *ServerCertificate) string {
 	return v.ServerCertificateName
 }
 func delegationRequestsKeyFn(v *DelegationRequest) string { return v.DelegationID }
+func wiProvidersKeyFn(v *WorkloadIdentityProvider) string { return v.Arn }
+func wiTemplatesKeyFn(v *WorkloadIdentityTemplate) string { return v.Arn }
+func wiDeletionsKeyFn(v *WorkloadIdentityDeletion) string { return v.TaskID }
+func wiDefinitionsKeyFn(v *WorkloadIdentityTemplateDefinition) string {
+	return v.Arn
+}
 func roleTemplateVersionsKeyFn(v *RoleTemplateVersion) string {
 	return roleTemplateVersionKey(v.TemplateArn, v.MinorVersion)
 }
@@ -121,6 +127,22 @@ var tableRegistrations = []func(*InMemoryBackend){
 	func(b *InMemoryBackend) {
 		b.roleTemplateVersions = store.Register(
 			b.registry, "roleTemplateVersions", store.New(roleTemplateVersionsKeyFn),
+		)
+	},
+	func(b *InMemoryBackend) {
+		b.wiProviders = store.Register(b.registry, "workloadIdentityProviders", store.New(wiProvidersKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.wiTemplates = store.Register(b.registry, "workloadIdentityTemplates", store.New(wiTemplatesKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.wiDeletions = store.Register(b.registry, "workloadIdentityDeletions", store.New(wiDeletionsKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.wiDefinitions = store.Register(
+			b.registry,
+			"workloadIdentityTemplateDefinitions",
+			store.New(wiDefinitionsKeyFn),
 		)
 	},
 }

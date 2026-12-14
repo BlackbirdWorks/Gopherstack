@@ -8,19 +8,23 @@
 | Metric | Value |
 | --- | --- |
 | PARITY entries audited | 39 (37 ok, 2 partial) |
-| Known gaps | 1 |
-| Structural gaps (can't be emulated) | 4 |
+| Known gaps | 2 |
+| Structural gaps (can't be emulated) | 7 |
 | Deferred items | 1 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- service/acm@v1.54.1 added 15 operations that are not implemented: DeleteMemberCertificate, DeleteMemberCertificateAuthority, GetInventoryConfiguration, GetInventoryInsights, ListInventoryFindings, ListInventoryRelatedResources, ListInventoryUsages, PutInventoryConfiguration, RenewMemberCertificate, RestoreMemberCertificateAuthority, RevokeMemberCertificate, RevokeMemberIssuedCertificate, SearchInventory, UpdateMemberCertificateAuthority, UpdateMemberCertificateOptions. New SDK surface, not yet modelled.
+- Inventory covers ACM certificates only: PCA_CERTIFICATE related resources, the PcaCertificateArn predicate and the CA_CERTIFICATE relationship of PcaCertificateAuthorityArn match nothing because AWS Private CA issued certificates are not enumerated into the inventory (the acmpca backend holds them; no reader exists yet).
+- ACM operations addressed by certificate ARN (DescribeCertificate, DeleteCertificate, ...) do not compare the ARN account with the caller account; only creation, ListCertificates, SearchCertificates and the organization operations are account-scoped.
 
 ### Structural gaps
 
 These do not block an A grade — no implementation could produce real data here because the underlying data source cannot exist in an emulator.
 
+- Organization inventory is computed live from the certificates in this emulator; there is no collection pipeline, so data retention (DataRetentionDays) has no effect, aggregates are not precomputed, and no usage is reported by agents (AgentReported usages, HOST/EKS_POD targets and USAGE_NOT_OBSERVABLE never occur).
+- SNS expiry notifications are mocked: topic verification settles to VERIFIED and nothing is published (logged as would verify); plan billing is mocked (a scheduled change takes effect after a fixed 30 days).
+- Related-resource metadata omits AcmRenewalSummary and AcmUpdateSummary.
 - TagPolicyException is unwired: no Organizations tag-policy engine exists to trigger it.
 - ACME accounts, AcmeAccountId/AcmeEndpointArn on certificates, and the matching SearchCertificates filter/sort members are never populated: no RFC 8555 ACME server exists.
 - AcmeDomainValidation INVALID status and FailureDetails never occur: validation settles to VALID on a timer because no DNS resolution is performed.

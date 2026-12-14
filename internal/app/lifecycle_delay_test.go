@@ -1,11 +1,11 @@
 package app
 
 import (
-	"github.com/blackbirdworks/gopherstack/internal/cliconfig"
-
 	"archive/zip"
 	"bytes"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -62,6 +62,11 @@ import (
 	wstypes "github.com/aws/aws-sdk-go-v2/service/workspaces/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/blackbirdworks/gopherstack/internal/cliconfig"
+	"github.com/blackbirdworks/gopherstack/pkgs/service"
+	elasticachebackend "github.com/blackbirdworks/gopherstack/services/elasticache"
+	memorydbbackend "github.com/blackbirdworks/gopherstack/services/memorydb"
 )
 
 const (
@@ -70,10 +75,56 @@ const (
 )
 
 type lifecycleKnob struct {
-	set        func(l *cliconfig.LifecycleSettings, d time.Duration)
-	start      func(t *testing.T, cfg aws.Config) func() bool
+	set   func(l *cliconfig.LifecycleSettings, d time.Duration)
+	start func(t *testing.T, cfg aws.Config) func() bool
+	// setClock injects a clock into a backend that settles lazily on read but
+	// opens real listeners on create, which cannot run in a synctest bubble.
+	setClock   func(services []service.Registerable, now func() time.Time)
 	name       string
 	skipGlobal bool
+}
+
+type lifecycleFakeClock struct{ ns atomic.Int64 }
+
+func (c *lifecycleFakeClock) Now() time.Time { return time.Unix(0, c.ns.Load()) }
+
+func (c *lifecycleFakeClock) Advance(d time.Duration) { c.ns.Add(int64(d)) }
+
+func setElastiCacheClock(services []service.Registerable, now func() time.Time) {
+	for _, reg := range services {
+		if h, ok := reg.(*elasticachebackend.Handler); ok {
+			if bk, isBk := h.Backend.(*elasticachebackend.InMemoryBackend); isBk {
+				bk.SetClock(now)
+			}
+		}
+	}
+}
+
+func setMemoryDBClock(services []service.Registerable, now func() time.Time) {
+	for _, reg := range services {
+		if h, ok := reg.(*memorydbbackend.Handler); ok {
+			if bk, isBk := h.Backend.(*memorydbbackend.InMemoryBackend); isBk {
+				bk.SetClock(now)
+			}
+		}
+	}
+}
+
+// advanceUntilSettled steps the synctest bubble clock (no wall time) until
+// transitional reports false; backends settle on their own delay or a
+// reconciler tick (ecs: 5s, quicksight default: 1s), so one fixed sleep is a guess.
+func advanceUntilSettled(t *testing.T, transitional func() bool) {
+	t.Helper()
+
+	for range 200 {
+		time.Sleep(100 * time.Millisecond)
+
+		if !transitional() {
+			return
+		}
+	}
+
+	assert.Fail(t, "never settled within 20s of virtual time")
 }
 
 func zipBytes(t *testing.T) []byte {
@@ -168,8 +219,9 @@ func baseLifecycleKnobs() []lifecycleKnob {
 			},
 		},
 		{
-			name: "elasticache",
-			set:  func(l *cliconfig.LifecycleSettings, d time.Duration) { l.ElastiCache = d },
+			name:     "elasticache",
+			set:      func(l *cliconfig.LifecycleSettings, d time.Duration) { l.ElastiCache = d },
+			setClock: setElastiCacheClock,
 			start: func(t *testing.T, cfg aws.Config) func() bool {
 				t.Helper()
 
@@ -194,8 +246,9 @@ func baseLifecycleKnobs() []lifecycleKnob {
 			},
 		},
 		{
-			name: "memorydb",
-			set:  func(l *cliconfig.LifecycleSettings, d time.Duration) { l.MemoryDB = d },
+			name:     "memorydb",
+			set:      func(l *cliconfig.LifecycleSettings, d time.Duration) { l.MemoryDB = d },
+			setClock: setMemoryDBClock,
 			start: func(t *testing.T, cfg aws.Config) func() bool {
 				t.Helper()
 
@@ -998,8 +1051,27 @@ func TestLifecycleDelayWiring(t *testing.T) {
 				cli.ElasticsearchProcessingDelay = esDelayFor(k.name, lifecycleShortDelay)
 				cli.DynamoDB.CreateDelay = ddbDelayFor(k.name, lifecycleShortDelay)
 
-				poll := k.start(t, newWiredSDKConfig(t, cli))
-				require.Eventually(t, func() bool { return !poll() }, 15*time.Second, 50*time.Millisecond)
+				if k.setClock != nil {
+					clk := &lifecycleFakeClock{}
+					clk.ns.Store(time.Now().UnixNano())
+
+					poll := k.start(t, newWiredInMemorySDKConfig(t, cli, func(s []service.Registerable) {
+						k.setClock(s, clk.Now)
+					}))
+					require.True(t, poll(), "must be transitional before the delay elapses")
+
+					clk.Advance(2 * lifecycleShortDelay)
+					assert.False(t, poll(), "must settle once the clock passes the delay")
+
+					return
+				}
+
+				synctest.Test(t, func(t *testing.T) {
+					poll := k.start(t, newWiredInMemorySDKConfig(t, cli))
+					require.True(t, poll(), "must be transitional before the delay elapses")
+
+					advanceUntilSettled(t, poll)
+				})
 			})
 		})
 	}
@@ -1075,54 +1147,55 @@ func TestLifecycleDelayCloudFront(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			c := cloudfront.NewFromConfig(newWiredSDKConfig(t, CLI{Lifecycle: tt.life}))
-			out, err := c.CreateDistribution(t.Context(), &cloudfront.CreateDistributionInput{
-				DistributionConfig: &cftypes.DistributionConfig{
-					CallerReference: aws.String("lc"),
-					Comment:         aws.String("lc"),
-					Enabled:         aws.Bool(true),
-					Origins: &cftypes.Origins{
-						Quantity: aws.Int32(1),
-						Items: []cftypes.Origin{{
-							Id:         aws.String("o"),
-							DomainName: aws.String("example.com"),
-							CustomOriginConfig: &cftypes.CustomOriginConfig{
-								HTTPPort:             aws.Int32(80),
-								HTTPSPort:            aws.Int32(443),
-								OriginProtocolPolicy: cftypes.OriginProtocolPolicyHttpOnly,
-							},
-						}},
+			synctest.Test(t, func(t *testing.T) {
+				c := cloudfront.NewFromConfig(newWiredInMemorySDKConfig(t, CLI{Lifecycle: tt.life}))
+				out, err := c.CreateDistribution(t.Context(), &cloudfront.CreateDistributionInput{
+					DistributionConfig: &cftypes.DistributionConfig{
+						CallerReference: aws.String("lc"),
+						Comment:         aws.String("lc"),
+						Enabled:         aws.Bool(true),
+						Origins: &cftypes.Origins{
+							Quantity: aws.Int32(1),
+							Items: []cftypes.Origin{{
+								Id:         aws.String("o"),
+								DomainName: aws.String("example.com"),
+								CustomOriginConfig: &cftypes.CustomOriginConfig{
+									HTTPPort:             aws.Int32(80),
+									HTTPSPort:            aws.Int32(443),
+									OriginProtocolPolicy: cftypes.OriginProtocolPolicyHttpOnly,
+								},
+							}},
+						},
+						DefaultCacheBehavior: &cftypes.DefaultCacheBehavior{
+							TargetOriginId:       aws.String("o"),
+							ViewerProtocolPolicy: cftypes.ViewerProtocolPolicyAllowAll,
+							CachePolicyId:        aws.String("658327ea-f89d-4fab-a63d-7e88639e58f6"),
+						},
 					},
-					DefaultCacheBehavior: &cftypes.DefaultCacheBehavior{
-						TargetOriginId:       aws.String("o"),
-						ViewerProtocolPolicy: cftypes.ViewerProtocolPolicyAllowAll,
-						CachePolicyId:        aws.String("658327ea-f89d-4fab-a63d-7e88639e58f6"),
-					},
-				},
-			})
-			require.NoError(t, err)
-			require.Equal(t, "InProgress", aws.ToString(out.Distribution.Status))
+				})
+				require.NoError(t, err)
+				require.Equal(t, "InProgress", aws.ToString(out.Distribution.Status))
 
-			status := func() string {
-				got, gErr := c.GetDistribution(t.Context(), &cloudfront.GetDistributionInput{Id: out.Distribution.Id})
-				require.NoError(t, gErr)
+				status := func() string {
+					got, gErr := c.GetDistribution(
+						t.Context(),
+						&cloudfront.GetDistributionInput{Id: out.Distribution.Id},
+					)
+					require.NoError(t, gErr)
 
-				return aws.ToString(got.Distribution.Status)
-			}
-
-			if tt.wantHeld {
-				tick := time.NewTicker(50 * time.Millisecond)
-				defer tick.Stop()
-
-				for range 14 {
-					<-tick.C
-					require.Equal(t, "InProgress", status())
+					return aws.ToString(got.Distribution.Status)
 				}
 
-				return
-			}
+				if tt.wantHeld {
+					time.Sleep(lifecycleShortDelay)
+					require.Equal(t, "InProgress", status())
 
-			require.Eventually(t, func() bool { return status() == "Deployed" }, 15*time.Second, 50*time.Millisecond)
+					return
+				}
+
+				time.Sleep(2 * lifecycleShortDelay)
+				require.Equal(t, "Deployed", status())
+			})
 		})
 	}
 }
@@ -1153,49 +1226,51 @@ func TestLifecycleDelayQuickSightIngestion(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			c := quicksight.NewFromConfig(newWiredSDKConfig(t, CLI{Lifecycle: tt.life}))
-			_, err := c.CreateDataSet(t.Context(), &quicksight.CreateDataSetInput{
-				AwsAccountId: aws.String("000000000000"),
-				DataSetId:    aws.String("lcds"),
-				Name:         aws.String("lcds"),
-				ImportMode:   qstypes.DataSetImportModeSpice,
-				PhysicalTableMap: map[string]qstypes.PhysicalTable{
-					"pt1": &qstypes.PhysicalTableMemberRelationalTable{Value: qstypes.RelationalTable{
-						DataSourceArn: aws.String("arn:aws:quicksight:us-east-1:000000000000:datasource/ds1"),
-						Name:          aws.String("table1"),
-						InputColumns: []qstypes.InputColumn{
-							{Name: aws.String("col1"), Type: qstypes.InputColumnDataTypeString},
-						},
-					}},
-				},
-			})
-			require.NoError(t, err)
+			synctest.Test(t, func(t *testing.T) {
+				c := quicksight.NewFromConfig(newWiredInMemorySDKConfig(t, CLI{Lifecycle: tt.life}))
+				_, err := c.CreateDataSet(t.Context(), &quicksight.CreateDataSetInput{
+					AwsAccountId: aws.String("000000000000"),
+					DataSetId:    aws.String("lcds"),
+					Name:         aws.String("lcds"),
+					ImportMode:   qstypes.DataSetImportModeSpice,
+					PhysicalTableMap: map[string]qstypes.PhysicalTable{
+						"pt1": &qstypes.PhysicalTableMemberRelationalTable{Value: qstypes.RelationalTable{
+							DataSourceArn: aws.String("arn:aws:quicksight:us-east-1:000000000000:datasource/ds1"),
+							Name:          aws.String("table1"),
+							InputColumns: []qstypes.InputColumn{
+								{Name: aws.String("col1"), Type: qstypes.InputColumnDataTypeString},
+							},
+						}},
+					},
+				})
+				require.NoError(t, err)
 
-			_, err = c.CreateIngestion(t.Context(), &quicksight.CreateIngestionInput{
-				AwsAccountId: aws.String("000000000000"),
-				DataSetId:    aws.String("lcds"),
-				IngestionId:  aws.String("i1"),
-			})
-			require.NoError(t, err)
-
-			running := func() bool {
-				out, dErr := c.DescribeIngestion(t.Context(), &quicksight.DescribeIngestionInput{
+				_, err = c.CreateIngestion(t.Context(), &quicksight.CreateIngestionInput{
 					AwsAccountId: aws.String("000000000000"),
 					DataSetId:    aws.String("lcds"),
 					IngestionId:  aws.String("i1"),
 				})
-				require.NoError(t, dErr)
+				require.NoError(t, err)
 
-				return out.Ingestion.IngestionStatus == qstypes.IngestionStatusRunning
-			}
+				running := func() bool {
+					out, dErr := c.DescribeIngestion(t.Context(), &quicksight.DescribeIngestionInput{
+						AwsAccountId: aws.String("000000000000"),
+						DataSetId:    aws.String("lcds"),
+						IngestionId:  aws.String("i1"),
+					})
+					require.NoError(t, dErr)
 
-			if tt.wantHeld {
-				assert.True(t, running())
-			}
+					return out.Ingestion.IngestionStatus == qstypes.IngestionStatusRunning
+				}
 
-			if tt.wantSettle {
-				require.Eventually(t, func() bool { return !running() }, 15*time.Second, 50*time.Millisecond)
-			}
+				if tt.wantHeld {
+					assert.True(t, running())
+				}
+
+				if tt.wantSettle {
+					advanceUntilSettled(t, running)
+				}
+			})
 		})
 	}
 }

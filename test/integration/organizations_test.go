@@ -230,3 +230,19 @@ func TestIntegration_Organizations_OULifecycle(t *testing.T) {
 		})
 	}
 }
+
+func TestIntegration_Organizations_ResendOneTimePasscode(t *testing.T) {
+	t.Parallel()
+	dumpContainerLogsOnFailure(t)
+	client := createOrganizationsClient(t)
+	ensureOrg(t, client)
+
+	_, err := client.ResendOneTimePasscode(t.Context(), &organizationsSDK.ResendOneTimePasscodeInput{
+		ResourceId: aws.String("h-doesnotexist"),
+	})
+	require.Error(t, err)
+
+	var notFound *organizationsSDKtypes.HandshakeNotFoundException
+
+	require.ErrorAs(t, err, &notFound)
+}

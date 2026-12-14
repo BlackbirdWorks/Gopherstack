@@ -97,6 +97,25 @@ type StorageBackend interface {
 		nextToken string,
 	) ([]*LFOptIn, string)
 
+	CreateRLSPolicy(ctx context.Context, name, filterExpression string, columns []RLSColumn) error
+	GetRLSPolicy(name string) (*RLSPolicy, error)
+	UpdateRLSPolicy(name string, filterExpression *string) error
+	DeleteRLSPolicy(name string) error
+	ListRLSPolicies(maxResults int, nextToken string) ([]*RLSPolicy, string)
+	AttachRLSPolicy(
+		ctx context.Context, name string, resource *Resource, principal *DataLakePrincipal,
+		condition *Condition, setDefault bool,
+	) error
+	DetachRLSPolicy(name string, resource *Resource, principal *DataLakePrincipal, removeDefault bool) error
+	ListRLSPolicyAttachments(
+		policyName string, principal *DataLakePrincipal, resource *Resource, maxResults int, nextToken string,
+	) ([]*RLSPolicyAttachment, string)
+	AnalyzeAccess(
+		principal *DataLakePrincipal, resource *Resource, attrs []ContextAttribute, groups []string,
+	) (*AccessDecision, error)
+	GetGlueFunctionSessionContext(arns []string, durationSeconds *int32) (*GlueFunctionSession, error)
+	GetTemporaryGlueFunctionCredentials(functionArn string) (*TemporaryCredentials, error)
+
 	GetDataLakePrincipal(ctx context.Context) *DataLakePrincipal
 
 	ExtendTransaction(transactionID string) error

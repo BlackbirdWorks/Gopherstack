@@ -141,6 +141,8 @@ type InMemoryBackend struct {
 	metrics                            cwmetric.Sink
 	streamsByRegion                    *store.Index[Stream]
 	channelsByRegion                   *store.Index[Channel]
+	queues                             *store.Table[Queue]
+	queuesByRegion                     *store.Index[Queue]
 	// s3Writer delivers channel-buffered records to S3 general purpose
 	// destinations; nil until wired via SetS3Writer (see cli.go's
 	// wireKinesisS3Delivery, mirroring wireAWSConfigDelivery). Channels are
@@ -199,6 +201,8 @@ func NewInMemoryBackendWithConfig(accountID, region string) *InMemoryBackend {
 	b.streamsByRegion = b.streams.AddIndex("region", func(v *Stream) string { return v.Region })
 	b.channels = store.Register(b.registry, "channels", store.New(channelTableKeyFn))
 	b.channelsByRegion = b.channels.AddIndex("region", func(v *Channel) string { return v.Region })
+	b.queues = store.Register(b.registry, "queues", store.New(func(v *Queue) string { return v.ARN }))
+	b.queuesByRegion = b.queues.AddIndex("region", func(v *Queue) string { return v.Region })
 
 	return b
 }
@@ -336,6 +340,7 @@ func (b *InMemoryBackend) purgeStreamEntry(region, name string, s *Stream, cutof
 			s.Tags.Close()
 		}
 		b.streams.Delete(streamKey(region, name))
+		b.deleteQueuesOnStreamLocked(s.ARN)
 		b.faultsMu.Lock("Purge.faults")
 		delete(b.faultsStore(region), name)
 		b.faultsMu.Unlock()

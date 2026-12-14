@@ -59,4 +59,7 @@ func registerAllTables(b *InMemoryBackend) {
 	b.acmeAccounts = store.Register(b.registry, "acmeAccounts", store.New(acmeAccountKeyFn))
 	b.acmeAccounts.AddIndex("byRegion", acmeAccountRegionIndexFn)
 	b.acmeAccountsByEndpoint = b.acmeAccounts.AddIndex("byEndpoint", acmeAccountEndpointIndexFn)
+
+	b.inventoryConfig = store.Register(b.registry, "inventoryConfig", store.New(inventoryConfigKeyFn))
+	b.inventoryFindings = store.Register(b.registry, "inventoryFindings", store.New(inventoryFindingKeyFn))
 }

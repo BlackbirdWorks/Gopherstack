@@ -51,10 +51,12 @@ type manifestDoc struct {
 	} `json:"manifests"`
 }
 
-func parseManifest(manifest string) (manifestDoc, bool) {
+func parseManifest(manifest string) manifestDoc {
 	var m manifestDoc
 
-	return m, json.Unmarshal([]byte(manifest), &m, jsonx.V1()) == nil
+	_ = json.Unmarshal([]byte(manifest), &m, jsonx.V1())
+
+	return m
 }
 
 // referencedDigests returns every layer/config digest an image manifest

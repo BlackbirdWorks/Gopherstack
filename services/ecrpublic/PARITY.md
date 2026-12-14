@@ -28,6 +28,25 @@ ops:
   CompleteLayerUpload: {wire: ok, errors: ok, state: ok, persist: ok, note: "SHA256 computed from accumulated bytes; verified against a caller-supplied full digest"}
   PutImage: {wire: ok, errors: ok, state: ok, persist: ok, note: "2026-10-05: rejects a manifest referencing layer/config digests never uploaded (LayersNotFoundException) and an OCI index / manifest list whose child manifests were never pushed (ReferencedImagesNotFoundException); imageManifestMediaType is taken from the manifest mediaType when the request omits it, InvalidParameterException when neither carries one; artifactMediaType recorded from artifactType or config.mediaType"}
   BatchDeleteImage: {wire: ok, errors: ok, state: ok, persist: ok}
+  CreatePremiumRepository: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: requires a verified registry (stand-in: non-empty registry DisplayName); 1-5 unique products; starts DRAFT."}
+  DescribePremiumRepositories: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  DeletePremiumRepository: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  GetPremiumRepositoryCatalogData: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  PutPremiumRepositoryCatalogData: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  PutPremiumRepositoryProducts: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  SetRepositoryState: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  GetPremiumRepositoryPolicy: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  SetPremiumRepositoryPolicy: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  DeletePremiumRepositoryPolicy: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  AssociateRepositories: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  DisassociateRepositories: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  DescribeEntitledRepositories: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: Marketplace entitlement is mocked: the registry owner is entitled to its own non-DRAFT premium repos; logs 'would call'."}
+  DescribeEntitledImages: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  DescribeEntitledImageTags: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  SetImageStatus: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: implemented per the pinned SDK schemas and request snapshots."}
+  DescribeImageScanFindings: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: scan is mocked: always COMPLETE with zero findings (no vulnerability database); free repos give UnsupportedCommandException (assumption)."}
+  ListPublisherReports: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: reports generated lazily per completed UTC week/month; counts are zero."}
+  GetDownloadUrlForPublisherReport: {wire: fixed, errors: ok, state: fixed, persist: ok, note: "2026-12-13: download URL is a mock; report counts are zero (no pull tracking)."}
 families:
   Repository: {status: ok, note: "Create/Describe/Delete verified end-to-end against the real aws-sdk-go-v2 client over an httptest server -- ARN (arn:aws:ecr-public::<account>:repository/<name>, no region segment), repositoryUri (public.ecr.aws/<alias>/<name>), and epoch createdAt all round-trip cleanly."}
   CatalogData: {status: ok, note: "Repository- and registry-level catalog data round-trip the full shape (aboutText/description/usageText/architectures/operatingSystems/logoImageBlob). logoUrl is a synthetic placeholder host, not a real asset store."}
@@ -36,9 +55,9 @@ families:
   Registry: {status: ok, note: "DescribeRegistries/Get+PutRegistryCatalogData/GetAuthorizationToken -- see items_still_open for the single-tenant and dummy-credential simplifications."}
   ImagesAndLayers: {status: ok, note: "BatchCheckLayerAvailability/InitiateLayerUpload/UploadLayerPart/CompleteLayerUpload/PutImage/BatchDeleteImage/DescribeImages/DescribeImageTags all mutate real in-memory state: layer bytes are buffered and SHA256-verified, PutImage verifies every layer/config digest a manifest references was actually uploaded first (and every child manifest of an OCI index was pushed), and BatchDeleteImage's by-tag vs by-digest semantics match AWS (by-tag removes only the binding; the image survives untagged)."}
 gaps: []
-items_still_open:
-  - "service/ecrpublic@v1.49.0 added 19 operations that are not implemented: AssociateRepositories, CreatePremiumRepository, DeletePremiumRepository, DeletePremiumRepositoryPolicy, DescribeEntitledImageTags, DescribeEntitledImages, DescribeEntitledRepositories, DescribeImageScanFindings, DescribePremiumRepositories, DisassociateRepositories, GetDownloadUrlForPublisherReport, GetPremiumRepositoryCatalogData, GetPremiumRepositoryPolicy, ListPublisherReports, PutPremiumRepositoryCatalogData, PutPremiumRepositoryProducts, SetImageStatus, SetPremiumRepositoryPolicy, SetRepositoryState. New SDK surface, not yet modelled."
+items_still_open: []
 structural_gaps:
+  - "Premium-repository verification and entitlement are vendor/Marketplace processes: registry verified status is derived from a non-empty registry DisplayName, entitlement is granted to the registry owner for non-DRAFT repos, image scans always return zero findings, and publisher report counts are zero (no pull tracking)."
   - "No Docker Registry v2 data plane: a docker push/pull addresses the repositoryUri host (public.ecr.aws/<alias>/<name>), which needs public DNS and TLS the emulator cannot own, and /v2/ on the emulator port is already claimed by services/ecr, whose embedded distribution registry is itself not coupled to its control-plane state. The layer/image control-plane ops are real (bytes buffered and SHA256-verified, manifests validated, tags tracked) but nothing serves blobs over /v2."
   - "GetAuthorizationToken returns a stable AWS:password credential: with no registry to authenticate against there is nothing for a docker login to be checked by (same convention as services/ecr)."
   - "verified / marketplaceCertified badges are always false: they are set by the AWS Marketplace vendor-verification workflow, a human process no emulator can drive."

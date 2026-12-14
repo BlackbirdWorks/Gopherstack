@@ -130,6 +130,9 @@ type InMemoryBackend struct {
 	tasksByInstance             map[string]map[string]map[string]bool
 	serviceIndex                map[svcRef]bool
 	expressGatewayServices      *store.Table[ExpressGatewayService]
+	gateways                    *store.Table[Gateway]
+	gatewayAssociations         *store.Table[GatewayClusterAssociation]
+	gatewayRoutes               *store.Table[GatewayRoute]
 	daemonRevisions             *store.Table[DaemonRevision]
 	daemonDeployments           *store.Table[DaemonDeployment]
 	daemons                     *store.Table[Daemon] // composite "clusterName/daemonName" key; see daemonsByCluster

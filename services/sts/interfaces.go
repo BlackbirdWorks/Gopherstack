@@ -15,6 +15,7 @@ type StorageBackend interface {
 		input *GetDelegatedAccessTokenInput,
 	) (*GetDelegatedAccessTokenResponse, error)
 	GetFederationToken(input *GetFederationTokenInput) (*GetFederationTokenResponse, error)
+	GetScopedCredentials(input *GetScopedCredentialsInput) (*GetScopedCredentialsResponse, error)
 	GetSessionToken(input *GetSessionTokenInput) (*GetSessionTokenResponse, error)
 	GetWebIdentityToken(input *GetWebIdentityTokenInput) (*GetWebIdentityTokenResponse, error)
 	// ValidateSessionCredential looks up an active session by (accessKeyID, sessionToken) pair.

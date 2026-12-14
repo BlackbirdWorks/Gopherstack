@@ -59,10 +59,10 @@ func (b *InMemoryBackend) RequestCertificate(
 	}
 
 	id := uuid.NewString()
-	certARN := arn.Build("acm", region, b.accountID, "certificate/"+id)
+	certARN := arn.Build("acm", region, b.callerAccount(ctx), "certificate/"+id)
 
 	if certType == "" {
-		certType = "AMAZON_ISSUED"
+		certType = issuanceAmazon
 	}
 
 	renewalEligibility := renewalEligibilityEligible
@@ -464,7 +464,7 @@ func (b *InMemoryBackend) ImportCertificate(
 	}
 
 	id := uuid.NewString()
-	certARN := arn.Build("acm", region, b.accountID, "certificate/"+id)
+	certARN := arn.Build("acm", region, b.callerAccount(ctx), "certificate/"+id)
 
 	cert := &Certificate{
 		ARN:                                certARN,
@@ -814,7 +814,7 @@ func buildListCertFilters(p ListCertificatesParams) listCertFilters {
 
 	keyTypes := p.KeyTypes
 	if len(keyTypes) == 0 {
-		keyTypes = []string{"RSA_1024", "RSA_2048"}
+		keyTypes = []string{keyAlgorithmRSA1024, keyAlgorithmRSA2048}
 	}
 
 	for _, k := range keyTypes {
@@ -889,8 +889,10 @@ func (b *InMemoryBackend) ListCertificates(
 	regionCerts := b.certsByRegion.Get(region)
 	certs := make([]Certificate, 0, len(regionCerts))
 
+	owner := b.callerAccount(ctx)
+
 	for _, c := range regionCerts {
-		if filters.matches(c) {
+		if arnAccount(c.ARN) == owner && filters.matches(c) {
 			certs = append(certs, copyCert(c))
 		}
 	}
@@ -962,6 +964,12 @@ func (b *InMemoryBackend) AddInUseBy(ctx context.Context, certARN, resourceARN s
 	}
 
 	cert.InUseBy = append(cert.InUseBy, resourceARN)
+
+	if cert.UsageObservedAt == nil {
+		cert.UsageObservedAt = make(map[string]time.Time)
+	}
+
+	cert.UsageObservedAt[resourceARN] = time.Now().UTC()
 }
 
 // RemoveInUseBy removes a resource ARN from the certificate's InUseBy list. It is a no-op
@@ -986,6 +994,7 @@ func (b *InMemoryBackend) RemoveInUseBy(ctx context.Context, certARN, resourceAR
 	}
 
 	cert.InUseBy = filtered
+	delete(cert.UsageObservedAt, resourceARN)
 }
 
 // DeleteCertificate removes the certificate with the given ARN.

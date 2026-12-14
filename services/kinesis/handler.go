@@ -213,6 +213,19 @@ func (h *Handler) GetSupportedOperations() []string {
 		"PutResourcePolicy",
 		"ListTagsForResource",
 		"UpdateStreamMode",
+		"UpdateStreamRecordDistributionStrategy",
+		"CreateQueue",
+		"UpdateQueue",
+		"DeleteQueue",
+		"DescribeQueue",
+		"ListQueues",
+		"ReceiveQueueRecords",
+		"AcknowledgeQueueRecords",
+		"UpdateQueueRecordsVisibility",
+		"ReceiveDeadLetterQueueRecords",
+		"AcknowledgeDeadLetterQueueRecords",
+		"UpdateDeadLetterQueueRecordsVisibility",
+		"RestoreDeadLetterQueueRecords",
 		"CreateChannel",
 		"DeleteChannel",
 		"DescribeChannel",
@@ -346,18 +359,32 @@ func (h *Handler) buildOps() map[string]kinesisDispatchFn {
 		"PutResourcePolicy":             h.handlePutResourcePolicy,
 		"ListTagsForResource":           h.handleListTagsForResource,
 		"UpdateStreamMode":              h.handleUpdateStreamMode,
-		"RegisterStreamConsumer":        h.handleRegisterStreamConsumer,
-		"DescribeStreamConsumer":        h.handleDescribeStreamConsumer,
-		"ListStreamConsumers":           h.handleListStreamConsumers,
-		"DeregisterStreamConsumer":      h.handleDeregisterStreamConsumer,
-		"UpdateShardCount":              h.handleUpdateShardCount,
-		"EnableEnhancedMonitoring":      h.handleEnableEnhancedMonitoring,
-		"DisableEnhancedMonitoring":     h.handleDisableEnhancedMonitoring,
-		"CreateChannel":                 h.handleCreateChannel,
-		"DeleteChannel":                 h.handleDeleteChannel,
-		"DescribeChannel":               h.handleDescribeChannel,
-		"ListChannels":                  h.handleListChannels,
-		"UpdateChannel":                 h.handleUpdateChannel,
+
+		"UpdateStreamRecordDistributionStrategy": h.handleUpdateStreamRecordDistributionStrategy,
+		"CreateQueue":                            h.handleCreateQueue,
+		"UpdateQueue":                            h.handleUpdateQueue,
+		"DeleteQueue":                            h.handleDeleteQueue,
+		"DescribeQueue":                          h.handleDescribeQueue,
+		"ListQueues":                             h.handleListQueues,
+		"ReceiveQueueRecords":                    h.handleReceiveQueueRecords,
+		"AcknowledgeQueueRecords":                h.handleAcknowledgeQueueRecords,
+		"UpdateQueueRecordsVisibility":           h.handleUpdateQueueRecordsVisibility,
+		"ReceiveDeadLetterQueueRecords":          h.handleReceiveDeadLetterQueueRecords,
+		"AcknowledgeDeadLetterQueueRecords":      h.handleAcknowledgeDeadLetterQueueRecords,
+		"UpdateDeadLetterQueueRecordsVisibility": h.handleUpdateDeadLetterQueueRecordsVisibility,
+		"RestoreDeadLetterQueueRecords":          h.handleRestoreDeadLetterQueueRecords,
+		"RegisterStreamConsumer":                 h.handleRegisterStreamConsumer,
+		"DescribeStreamConsumer":                 h.handleDescribeStreamConsumer,
+		"ListStreamConsumers":                    h.handleListStreamConsumers,
+		"DeregisterStreamConsumer":               h.handleDeregisterStreamConsumer,
+		"UpdateShardCount":                       h.handleUpdateShardCount,
+		"EnableEnhancedMonitoring":               h.handleEnableEnhancedMonitoring,
+		"DisableEnhancedMonitoring":              h.handleDisableEnhancedMonitoring,
+		"CreateChannel":                          h.handleCreateChannel,
+		"DeleteChannel":                          h.handleDeleteChannel,
+		"DescribeChannel":                        h.handleDescribeChannel,
+		"ListChannels":                           h.handleListChannels,
+		"UpdateChannel":                          h.handleUpdateChannel,
 	}
 }
 
@@ -477,8 +504,30 @@ func resourceErrorDetails(err error) (string, string, int, bool) {
 	}
 }
 
+// queueErrorDetails maps the queue sentinels to their AWS error type, message,
+// and HTTP status; ok=false when err is not a queue error.
+func queueErrorDetails(err error) (string, string, int, bool) {
+	switch {
+	case errors.Is(err, ErrQueueNotFound):
+		return errTypeResourceNotFound, "Queue not found.", http.StatusBadRequest, true
+	case errors.Is(err, ErrQueueAlreadyExists):
+		return errTypeResourceInUse, "A queue with this name already exists.", http.StatusBadRequest, true
+	case errors.Is(err, ErrQueueNotActive):
+		return errTypeResourceInUse, "Queue is not in ACTIVE state.", http.StatusBadRequest, true
+	case errors.Is(err, ErrStreamHasQueues):
+		return errTypeResourceInUse,
+			"The stream has queues. Delete every queue on the stream first.", http.StatusBadRequest, true
+	default:
+		return "", "", 0, false
+	}
+}
+
 // errorDetails maps an error to its Kinesis JSON error type, message, and HTTP status.
 func errorDetails(err error) (string, string, int) {
+	if errType, message, status, ok := queueErrorDetails(err); ok {
+		return errType, message, status
+	}
+
 	if errType, message, status, ok := kmsErrorDetails(err); ok {
 		return errType, message, status
 	}

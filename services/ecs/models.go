@@ -219,6 +219,7 @@ type ServiceRevision struct {
 	CapacityProviderStrategy    []CapacityProviderStrategyItem `json:"capacityProviderStrategy,omitempty"`
 	LoadBalancers               []LoadBalancer                 `json:"loadBalancers,omitempty"`
 	ServiceRegistries           []ServiceRegistry              `json:"serviceRegistries,omitempty"`
+	GatewayConnectors           []GatewayConnector             `json:"gatewayConnectors,omitempty"`
 }
 
 // ---- Capacity provider strategy and cluster setting models ----
@@ -1022,6 +1023,7 @@ type Service struct {
 	Tags                          []Tag                          `json:"tags,omitempty"`
 	LoadBalancers                 []LoadBalancer                 `json:"loadBalancers,omitempty"`
 	ServiceRegistries             []ServiceRegistry              `json:"serviceRegistries,omitempty"`
+	GatewayConnectors             []GatewayConnector             `json:"gatewayConnectors,omitempty"`
 	PlacementConstraints          []PlacementConstraint          `json:"placementConstraints,omitempty"`
 	PlacementStrategy             []PlacementStrategy            `json:"placementStrategy,omitempty"`
 	CapacityProviderStrategy      []CapacityProviderStrategyItem `json:"capacityProviderStrategy,omitempty"`
@@ -1147,6 +1149,7 @@ type CreateServiceInput struct {
 	Tags                          []Tag                          `json:"tags,omitempty"`
 	LoadBalancers                 []LoadBalancer                 `json:"loadBalancers,omitempty"`
 	ServiceRegistries             []ServiceRegistry              `json:"serviceRegistries,omitempty"`
+	GatewayConnectors             []GatewayConnector             `json:"gatewayConnectors,omitempty"`
 	CapacityProviderStrategy      []CapacityProviderStrategyItem `json:"capacityProviderStrategy,omitempty"`
 	PlacementConstraints          []PlacementConstraint          `json:"placementConstraints,omitempty"`
 	PlacementStrategy             []PlacementStrategy            `json:"placementStrategy,omitempty"`
@@ -1174,6 +1177,7 @@ type UpdateServiceInput struct {
 	PlatformVersion               string                         `json:"platformVersion,omitempty"`
 	LoadBalancers                 []LoadBalancer                 `json:"loadBalancers,omitempty"`
 	ServiceRegistries             []ServiceRegistry              `json:"serviceRegistries,omitempty"`
+	GatewayConnectors             []GatewayConnector             `json:"gatewayConnectors,omitempty"`
 	CapacityProviderStrategy      []CapacityProviderStrategyItem `json:"capacityProviderStrategy,omitempty"`
 	PlacementConstraints          []PlacementConstraint          `json:"placementConstraints,omitempty"`
 	PlacementStrategy             []PlacementStrategy            `json:"placementStrategy,omitempty"`

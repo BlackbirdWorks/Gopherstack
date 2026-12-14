@@ -313,7 +313,7 @@ func TestHandlerOpsLen(t *testing.T) {
 		name    string
 		wantLen int
 	}{
-		{name: "fifty_ops", wantLen: 63},
+		{name: "fifty_ops", wantLen: 64},
 	}
 
 	for _, tt := range tests {

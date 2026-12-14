@@ -15,12 +15,13 @@ type jsonStreamModeDetails struct {
 }
 
 type jsonCreateStreamReq struct {
-	StreamModeDetails   *jsonStreamModeDetails `json:"StreamModeDetails,omitempty"`
-	Tags                map[string]string      `json:"Tags,omitempty"`
-	StreamName          string                 `json:"StreamName"`
-	ShardCount          int                    `json:"ShardCount"`
-	MaxRecordSizeInKiB  int                    `json:"MaxRecordSizeInKiB,omitempty"`
-	WarmThroughputMiBps int                    `json:"WarmThroughputMiBps,omitempty"`
+	StreamModeDetails          *jsonStreamModeDetails `json:"StreamModeDetails,omitempty"`
+	Tags                       map[string]string      `json:"Tags,omitempty"`
+	StreamName                 string                 `json:"StreamName"`
+	RecordDistributionStrategy string                 `json:"RecordDistributionStrategy,omitempty"`
+	ShardCount                 int                    `json:"ShardCount"`
+	MaxRecordSizeInKiB         int                    `json:"MaxRecordSizeInKiB,omitempty"`
+	WarmThroughputMiBps        int                    `json:"WarmThroughputMiBps,omitempty"`
 }
 
 type jsonDeleteStreamReq struct {
@@ -49,22 +50,20 @@ type jsonEnhancedMonitoringEntry struct {
 }
 
 type jsonStreamDescriptionSummary struct {
-	StreamModeDetails       *jsonStreamModeDetails        `json:"StreamModeDetails,omitempty"`
-	WarmThroughput          *jsonWarmThroughputObject     `json:"WarmThroughput,omitempty"`
-	StreamName              string                        `json:"StreamName"`
-	StreamARN               string                        `json:"StreamARN"`
-	StreamStatus            string                        `json:"StreamStatus"`
-	EncryptionType          string                        `json:"EncryptionType,omitempty"`
-	KeyID                   string                        `json:"KeyId,omitempty"`
-	EnhancedMonitoring      []jsonEnhancedMonitoringEntry `json:"EnhancedMonitoring"`
-	StreamCreationTimestamp float64                       `json:"StreamCreationTimestamp,omitempty"`
-	RetentionPeriodHours    int                           `json:"RetentionPeriodHours"`
-	OpenShardCount          int                           `json:"OpenShardCount"`
-	// ConsumerCount is the number of registered enhanced fan-out consumers.
-	ConsumerCount int `json:"ConsumerCount"`
-	// MaxRecordSizeInKiB mirrors Stream.MaxRecordSizeBytes (UpdateMaxRecordSize's
-	// wire unit is KiB, not bytes -- see UpdateMaxRecordSizeInput).
-	MaxRecordSizeInKiB int `json:"MaxRecordSizeInKiB"`
+	StreamModeDetails          *jsonStreamModeDetails        `json:"StreamModeDetails,omitempty"`
+	WarmThroughput             *jsonWarmThroughputObject     `json:"WarmThroughput,omitempty"`
+	KeyID                      string                        `json:"KeyId,omitempty"`
+	StreamARN                  string                        `json:"StreamARN"`
+	StreamStatus               string                        `json:"StreamStatus"`
+	EncryptionType             string                        `json:"EncryptionType,omitempty"`
+	StreamName                 string                        `json:"StreamName"`
+	RecordDistributionStrategy string                        `json:"RecordDistributionStrategy,omitempty"`
+	EnhancedMonitoring         []jsonEnhancedMonitoringEntry `json:"EnhancedMonitoring"`
+	StreamCreationTimestamp    float64                       `json:"StreamCreationTimestamp,omitempty"`
+	RetentionPeriodHours       int                           `json:"RetentionPeriodHours"`
+	OpenShardCount             int                           `json:"OpenShardCount"`
+	ConsumerCount              int                           `json:"ConsumerCount"`
+	MaxRecordSizeInKiB         int                           `json:"MaxRecordSizeInKiB"`
 }
 
 type jsonStreamDescription struct {
@@ -150,6 +149,8 @@ func (h *Handler) handleCreateStream(
 		StreamMode:          streamMode,
 		MaxRecordSizeInKiB:  req.MaxRecordSizeInKiB,
 		WarmThroughputMiBps: req.WarmThroughputMiBps,
+
+		RecordDistributionStrategy: req.RecordDistributionStrategy,
 	})
 	if err != nil {
 		if !errors.Is(err, ErrStreamAlreadyExists) {
@@ -330,6 +331,8 @@ func (h *Handler) handleDescribeStreamSummary(
 			StreamCreationTimestamp: float64(out.StreamCreationTimestamp.Unix()),
 			StreamModeDetails:       &jsonStreamModeDetails{StreamMode: out.StreamMode},
 			MaxRecordSizeInKiB:      maxRecordSizeBytes / bytesPerKiB,
+
+			RecordDistributionStrategy: out.RecordDistributionStrategy,
 			WarmThroughput: &jsonWarmThroughputObject{
 				CurrentMiBps: out.CurrentWarmThroughputMiBps,
 				TargetMiBps:  out.WarmThroughputMiBps,

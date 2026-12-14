@@ -13,7 +13,16 @@ import (
 )
 
 type acceptHandshakeRequest struct {
-	HandshakeID string `json:"HandshakeId"`
+	HandshakeID     string `json:"HandshakeId"`
+	OneTimePasscode string `json:"OneTimePasscode,omitempty"`
+}
+
+type resendOneTimePasscodeRequest struct {
+	ResourceID string `json:"ResourceId"`
+}
+
+type resendOneTimePasscodeResponse struct {
+	PasscodesRemaining int `json:"PasscodesRemaining"`
 }
 
 type cancelHandshakeRequest struct {
@@ -240,6 +249,8 @@ func (h *Handler) dispatchHandshakeOps(c *echo.Context, op string, body []byte) 
 		return true, h.handleInviteAccountToOrganization(c, body)
 	case "LeaveOrganization":
 		return true, h.handleLeaveOrganization(c, body)
+	case "ResendOneTimePasscode":
+		return true, h.handleResendOneTimePasscode(c, body)
 	case "ListHandshakesForAccount":
 		return true, h.handleListHandshakesForAccount(c, body)
 	case "ListHandshakesForOrganization":
@@ -283,7 +294,7 @@ func (h *Handler) handleAcceptHandshake(c *echo.Context, body []byte) error {
 		return h.writeError(c, http.StatusBadRequest, "InvalidInputException", "HandshakeId is required")
 	}
 
-	hs, err := h.Backend.AcceptHandshake(c.Request().Context(), req.HandshakeID)
+	hs, err := h.Backend.AcceptHandshakeWithPasscode(c.Request().Context(), req.HandshakeID, req.OneTimePasscode)
 	if err != nil {
 		return h.handleBackendError(c, err)
 	}
@@ -717,4 +728,22 @@ func toHandshakeResourceObjects(rs []HandshakeResource) []handshakeResourceObjec
 	}
 
 	return out
+}
+
+func (h *Handler) handleResendOneTimePasscode(c *echo.Context, body []byte) error {
+	var req resendOneTimePasscodeRequest
+	if err := json.Unmarshal(body, &req, jsonx.V1()); err != nil {
+		return h.writeError(c, http.StatusBadRequest, "SerializationException", "invalid request body")
+	}
+
+	if req.ResourceID == "" {
+		return h.writeError(c, http.StatusBadRequest, errInvalidInput, "ResourceId is required")
+	}
+
+	remaining, err := h.Backend.ResendOneTimePasscode(c.Request().Context(), req.ResourceID)
+	if err != nil {
+		return h.handleBackendError(c, err)
+	}
+
+	return c.JSON(http.StatusOK, resendOneTimePasscodeResponse{PasscodesRemaining: remaining})
 }

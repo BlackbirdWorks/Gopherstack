@@ -63,6 +63,7 @@ ops:
   ListAll: {wire: n/a, state: ok, note: "internal dashboard helper, not a wire op"}
   BatchGetSecretValue: {wire: ok, errors: ok, state: fixed, persist: ok, note: "clock consistency fixed for LastAccessedDate. FIXED 2026-08-30 -- Filters is []types.Filter (api_op_BatchGetSecretValue.go), the identical shared type ListSecretsInput.Filters uses (same 7-key vocabulary: name/description/tag-key/tag-value/primary-region/owning-service/all), but batchMatchesFilters only had switch cases for 4 of the 7 keys -- a primary-region/owning-service/all filter silently matched every secret (no case, no default). Fixed by delegating to secretMatchesFilter (SecretFilter(f) conversion -- BatchGetSecretValueFilter and SecretFilter are field-identical) instead of a separate, narrower switch. See TestBatchGetSecretValue_FilterAllKeyIsHonoured (wrapper_key_filter_negation_test.go), confirmed failing pre-fix (2 results instead of 1)."}
   CancelRotateSecret: {wire: ok, errors: ok, state: ok, persist: ok}
+  ListResourcePolicies: {wire: ok, errors: ok, state: ok, persist: ok, note: "SDK-driven: names of attached policies (default only), MaxResults 1-100, page.Page token, deleted secret rejected; schemas.go v1.52.1 checked"}
   GetResourcePolicy: {wire: ok, errors: ok, state: ok, persist: ok, note: "RLock no longer lazily mutates the region map (see leaks)"}
   PutResourcePolicy: {wire: ok, errors: ok, state: ok, persist: ok, note: "BlockPublicPolicy default-true + wildcard-principal detection correct"}
   DeleteResourcePolicy: {wire: ok, errors: ok, state: ok, persist: ok}
@@ -81,7 +82,8 @@ families:
   concurrency-locking: {status: fixed, note: "see leaks — RLock-guarded reads were lazily mutating the coarse per-region maps; fixed with non-mutating *StoreRO accessors"}
 gaps: []
 items_still_open:
-  - "service/secretsmanager@v1.52.1 added 3 operations that are not implemented: AssociateCrossAccountReplica, DisassociateCrossAccountReplica, ListResourcePolicies. New SDK surface, not yet modelled."
+  - "AssociateCrossAccountReplica and DisassociateCrossAccountReplica not implemented: the backend is single-account (one accountID, every ARN minted with it), so a replica secret in another account (created with CreateSecret CrossAccountPrimaryARN, reported by DescribeSecret CrossAccountPrimary/CrossAccountReplicas) cannot exist to associate with."
+  - "ListResourcePolicies returns only the default policy: the emulator stores one resource policy per secret and has no op to attach named non-default policies."
 structural_gaps:
   - "PutSecretValueInput.RotationToken is a cross-account/assumed-role rotation identity token with no session or trust engine to validate it against."
 deferred:

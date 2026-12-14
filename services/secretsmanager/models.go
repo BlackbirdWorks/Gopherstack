@@ -496,6 +496,24 @@ type GetResourcePolicyInput struct {
 	SecretID string `json:"SecretId"`
 }
 
+// ListResourcePoliciesInput is the request payload for ListResourcePolicies.
+type ListResourcePoliciesInput struct {
+	MaxResults *int64 `json:"MaxResults,omitempty"`
+	SecretID   string `json:"SecretId"`
+	NextToken  string `json:"NextToken,omitempty"`
+}
+
+// ResourcePolicySummary names one resource policy attached to a secret.
+type ResourcePolicySummary struct {
+	PolicyName string `json:"PolicyName"`
+}
+
+// ListResourcePoliciesOutput is the response payload for ListResourcePolicies.
+type ListResourcePoliciesOutput struct {
+	NextToken        string                  `json:"NextToken,omitempty"`
+	ResourcePolicies []ResourcePolicySummary `json:"ResourcePolicies"`
+}
+
 // GetResourcePolicyOutput is the response payload for GetResourcePolicy.
 type GetResourcePolicyOutput struct {
 	// ARN is the full ARN of the secret.

@@ -197,6 +197,8 @@ type StorageBackend interface {
 		input *CreateCustomKeyStoreInput,
 	) (*CreateCustomKeyStoreOutput, error)
 	DeleteCustomKeyStore(ctx context.Context, input *DeleteCustomKeyStoreInput) error
+	Encapsulate(ctx context.Context, input *EncapsulateInput) (*EncapsulateOutput, error)
+	Decapsulate(ctx context.Context, input *DecapsulateInput) (*DecapsulateOutput, error)
 	DeriveSharedSecret(
 		ctx context.Context,
 		input *DeriveSharedSecretInput,

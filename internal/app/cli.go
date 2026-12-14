@@ -5271,6 +5271,7 @@ func registerCloudFormationAndDashboard(
 	wireCloudFormationOrganizations(cfnSvc, byName["Organizations"])
 	wireRAMOrganizations(byName["RAM"], byName["Organizations"])
 	wireOrganizationsIAM(byName["Organizations"], byName["IAM"])
+	wireACMOrganizations(byName)
 	wireQuotaAndObservabilityOrganizations(byName)
 
 	wireVPCLatticeEndpoints(byName["VPCLattice"], byName["EC2"])
@@ -15123,6 +15124,41 @@ func wireOrganizationsIAM(orgReg, iamReg service.Registerable) {
 	}
 
 	orgBk.SetAccountProvisioner(orgAccessRoleProvisioner{iam: iamBk})
+	iamBk.SetOrganizationDirectory(iamOrganizationDirectory{org: orgBk})
+}
+
+// iamOrganizationDirectory answers IAM's organization-level resource checks from the Organizations backend.
+type iamOrganizationDirectory struct {
+	org *organizationsbackend.InMemoryBackend
+}
+
+func (d iamOrganizationDirectory) IAMOrganization() (iambackend.OrganizationInfo, bool) {
+	o, err := d.org.DescribeOrganization()
+	if err != nil {
+		return iambackend.OrganizationInfo{}, false
+	}
+
+	info := iambackend.OrganizationInfo{
+		ID:                  o.ID,
+		ManagementAccountID: o.MasterAccountID,
+		FeatureSet:          o.FeatureSet,
+	}
+
+	if access, aErr := d.org.ListAWSServiceAccessForOrganization(); aErr == nil {
+		for _, sp := range access {
+			if sp.ServicePrincipal == "iam.amazonaws.com" {
+				info.IAMTrustedAccess = true
+			}
+		}
+	}
+
+	if admins, dErr := d.org.ListDelegatedAdministrators("iam.amazonaws.com"); dErr == nil {
+		for _, a := range admins {
+			info.DelegatedAdminAccountIDs = append(info.DelegatedAdminAccountIDs, a.AccountID)
+		}
+	}
+
+	return info, true
 }
 
 // extractServiceName finds the service name for a given Echo context by checking

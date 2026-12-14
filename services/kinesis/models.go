@@ -149,38 +149,25 @@ const (
 
 // Stream represents an in-memory Kinesis stream.
 type Stream struct {
-	CreatedAt time.Time `json:"createdAt"`
-	// ReadyAt is the deadline at which a CREATING/UPDATING/DELETING stream
-	// lazily advances to its terminal state (ACTIVE, or removed for
-	// DELETING) -- see resolveStreamTransitionLocked. Zero when Status is
-	// not mid-transition. Additive persisted field.
-	ReadyAt   time.Time `json:"readyAt"`
-	mu        *lockmetrics.RWMutex
-	Tags      *tags.Tags           `json:"tags,omitempty"`
-	Consumers map[string]*Consumer `json:"consumers,omitempty"`
-	Name      string               `json:"name"`
-	ARN       string               `json:"arn"`
-	// Region is the AWS region this stream lives in. It is the second half of
-	// the composite key (see streamKey in backend.go) that keeps same-named
-	// streams in different regions isolated inside the single flat
-	// store.Table[Stream] — the region-nested map it replaced used the
-	// region as an outer map key instead of a field on Stream itself.
-	Region             string   `json:"region,omitempty"`
-	Status             string   `json:"status"`
-	EncryptionType     string   `json:"encryptionType,omitempty"`
-	KeyID              string   `json:"keyId,omitempty"`
-	StreamMode         string   `json:"streamMode,omitempty"`
-	Shards             []*Shard `json:"shards"`
-	EnhancedMonitoring []string `json:"enhancedMonitoring,omitempty"`
-	RetentionPeriod    int      `json:"retentionPeriod"`
-	// MaxRecordSizeBytes is the per-record data payload size limit for this stream.
-	// Defaults to defaultMaxRecordSizeBytes (1 MiB); updatable via UpdateMaxRecordSize
-	// (wire unit is MaxRecordSizeInKiB; converted to bytes on write via bytesPerKiB).
-	MaxRecordSizeBytes int `json:"maxRecordSizeBytes,omitempty"`
-	// WarmThroughputMiBps is the target; PrevWarmThroughputMiBps is the
-	// Current value reported while the stream is UPDATING.
-	WarmThroughputMiBps     int `json:"warmThroughputMiBps,omitempty"`
-	PrevWarmThroughputMiBps int `json:"prevWarmThroughputMiBps,omitempty"`
+	CreatedAt                  time.Time `json:"createdAt"`
+	ReadyAt                    time.Time `json:"readyAt"`
+	mu                         *lockmetrics.RWMutex
+	Tags                       *tags.Tags           `json:"tags,omitempty"`
+	Consumers                  map[string]*Consumer `json:"consumers,omitempty"`
+	Status                     string               `json:"status"`
+	RecordDistributionStrategy string               `json:"recordDistributionStrategy,omitempty"`
+	Region                     string               `json:"region,omitempty"`
+	Name                       string               `json:"name"`
+	EncryptionType             string               `json:"encryptionType,omitempty"`
+	KeyID                      string               `json:"keyId,omitempty"`
+	StreamMode                 string               `json:"streamMode,omitempty"`
+	ARN                        string               `json:"arn"`
+	Shards                     []*Shard             `json:"shards"`
+	EnhancedMonitoring         []string             `json:"enhancedMonitoring,omitempty"`
+	RetentionPeriod            int                  `json:"retentionPeriod"`
+	MaxRecordSizeBytes         int                  `json:"maxRecordSizeBytes,omitempty"`
+	WarmThroughputMiBps        int                  `json:"warmThroughputMiBps,omitempty"`
+	PrevWarmThroughputMiBps    int                  `json:"prevWarmThroughputMiBps,omitempty"`
 }
 
 // Shard represents a single Kinesis shard within a stream.
@@ -254,20 +241,14 @@ type ShardIterator struct {
 
 // CreateStreamInput is the input for CreateStream.
 type CreateStreamInput struct {
-	StreamName string
-	Region     string
-	AccountID  string
-	StreamMode string
-	ShardCount int
-	// MaxRecordSizeInKiB mirrors CreateStreamInput's own field of the same
-	// name (kinesis@v1.46.4 api_op_CreateStream.go:101-103), not just
-	// UpdateMaxRecordSize's. Zero means "not specified" -- CreateStream keeps
-	// defaultMaxRecordSizeBytes, same as an omitted request member.
-	MaxRecordSizeInKiB int
-	// WarmThroughputMiBps mirrors CreateStreamInput's own field of the same
-	// name (kinesis@v1.46.4 api_op_CreateStream.go:119-121). Zero means "not
-	// specified".
-	WarmThroughputMiBps int
+	StreamName                 string
+	Region                     string
+	AccountID                  string
+	StreamMode                 string
+	RecordDistributionStrategy string
+	ShardCount                 int
+	MaxRecordSizeInKiB         int
+	WarmThroughputMiBps        int
 }
 
 // DeleteStreamInput is the input for DeleteStream.
@@ -291,28 +272,21 @@ type DescribeStreamInput struct {
 
 // DescribeStreamOutput is the output for DescribeStream.
 type DescribeStreamOutput struct {
-	StreamCreationTimestamp time.Time
-	StreamName              string
-	StreamARN               string
-	StreamStatus            string
-	EncryptionType          string
-	StreamMode              string
-	KeyID                   string
-	Shards                  []ShardDescription
-	EnhancedMonitoring      []string
-	RetentionPeriodHours    int
-	// HasMoreShards indicates the shard list was truncated by Limit and more
-	// shards can be fetched with a follow-up call using ExclusiveStartShardID.
-	HasMoreShards bool
-	// MaxRecordSizeBytes and WarmThroughputMiBps mirror the same-named Stream
-	// fields (see UpdateMaxRecordSize/UpdateStreamWarmThroughput). Real
-	// StreamDescriptionSummary carries both (MaxRecordSizeInKiB/WarmThroughput);
-	// StreamDescription (DescribeStream) does not, so only
-	// handleDescribeStreamSummary reads these.
-	MaxRecordSizeBytes  int
-	WarmThroughputMiBps int
-	// CurrentWarmThroughputMiBps lags WarmThroughputMiBps while UPDATING.
+	StreamCreationTimestamp    time.Time
+	KeyID                      string
+	StreamARN                  string
+	StreamStatus               string
+	EncryptionType             string
+	StreamMode                 string
+	StreamName                 string
+	RecordDistributionStrategy string
+	EnhancedMonitoring         []string
+	Shards                     []ShardDescription
+	RetentionPeriodHours       int
+	MaxRecordSizeBytes         int
+	WarmThroughputMiBps        int
 	CurrentWarmThroughputMiBps int
+	HasMoreShards              bool
 }
 
 // ShardDescription describes a shard in a DescribeStream response.

@@ -63,6 +63,21 @@ type StorageBackend interface {
 	TagResource(ctx context.Context, input *TagResourceInput) error
 	UntagResource(ctx context.Context, input *UntagResourceInput) error
 	UpdateStreamMode(ctx context.Context, input *UpdateStreamModeInput) error
+	UpdateStreamRecordDistributionStrategy(ctx context.Context, streamARN, strategy string) error
+	CreateQueue(ctx context.Context, input *CreateQueueInput) (*QueueDescription, error)
+	UpdateQueue(ctx context.Context, queueARN string, attrs *QueueAttributesInput) (*QueueDescription, error)
+	DeleteQueue(ctx context.Context, queueARN string) error
+	DescribeQueue(ctx context.Context, queueARN string) (*QueueDescription, error)
+	ListQueues(ctx context.Context, input *ListQueuesInput) ([]QueueSummary, string, error)
+	ReceiveQueueRecords(ctx context.Context, input *ReceiveQueueRecordsInput) ([]QueueRecord, error)
+	ReceiveDeadLetterQueueRecords(ctx context.Context, input *ReceiveQueueRecordsInput) ([]QueueRecord, error)
+	AcknowledgeQueueRecords(
+		ctx context.Context, queueARN string, handles []string, dead bool,
+	) (*QueueBatchResult, error)
+	RestoreDeadLetterQueueRecords(ctx context.Context, queueARN string, handles []string) (*QueueBatchResult, error)
+	UpdateQueueRecordsVisibility(
+		ctx context.Context, queueARN string, entries []QueueVisibilityEntry, dead bool,
+	) (*QueueBatchResult, error)
 	UpdateAccountSettings(ctx context.Context, input *UpdateAccountSettingsInput) (*UpdateAccountSettingsOutput, error)
 	UpdateMaxRecordSize(ctx context.Context, input *UpdateMaxRecordSizeInput) error
 	UpdateStreamWarmThroughput(

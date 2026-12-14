@@ -110,6 +110,10 @@ func (b *InMemoryBackend) DescribeRepositories(registryID string, names []string
 		out := make([]*Repository, 0, len(all))
 
 		for _, r := range all {
+			if isPremium(r) {
+				continue
+			}
+
 			cp := *r
 			cp.Tags = cloneTagMap(r.Tags)
 			out = append(out, &cp)
@@ -123,9 +127,9 @@ func (b *InMemoryBackend) DescribeRepositories(registryID string, names []string
 	out := make([]*Repository, 0, len(names))
 
 	for _, name := range names {
-		r, ok := b.repos.Get(name)
-		if !ok {
-			return nil, fmt.Errorf("%w: %s", ErrRepositoryNotFound, name)
+		r, err := b.repoOfTypeLocked(name, false)
+		if err != nil {
+			return nil, err
 		}
 
 		cp := *r
@@ -146,9 +150,9 @@ func (b *InMemoryBackend) DeleteRepository(registryID, name string, force bool) 
 		return nil, err
 	}
 
-	repo, ok := b.repos.Get(name)
-	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrRepositoryNotFound, name)
+	repo, err := b.repoOfTypeLocked(name, false)
+	if err != nil {
+		return nil, err
 	}
 
 	if !force && len(b.imagesByRepo.Get(name)) > 0 {
@@ -159,6 +163,7 @@ func (b *InMemoryBackend) DeleteRepository(registryID, name string, force bool) 
 		b.images.Delete(imageTableKey(name, img.ImageDigest))
 	}
 
+	b.clearAssociationLocked(repo)
 	b.repos.Delete(name)
 	delete(b.tagIndex, name)
 	delete(b.uploadedLayers, name)
@@ -174,4 +179,17 @@ func cloneTagMap(tags map[string]string) map[string]string {
 	maps.Copy(out, tags)
 
 	return out
+}
+
+func isPremium(r *Repository) bool { return r.Type == repositoryTypePremium }
+
+// repoOfTypeLocked fetches a repository of the requested type; the other
+// type's repositories are invisible to it. Caller must hold b.mu.
+func (b *InMemoryBackend) repoOfTypeLocked(name string, premium bool) (*Repository, error) {
+	repo, ok := b.repos.Get(name)
+	if !ok || isPremium(repo) != premium {
+		return nil, fmt.Errorf("%w: %s", ErrRepositoryNotFound, name)
+	}
+
+	return repo, nil
 }

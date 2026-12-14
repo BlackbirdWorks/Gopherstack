@@ -18,6 +18,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
+	acmsdk "github.com/aws/aws-sdk-go-v2/service/acm"
+	acmtypes "github.com/aws/aws-sdk-go-v2/service/acm/types"
+	organizationsSDK "github.com/aws/aws-sdk-go-v2/service/organizations"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -268,4 +273,58 @@ func TestIntegration_ACM_GetCertificate(t *testing.T) {
 	assert.Equal(t, http.StatusOK, getResp.StatusCode, "body: %s", getBody)
 	assert.Contains(t, getBody, "Certificate")
 	assert.Contains(t, getBody, "BEGIN CERTIFICATE")
+}
+
+func TestIntegration_ACM_OrganizationInventory(t *testing.T) {
+	t.Parallel()
+	dumpContainerLogsOnFailure(t)
+
+	ctx := t.Context()
+	orgClient := createOrganizationsClient(t)
+	ensureOrg(t, orgClient)
+
+	_, err := orgClient.EnableAWSServiceAccess(ctx, &organizationsSDK.EnableAWSServiceAccessInput{
+		ServicePrincipal: aws.String("acm.amazonaws.com"),
+	})
+	require.NoError(t, err)
+
+	client := createACMClient(t)
+
+	put, err := client.PutInventoryConfiguration(ctx, &acmsdk.PutInventoryConfigurationInput{
+		AccountScope:  &acmtypes.AccountScope{Mode: acmtypes.AccountScopeModeAllAccounts},
+		RegionalScope: &acmtypes.RegionalScope{Mode: acmtypes.RegionalScopeModeAllRegions},
+		Status:        acmtypes.InventoryStatusEnabled,
+		InventoryTier: acmtypes.InventoryTierEssentials,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "us-east-1", aws.ToString(put.Configuration.HomeRegion))
+
+	cert, err := client.RequestCertificate(ctx, &acmsdk.RequestCertificateInput{
+		DomainName: aws.String("inventory-" + uuid.NewString()[:8] + ".example.com"),
+	})
+	require.NoError(t, err)
+
+	found, err := client.SearchInventory(ctx, &acmsdk.SearchInventoryInput{
+		Filter: &acmtypes.InventoryFilterStatementMemberFilter{
+			Value: &acmtypes.InventoryFilterPredicateMemberIdentifier{Value: aws.ToString(cert.CertificateArn)},
+		},
+	})
+	require.NoError(t, err)
+	require.Len(t, found.Certificates, 1)
+	assert.Equal(t, aws.ToString(cert.CertificateArn), aws.ToString(found.Certificates[0].Identifier))
+
+	findings, err := client.ListInventoryFindings(
+		ctx,
+		&acmsdk.ListInventoryFindingsInput{CertificateIdentifier: cert.CertificateArn},
+	)
+	require.NoError(t, err)
+	assert.EqualValues(t, len(findings.Findings), aws.ToInt64(findings.TotalCount))
+
+	related, err := client.ListInventoryRelatedResources(
+		ctx,
+		&acmsdk.ListInventoryRelatedResourcesInput{CertificateIdentifier: cert.CertificateArn},
+	)
+	require.NoError(t, err)
+	require.Len(t, related.RelatedResources, 1)
+	assert.Equal(t, acmtypes.RelatedResourceTypeAcmCertificate, related.RelatedResources[0].ResourceType)
 }

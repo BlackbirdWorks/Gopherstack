@@ -56,15 +56,30 @@ func validateKeySpecUsage(keySpec, keyUsage string) error {
 				keyUsage,
 			)
 		}
+	default:
+		return validateFixedUsageSpec(keySpec, keyUsage)
+	}
+
+	return nil
+}
+
+func validateFixedUsageSpec(keySpec, keyUsage string) error {
+	var want, family string
+
+	switch keySpec {
+	case keySpecMLKEM512, keySpecMLKEM768, keySpecMLKEM1024:
+		want, family = KeyUsageEncapsulateDecapsulate, "ML-KEM"
 	case keySpecHMAC256, keySpecHMAC384, keySpecHMAC512:
-		if keyUsage != "" && keyUsage != KeyUsageGenerateMac {
-			return fmt.Errorf(
-				"%w: key spec %q is not compatible with key usage %q; HMAC keys require GENERATE_VERIFY_MAC",
-				ErrUnsupportedParameter,
-				keySpec,
-				keyUsage,
-			)
-		}
+		want, family = KeyUsageGenerateMac, "HMAC"
+	default:
+		return nil
+	}
+
+	if keyUsage != "" && keyUsage != want {
+		return fmt.Errorf(
+			"%w: key spec %q is not compatible with key usage %q; %s keys require %s",
+			ErrUnsupportedParameter, keySpec, keyUsage, family, want,
+		)
 	}
 
 	return nil
@@ -149,6 +164,8 @@ func deriveKeySpecUsage(keySpec, keyUsage string) (string, string) {
 			keyUsage = KeyUsageEncryptDecrypt
 		case keySpecHMAC256, keySpecHMAC384, keySpecHMAC512:
 			keyUsage = KeyUsageGenerateMac
+		case keySpecMLKEM512, keySpecMLKEM768, keySpecMLKEM1024:
+			keyUsage = KeyUsageEncapsulateDecapsulate
 		default:
 			// RSA and ECC specs default to SIGN_VERIFY unless the caller specified otherwise.
 			keyUsage = KeyUsageSignVerify

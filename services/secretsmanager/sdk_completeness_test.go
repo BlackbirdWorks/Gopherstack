@@ -22,6 +22,5 @@ func TestSDKCompleteness(t *testing.T) {
 	sdkcheck.CheckCompleteness(t, &secretsmanagersdk.Client{}, h.GetSupportedOperations(), []string{
 		"AssociateCrossAccountReplica",
 		"DisassociateCrossAccountReplica",
-		"ListResourcePolicies",
 	})
 }

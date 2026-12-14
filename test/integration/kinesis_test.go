@@ -706,3 +706,69 @@ func TestIntegration_Kinesis_ResourcePolicy_RoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.JSONEq(t, policyDoc, aws.ToString(getOut.Policy))
 }
+
+// TestIntegration_Kinesis_QueueLifecycle drives a queue end to end against the
+// built container: create, deliver, acknowledge, delete.
+func TestIntegration_Kinesis_QueueLifecycle(t *testing.T) {
+	t.Parallel()
+	dumpContainerLogsOnFailure(t)
+	client := createKinesisClient(t)
+	ctx := t.Context()
+
+	streamName := "queue-stream-" + uuid.NewString()
+	_, err := client.CreateStream(ctx, &kinesis.CreateStreamInput{
+		StreamName:        aws.String(streamName),
+		StreamModeDetails: &kinesistypes.StreamModeDetails{StreamMode: kinesistypes.StreamModeOnDemand},
+	})
+	require.NoError(t, err)
+	waitKinesisStreamActive(ctx, t, client, streamName)
+
+	sum, err := client.DescribeStreamSummary(
+		ctx,
+		&kinesis.DescribeStreamSummaryInput{StreamName: aws.String(streamName)},
+	)
+	require.NoError(t, err)
+	streamARN := aws.ToString(sum.StreamDescriptionSummary.StreamARN)
+
+	q, err := client.CreateQueue(ctx, &kinesis.CreateQueueInput{
+		QueueName: aws.String("q-" + uuid.NewString()),
+		StreamConfigurationList: []kinesistypes.QueueStreamConfiguration{{
+			StreamARN: aws.String(streamARN),
+			StartingPosition: &kinesistypes.QueueStartingPosition{
+				Type: kinesistypes.QueueStartingPositionTypeTrimHorizon,
+			},
+		}},
+	})
+	require.NoError(t, err)
+
+	queueARN := q.QueueDescription.QueueARN
+	require.Eventually(t, func() bool {
+		d, derr := client.DescribeQueue(ctx, &kinesis.DescribeQueueInput{QueueARN: queueARN})
+
+		return derr == nil && d.QueueDescription.QueueStatus == kinesistypes.QueueStatusActive
+	}, 10*time.Second, 100*time.Millisecond)
+
+	_, err = client.PutRecord(ctx, &kinesis.PutRecordInput{
+		StreamName: aws.String(streamName), PartitionKey: aws.String("k"), Data: []byte("hello"),
+	})
+	require.NoError(t, err)
+
+	rec, err := client.ReceiveQueueRecords(ctx, &kinesis.ReceiveQueueRecordsInput{
+		QueueARN: queueARN, WaitTimeSeconds: aws.Int32(5),
+	})
+	require.NoError(t, err)
+	require.Len(t, rec.QueueRecords, 1)
+	assert.Equal(t, []byte("hello"), rec.QueueRecords[0].Data)
+
+	ack, err := client.AcknowledgeQueueRecords(ctx, &kinesis.AcknowledgeQueueRecordsInput{
+		QueueARN: queueARN,
+		Entries: []kinesistypes.AcknowledgeQueueRecordsRequestEntry{
+			{ReceiptHandle: rec.QueueRecords[0].ReceiptHandle},
+		},
+	})
+	require.NoError(t, err)
+	assert.Len(t, ack.Successful, 1)
+
+	_, err = client.DeleteQueue(ctx, &kinesis.DeleteQueueInput{QueueARN: queueARN})
+	require.NoError(t, err)
+}

@@ -136,3 +136,12 @@ func roleNameFromResource(resource string) string {
 
 	return name
 }
+
+func generateSessionTokenBytes(n int) ([]byte, error) {
+	buf := make([]byte, n)
+	if _, err := rand.Read(buf); err != nil {
+		return nil, err
+	}
+
+	return buf, nil
+}

@@ -135,6 +135,9 @@ func (h *Handler) buildOps() map[string]service.JSONOpFunc {
 	maps.Copy(ops, h.buildAuthOps())
 	maps.Copy(ops, h.buildImageOps())
 	maps.Copy(ops, h.buildLayerOps())
+	maps.Copy(ops, h.buildPremiumOps())
+	maps.Copy(ops, h.buildEntitledOps())
+	maps.Copy(ops, h.buildReportOps())
 
 	return ops
 }
@@ -226,6 +229,15 @@ func classifyError(err error) (int, string) {
 		{ErrImageAlreadyExists, "ImageAlreadyExistsException"},
 		{ErrImageDigestDoesNotMatch, "ImageDigestDoesNotMatchException"},
 		{ErrImageTagAlreadyExists, "ImageTagAlreadyExistsException"},
+		{ErrValidation, "ValidationException"},
+		{ErrAssociationAlreadyExists, "AssociationAlreadyExistsException"},
+		{ErrAssociationNotFound, "AssociationNotFoundException"},
+		{ErrLimitExceeded, "LimitExceededException"},
+		{ErrDeletionNotAllowed, "DeletionNotAllowedException"},
+		{ErrEntitlementNotFound, "EntitlementNotFoundException"},
+		{ErrPublisherReportNotFound, "PublisherReportNotFoundException"},
+		{ErrScanNotFound, "ScanNotFoundException"},
+		{ErrUnsupportedCommand, "UnsupportedCommandException"},
 		{ErrInvalidParameter, "InvalidParameterException"},
 	}
 

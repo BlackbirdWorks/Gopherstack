@@ -116,6 +116,7 @@ func (b *InMemoryBackend) purgeClusterLocked(name string) {
 	}
 
 	b.purgeDaemonsLocked(name)
+	b.purgeGatewayStateForClusterLocked(name)
 
 	b.clusters.Delete(name)
 	b.deleteServicesForClusterLocked(name)

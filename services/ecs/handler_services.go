@@ -128,6 +128,7 @@ type createServiceInput struct {
 	Tags                          []Tag                             `json:"tags,omitempty"`
 	LoadBalancers                 []loadBalancerInput               `json:"loadBalancers,omitempty"`
 	ServiceRegistries             []serviceRegistryInput            `json:"serviceRegistries,omitempty"`
+	GatewayConnectors             []GatewayConnector                `json:"gatewayConnectors,omitempty"`
 	CapacityProviderStrategy      []cpStrategyItemInput             `json:"capacityProviderStrategy,omitempty"`
 	PlacementConstraints          []placementConstraintInput        `json:"placementConstraints,omitempty"`
 	PlacementStrategy             []placementStrategyInput          `json:"placementStrategy,omitempty"`
@@ -160,6 +161,7 @@ func (h *Handler) handleCreateService(
 		Tags:                          in.Tags,
 		LoadBalancers:                 toLoadBalancers(in.LoadBalancers),
 		ServiceRegistries:             toServiceRegistries(in.ServiceRegistries),
+		GatewayConnectors:             in.GatewayConnectors,
 		DeploymentConfiguration:       toDeploymentConfiguration(in.DeploymentConfiguration),
 		DeploymentController:          toDeploymentController(in.DeploymentController),
 		NetworkConfiguration:          toNetworkConfiguration(in.NetworkConfiguration),
@@ -280,6 +282,7 @@ type updateServiceInput struct {
 	PlatformVersion               string                            `json:"platformVersion,omitempty"`
 	LoadBalancers                 []loadBalancerInput               `json:"loadBalancers,omitempty"`
 	ServiceRegistries             []serviceRegistryInput            `json:"serviceRegistries,omitempty"`
+	GatewayConnectors             []GatewayConnector                `json:"gatewayConnectors,omitempty"`
 	CapacityProviderStrategy      []cpStrategyItemInput             `json:"capacityProviderStrategy,omitempty"`
 	PlacementConstraints          []placementConstraintInput        `json:"placementConstraints,omitempty"`
 	PlacementStrategy             []placementStrategyInput          `json:"placementStrategy,omitempty"`
@@ -304,6 +307,7 @@ func (h *Handler) handleUpdateService(
 		EnableECSManagedTags:          in.EnableECSManagedTags,
 		LoadBalancers:                 toLoadBalancers(in.LoadBalancers),
 		ServiceRegistries:             toServiceRegistries(in.ServiceRegistries),
+		GatewayConnectors:             in.GatewayConnectors,
 		NetworkConfiguration:          toNetworkConfiguration(in.NetworkConfiguration),
 		TaskDefinition:                in.TaskDefinition,
 		DesiredCount:                  in.DesiredCount,

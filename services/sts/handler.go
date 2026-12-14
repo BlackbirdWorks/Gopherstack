@@ -89,7 +89,8 @@ func (h *Handler) GetSupportedOperations() []string {
 		"GetCallerIdentity",
 		"GetDelegatedAccessToken",
 		"GetFederationToken",
-		"GetSessionToken",
+		opGetScoped,
+		opGetSessionToken,
 		"GetWebIdentityToken",
 	}
 }
@@ -224,10 +225,8 @@ func (h *Handler) dispatch(ctx context.Context, r *http.Request) (any, error) {
 		return h.dispatchGetDelegatedAccessToken(r)
 	case "GetFederationToken":
 		return h.dispatchGetFederationToken(r)
-	case "GetSessionToken":
-		return h.dispatchGetSessionToken(r)
-	case "GetWebIdentityToken":
-		return h.dispatchGetWebIdentityToken(r)
+	case opGetScoped, opGetSessionToken, "GetWebIdentityToken":
+		return h.dispatchTokenAction(action, r)
 	case "GetAccessKeyInfo":
 		return h.dispatchGetAccessKeyInfo(r)
 	case "DecodeAuthorizationMessage":
@@ -305,7 +304,8 @@ func mapNamedExceptionToCode(reqErr error) (string, int) {
 		return "InvalidClientTokenId", http.StatusBadRequest
 	case errors.Is(reqErr, ErrMissingAction), errors.Is(reqErr, ErrInvalidAction):
 		return invalidAction, http.StatusBadRequest
-	case errors.Is(reqErr, ErrIDPRejectedClaim), errors.Is(reqErr, ErrAccessDenied):
+	case errors.Is(reqErr, ErrIDPRejectedClaim), errors.Is(reqErr, ErrAccessDenied),
+		errors.Is(reqErr, ErrScopedCredentialsNeedSession), errors.Is(reqErr, ErrScopedPolicyLayersExceeded):
 		return "AccessDenied", http.StatusForbidden
 	}
 

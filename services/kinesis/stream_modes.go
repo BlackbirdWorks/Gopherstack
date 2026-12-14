@@ -89,7 +89,14 @@ func (b *InMemoryBackend) UpdateStreamMode(ctx context.Context, input *UpdateStr
 	// does not touch. ON_DEMAND -> PROVISIONED also keeps the current shard
 	// count as the new provisioned baseline; AWS does not reshard on that
 	// direction either.
+	if newMode == streamModeProvisioned && b.queuesOnStreamLocked(stream.ARN) > 0 {
+		return ErrStreamHasQueues
+	}
+
 	stream.StreamMode = newMode
+	if newMode == streamModeProvisioned {
+		stream.RecordDistributionStrategy = ""
+	}
 
 	// WarmThroughputMiBps is "only valid when the stream mode is being
 	// updated to on-demand" (api_op_UpdateStreamMode.go); a value supplied
