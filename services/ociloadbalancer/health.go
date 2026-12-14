@@ -31,6 +31,7 @@ const (
 
 // hstate is the runtime health of one backend.
 type hstate struct {
+	done       chan struct{}
 	lastTime   time.Time
 	nextDue    time.Time
 	status     string
@@ -99,7 +100,7 @@ func (d *dataPlane) collectTargets(lbID, set string) []probeTarget {
 			for _, be := range bs.Backends {
 				out = append(out, probeTarget{
 					rt: rt, be: be, key: healthKey(id, name, be.Name), hc: bs.HealthChecker, tlsOn: bs.SSL != nil,
-					retries: bs.HealthChecker.Retries, dialer: d.dialer.DialContext,
+					retries: bs.HealthChecker.Retries, dialer: d.dial,
 				})
 			}
 		}
@@ -117,7 +118,11 @@ func (d *dataPlane) runDueChecks(lbID, set string) {
 
 	now := d.b.clock()
 
-	var run []probeTarget
+	var (
+		run     []probeTarget
+		running []<-chan struct{}
+		doneChs []chan struct{}
+	)
 
 	d.mu.Lock("runDueChecks")
 
@@ -134,11 +139,18 @@ func (d *dataPlane) runDueChecks(lbID, set string) {
 			continue
 		}
 
-		if st.claimed || now.Before(st.nextDue) {
+		if st.claimed {
+			running = append(running, st.done)
+
 			continue
 		}
 
-		st.claimed = true
+		if now.Before(st.nextDue) {
+			continue
+		}
+
+		st.claimed, st.done = true, make(chan struct{})
+		doneChs = append(doneChs, st.done)
 		st.nextDue = now.Add(time.Duration(t.hc.IntervalInMillis) * time.Millisecond)
 		run = append(run, t)
 	}
@@ -147,7 +159,7 @@ func (d *dataPlane) runDueChecks(lbID, set string) {
 
 	done := make(chan struct{}, len(run))
 
-	for _, t := range run {
+	for i, t := range run {
 		go func() {
 			res := probe(t)
 
@@ -157,6 +169,7 @@ func (d *dataPlane) runDueChecks(lbID, set string) {
 				st.claimed = false
 			}
 			d.mu.Unlock()
+			close(doneChs[i])
 
 			done <- struct{}{}
 		}()
@@ -164,6 +177,10 @@ func (d *dataPlane) runDueChecks(lbID, set string) {
 
 	for range run {
 		<-done
+	}
+
+	for _, ch := range running {
+		<-ch
 	}
 }
 

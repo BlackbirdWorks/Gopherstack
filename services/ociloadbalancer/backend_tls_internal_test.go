@@ -81,7 +81,7 @@ func TestDialTLSBoundsHandshake(t *testing.T) {
 				}
 			})
 
-			d := &dataPlane{dialer: &net.Dialer{}, dialLimit: tt.limit}
+			d := &dataPlane{dial: (&net.Dialer{}).DialContext, dialLimit: tt.limit}
 			base := &tls.Config{MinVersion: tls.VersionTLS12}
 			guard, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 			defer cancel()

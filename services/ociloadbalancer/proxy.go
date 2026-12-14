@@ -620,7 +620,7 @@ func (d *dataPlane) dialBackend(
 	ctx, cancel := context.WithTimeout(ctx, d.dialTimeout())
 	defer cancel()
 
-	conn, err := d.dialer.DialContext(ctx, "tcp", net.JoinHostPort(be.IPAddress, itoa(be.Port)))
+	conn, err := d.dial(ctx, "tcp", net.JoinHostPort(be.IPAddress, itoa(be.Port)))
 	if err != nil {
 		return nil, fmt.Errorf("dial backend: %w", err)
 	}
