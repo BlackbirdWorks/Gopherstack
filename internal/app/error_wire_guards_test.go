@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/labstack/echo/v5"
@@ -90,7 +91,26 @@ func runProbe(
 	return rec.Code, rec.Header(), rec.Body.String(), true
 }
 
+//nolint:gochecknoglobals // one process-wide probe sweep shared by the error-body guards
+var (
+	errorProbesOnce  sync.Once
+	errorProbesCache []errorProbe
+	errorProbesNames []string
+)
+
+// collectErrorProbes probes every operation once per process; the guards
+// below only read the result.
 func collectErrorProbes(t *testing.T) ([]errorProbe, []string) {
+	t.Helper()
+
+	errorProbesOnce.Do(func() {
+		errorProbesCache, errorProbesNames = runErrorProbes(t)
+	})
+
+	return errorProbesCache, errorProbesNames
+}
+
+func runErrorProbes(t *testing.T) ([]errorProbe, []string) {
 	t.Helper()
 
 	var probeResults []errorProbe

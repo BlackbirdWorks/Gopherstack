@@ -55,7 +55,14 @@ func serviceAliases() map[string]string {
 func normServiceKey(s string) string {
 	s = strfold.Fold(strings.TrimSpace(s))
 
-	return strings.NewReplacer("-", "", "_", "", ".", "", " ", "").Replace(s)
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case '-', '_', '.', ' ':
+			return -1
+		default:
+			return r
+		}
+	}, s)
 }
 
 func canonicalServiceKey(s string) string {

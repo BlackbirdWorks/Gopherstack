@@ -269,8 +269,7 @@ func TestRoutingCorpusCoversServices(t *testing.T) {
 	assert.Empty(t, missing, "services never selected by the corpus")
 }
 
-func cborCovered(name string, rc routingCase) bool {
-	shape := routegates.CBORGates()[name]
+func cborCovered(shape string, rc routingCase) bool {
 	path, _ := splitURI(rc.uri)
 
 	return shape != "" && strings.HasPrefix(path, "/service/"+shape+"/operation/")
