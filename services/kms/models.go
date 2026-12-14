@@ -977,6 +977,38 @@ type DeriveSharedSecretOutput struct {
 	SharedSecret          []byte `json:"SharedSecret"`
 }
 
+// EncapsulateInput is the request payload for Encapsulate.
+type EncapsulateInput struct {
+	KeyID                  string   `json:"KeyId"`
+	EncapsulationAlgorithm string   `json:"EncapsulationAlgorithm"`
+	GrantTokens            []string `json:"GrantTokens,omitempty"`
+	DryRun                 bool     `json:"DryRun,omitempty"`
+}
+
+// EncapsulateOutput is the response payload for Encapsulate.
+type EncapsulateOutput struct {
+	KeyID                      string `json:"KeyId"`
+	EncapsulationAlgorithm     string `json:"EncapsulationAlgorithm"`
+	SharedSecret               []byte `json:"SharedSecret"`
+	SharedSecretCiphertextBlob []byte `json:"SharedSecretCiphertextBlob"`
+}
+
+// DecapsulateInput is the request payload for Decapsulate.
+type DecapsulateInput struct {
+	KeyID                      string   `json:"KeyId"`
+	EncapsulationAlgorithm     string   `json:"EncapsulationAlgorithm"`
+	SharedSecretCiphertextBlob []byte   `json:"SharedSecretCiphertextBlob"`
+	GrantTokens                []string `json:"GrantTokens,omitempty"`
+	DryRun                     bool     `json:"DryRun,omitempty"`
+}
+
+// DecapsulateOutput is the response payload for Decapsulate.
+type DecapsulateOutput struct {
+	KeyID                  string `json:"KeyId"`
+	EncapsulationAlgorithm string `json:"EncapsulationAlgorithm"`
+	SharedSecret           []byte `json:"SharedSecret"`
+}
+
 // GenerateDataKeyPairInput is the request payload for GenerateDataKeyPair.
 type GenerateDataKeyPairInput struct {
 	// EncryptionContext is the optional encryption context for the wrapping key.

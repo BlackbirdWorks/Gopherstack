@@ -7,6 +7,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/hmac"
+	"crypto/mlkem"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha1" //nolint:gosec // SHA-1 is required for RSA-OAEP-SHA-1 (AWS compatibility)
@@ -76,15 +77,17 @@ type keyMaterial struct {
 	gcm          cipher.AEAD
 	rsaKey       *rsa.PrivateKey
 	ecKey        *ecdsa.PrivateKey
+	mlkem768     *mlkem.DecapsulationKey768
+	mlkem1024    *mlkem.DecapsulationKey1024
 	symmetricKey []byte
 }
 
 // serializedKeyMaterial is the JSON-serializable form of keyMaterial for persistence.
 type serializedKeyMaterial struct {
-	// SymmetricKey holds raw AES key bytes for symmetric keys.
+	MLKEMSpec    string `json:"mlkem_spec,omitempty"`
 	SymmetricKey []byte `json:"symmetric_key,omitempty"`
-	// PrivKeyDER holds PKCS#8 DER-encoded private key for asymmetric keys.
-	PrivKeyDER []byte `json:"priv_key_der,omitempty"`
+	PrivKeyDER   []byte `json:"priv_key_der,omitempty"`
+	MLKEMSeed    []byte `json:"mlkem_seed,omitempty"`
 }
 
 // generateKeyMaterial creates real cryptographic key material for the given key spec.
@@ -109,6 +112,8 @@ func generateKeyMaterial(keySpec string) (*keyMaterial, error) {
 		return generateECKeyMaterial(elliptic.P384())
 	case keySpecECCP521:
 		return generateECKeyMaterial(elliptic.P521())
+	case keySpecMLKEM512, keySpecMLKEM768, keySpecMLKEM1024:
+		return generateMLKEMKeyMaterial(keySpec)
 	case keySpecHMAC256:
 		return generateHMACKeyMaterial(hmac256Bytes)
 	case keySpecHMAC384:
@@ -542,6 +547,10 @@ func verifyECDSA(digest, signature []byte, pub *ecdsa.PublicKey) error {
 
 // publicKeyDER returns the DER-encoded SubjectPublicKeyInfo for the key material's public key.
 func publicKeyDER(km *keyMaterial) ([]byte, error) {
+	if der, ok, err := mlkemPublicKeyDER(km); ok {
+		return der, err
+	}
+
 	var pub crypto.PublicKey
 
 	switch {
@@ -565,6 +574,10 @@ func publicKeyDER(km *keyMaterial) ([]byte, error) {
 func marshalKeyMaterial(km *keyMaterial) (serializedKeyMaterial, error) {
 	if km.symmetricKey != nil {
 		return serializedKeyMaterial{SymmetricKey: km.symmetricKey}, nil
+	}
+
+	if spec, seed, ok := mlkemSeed(km); ok {
+		return serializedKeyMaterial{MLKEMSeed: seed, MLKEMSpec: spec}, nil
 	}
 
 	var privKey crypto.PrivateKey
@@ -599,6 +612,10 @@ func unmarshalKeyMaterial(s serializedKeyMaterial) (*keyMaterial, error) {
 		}
 
 		return &keyMaterial{symmetricKey: s.SymmetricKey}, nil
+	}
+
+	if len(s.MLKEMSeed) > 0 {
+		return mlkemFromSeed(s.MLKEMSpec, s.MLKEMSeed)
 	}
 
 	if len(s.PrivKeyDER) == 0 {

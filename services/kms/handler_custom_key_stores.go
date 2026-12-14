@@ -58,5 +58,21 @@ func (h *Handler) buildCustomKeyStoreActions() map[string]kmsActionFn {
 
 			return h.Backend.DeriveSharedSecret(ctx, &input)
 		},
+		opEncapsulate: func(ctx context.Context, b []byte) (any, error) {
+			var input EncapsulateInput
+			if err := json.Unmarshal(b, &input, jsonx.V1()); err != nil {
+				return nil, err
+			}
+
+			return h.Backend.Encapsulate(ctx, &input)
+		},
+		opDecapsulate: func(ctx context.Context, b []byte) (any, error) {
+			var input DecapsulateInput
+			if err := json.Unmarshal(b, &input, jsonx.V1()); err != nil {
+				return nil, err
+			}
+
+			return h.Backend.Decapsulate(ctx, &input)
+		},
 	}
 }

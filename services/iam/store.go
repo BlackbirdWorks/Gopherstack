@@ -29,6 +29,8 @@ const (
 
 // StorageBackend defines the interface for the IAM in-memory store.
 type StorageBackend interface {
+	WorkloadIdentityBackend
+
 	// Users
 	CreateUser(userName, path, permissionsBoundary string) (*User, error)
 	DeleteUser(userName string) error
@@ -141,6 +143,10 @@ type StorageBackend interface {
 		rawURL string,
 		clientIDs, thumbprints []string,
 	) (*OIDCProvider, error)
+	CreateOpenIDConnectProviderWithPropagation(
+		rawURL string, clientIDs, thumbprints []string, cp *OIDCContextProvider, identityCenterArn string,
+	) (*OIDCProvider, error)
+	UpdateOpenIDConnectProvider(providerArn string, in UpdateOIDCProviderInput) error
 	UpdateOpenIDConnectProviderThumbprint(providerArn string, thumbprints []string) error
 	DeleteOpenIDConnectProvider(providerArn string) error
 	GetOpenIDConnectProvider(providerArn string) (*OIDCProvider, error)
@@ -372,6 +378,13 @@ type InMemoryBackend struct {
 	comprehensive              *comprehensiveBackend
 	accountProperties          map[string]string
 	roleTemplateVersions       *store.Table[RoleTemplateVersion]
+	wiProviders                *store.Table[WorkloadIdentityProvider]
+	wiTemplates                *store.Table[WorkloadIdentityTemplate]
+	wiDeletions                *store.Table[WorkloadIdentityDeletion]
+	wiDefinitions              *store.Table[WorkloadIdentityTemplateDefinition]
+	orgDirectory               atomic.Pointer[OrganizationDirectory]
+	orgMu                      *lockmetrics.RWMutex
+	clock                      func() time.Time
 	globalEndpointTokenVersion string
 	currentPassword            string
 	accountID                  string
@@ -382,6 +395,7 @@ type InMemoryBackend struct {
 	sortedPolicyNames          []string
 	sortedGroupNames           []string
 	sortedIPNames              []string
+	orgIAMResources            atomic.Bool
 	outboundFederationEnabled  bool
 }
 
@@ -417,6 +431,7 @@ func NewInMemoryBackendWithConfig(accountID string) *InMemoryBackend {
 		accountProperties:          make(map[string]string),
 		accountID:                  accountID,
 		mu:                         lockmetrics.New("iam"),
+		orgMu:                      lockmetrics.New("iam.org"),
 		shards:                     newAccountShards(),
 		registry:                   store.NewRegistry(),
 		comprehensive:              newComprehensiveBackend(),
@@ -710,6 +725,7 @@ func (b *InMemoryBackend) resetLocal() {
 	b.currentPasswordHistory = nil
 	b.outboundFederationEnabled = true
 	b.resetComprehensiveLocked()
+	b.orgIAMResources.Store(false)
 }
 
 // Purge removes all resources older than the given cutoff time.

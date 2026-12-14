@@ -7,16 +7,20 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 38 (38 ok) |
+| PARITY entries audited | 42 (42 ok) |
 | Feature families | 7 (7 ok) |
-| Known gaps | 3 |
+| Known gaps | 7 |
 | Structural gaps (can't be emulated) | 3 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- service/iam@v1.71.0 added 30 operations that are not implemented: CreateWorkloadIdentityProvider, CreateWorkloadIdentityProviderOutboundSigner, CreateWorkloadIdentityTemplate, DeleteWorkloadIdentityProvider, DeleteWorkloadIdentityProviderOutboundSigner, DeleteWorkloadIdentityProviderResourcePolicy, DeleteWorkloadIdentityTemplate, DeleteWorkloadIdentityTemplateAttestationPolicy, DisableOrganizationLevelResources, DisableWorkloadIdentityProviderOutboundSigner, EnableOrganizationLevelResources, EnableWorkloadIdentityProviderOutboundSigner, GetWorkloadIdentityProvider, GetWorkloadIdentityProviderDeletionStatus, GetWorkloadIdentityProviderResourcePolicy, GetWorkloadIdentityTemplate, GetWorkloadIdentityTemplateAttestationPolicy, ListWorkloadIdentityProviderOutboundSigners, ListWorkloadIdentityProviderTags, ListWorkloadIdentityProviders, ListWorkloadIdentityTemplateTags, ListWorkloadIdentityTemplates, PutWorkloadIdentityProviderResourcePolicy, PutWorkloadIdentityTemplateAttestationPolicy, TagWorkloadIdentityProvider, TagWorkloadIdentityTemplate, UntagWorkloadIdentityProvider, UntagWorkloadIdentityTemplate, UpdateOpenIDConnectProvider, UpdateWorkloadIdentityProviderOutboundSigner. New SDK surface, not yet modelled.
+- Workload identity outbound signers: the X.509 signer's Private CA is never contacted (acmpca has no SERVICE_AFFILIATED usage mode), so only the CertificateAuthorityId/AccountId format is validated, a provider holds one X.509 signer slot, and the key algorithm is not derived from the CA; the log says "would verify". JWT signers carry no key material, so signing and trust-bundle publication are not modelled.
+- Workload identity provider resource policies and template attestation policies are stored and returned but not enforced: nothing in the emulator evaluates them (their consumers, Associate/DisassociateWorkloadIdentityTemplate and STS IssueWorkloadIdentityContext, are not in the pinned SDK or not implemented).
+- Organization-level resources live in the creating account's shard; cross-account visibility covers provider lookup by ARN and organization-scope listing, not full per-member-account replication. The directory is wired from Organizations (trusted access iam.amazonaws.com, delegated admin).
+- OIDC provider IdentityCenterInstanceArn is validated for shape only: sso-admin is not consulted to resolve the instance.
+- SDK-silent assumptions in the workload identity surface: provider/template ARN formats, issuer and bundle URL formats, the two JWT signer algorithms, tag-key case-conflict rule, ListWorkloadIdentityTemplates Filter matching by quoted service principal, HTTP statuses of the new error codes, and rejection of an empty UpdateOpenIDConnectProvider request.
 - RCP owner for single-account backends: KMS and Secrets Manager hold one account's resources (backend accountID), so a key or secret named by ID/name belongs to the default (management) account and RCPs do not apply to it; RCPs apply when the request names a member-account ARN. SQS (per-account queue scopes), S3 (bucket creator) and STS (role ARN account) resolve real owners. SimulateCustomPolicy does not report OrganizationsDecisionDetail: it takes no principal, so there is no account whose SCPs apply (docs only describe SCP evaluation for principal simulations; unverified for CallerArn).
 - Member-account root: SCP/RCP restriction is proven at the middleware level; the emulator's STS GetSessionToken mints root sessions only for the default (management) account, so an SDK-driven member-root session cannot be created.
 

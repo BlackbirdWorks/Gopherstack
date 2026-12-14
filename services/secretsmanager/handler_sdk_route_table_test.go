@@ -43,6 +43,7 @@ func sdkRouteCases() []struct{ op, target string } {
 		{"GetRandomPassword", "secretsmanager.GetRandomPassword"},
 		{"GetResourcePolicy", "secretsmanager.GetResourcePolicy"},
 		{"GetSecretValue", "secretsmanager.GetSecretValue"},
+		{"ListResourcePolicies", "secretsmanager.ListResourcePolicies"},
 		{"ListSecrets", "secretsmanager.ListSecrets"},
 		{"ListSecretVersionIds", "secretsmanager.ListSecretVersionIds"},
 		{"PutResourcePolicy", "secretsmanager.PutResourcePolicy"},

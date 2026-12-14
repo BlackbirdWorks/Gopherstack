@@ -248,9 +248,9 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Detective](services/detective/README.md) | A | 29 | 4 structural gaps; 2 deferred |
 | [GuardDuty](services/guardduty/README.md) | A | 66 | 1 gap; 3 structural gaps |
 | [Inspector](services/inspector2/README.md) | A | 13 | 1 gap; 4 structural gaps; 1 deferred |
-| [KMS](services/kms/README.md) | A | 54 | 2 gaps; 1 structural gap; 1 deferred |
+| [KMS](services/kms/README.md) | A | 56 | 3 gaps; 1 structural gap; 1 deferred |
 | [Macie](services/macie2/README.md) | A | 81 | clean |
-| [Secrets Manager](services/secretsmanager/README.md) | A | 24 | 1 gap; 1 structural gap; 2 deferred |
+| [Secrets Manager](services/secretsmanager/README.md) | A | 25 | 2 gaps; 1 structural gap; 2 deferred |
 | [Security Hub](services/securityhub/README.md) | B | 120 | 2 gaps; 4 structural gaps |
 | [Shield](services/shield/README.md) | A | 36 | 1 structural gap; 1 deferred |
 | [Verified Permissions](services/verifiedpermissions/README.md) | A | 34 | clean |
@@ -267,14 +267,14 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Cognito Identity](services/cognitoidentity/README.md) | A | 23 | 4 deferred |
 | [Cognito Identity Provider](services/cognitoidp/README.md) | A | 71 | 3 gaps; 3 structural gaps |
 | [Directory Service](services/directoryservice/README.md) | A | 80 | 2 structural gaps; 1 deferred |
-| [IAM](services/iam/README.md) | A | 38 | 3 gaps; 3 structural gaps |
+| [IAM](services/iam/README.md) | A | 42 | 7 gaps; 3 structural gaps |
 | [IAM Access Analyzer](services/accessanalyzer/README.md) | A | 39 | 5 structural gaps; 1 deferred |
 | [IAM Identity Center (SSO)](services/ssoadmin/README.md) | A | 56 | clean |
 | [IAM Identity Center OIDC](services/ssooidc/README.md) | B | 4 | 1 structural gap |
 | [IAM Identity Center Portal](services/sso/README.md) | B | 4 | 1 structural gap |
 | [IAM Roles Anywhere](services/rolesanywhere/README.md) | A | 30 | 2 structural gaps |
 | [Identity Store](services/identitystore/README.md) | A | 19 | 1 deferred |
-| [STS](services/sts/README.md) | A | 11 | 1 gap; 1 structural gap; 1 deferred |
+| [STS](services/sts/README.md) | A | 12 | 4 gaps; 1 structural gap; 1 deferred |
 | [Sign-In](services/signin/README.md) | B | 11 | 2 gaps; 1 structural gap |
 
 </details>
@@ -297,7 +297,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Cost Explorer](services/ce/README.md) | A | 37 | 5 structural gaps; 2 deferred |
 | [Fault Injection Simulator](services/fis/README.md) | A | 26 | 2 structural gaps; 1 deferred |
 | [OpsWorks](services/opsworks/README.md) | A | 32 | 2 structural gaps; 1 deferred |
-| [Organizations](services/organizations/README.md) | A | 63 | 1 gap; 2 structural gaps |
+| [Organizations](services/organizations/README.md) | A | 64 | 1 gap; 2 structural gaps |
 | [Resource Access Manager](services/ram/README.md) | A | 36 | 1 gap; 1 structural gap; 2 deferred |
 | [Resource Groups](services/resourcegroups/README.md) | A | 23 | 2 structural gaps |
 | [Resource Groups Tagging API](services/resourcegroupstaggingapi/README.md) | A | 9 | 2 structural gaps; 1 deferred |

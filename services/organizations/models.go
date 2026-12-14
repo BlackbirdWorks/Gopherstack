@@ -151,21 +151,17 @@ type CreateAccountStatus struct {
 type Handshake struct {
 	RequestedTimestamp  time.Time `json:"requestedTimestamp"`
 	ExpirationTimestamp time.Time `json:"expirationTimestamp"`
-	// StateChangedAt is when State last left OPEN (or the zero value while
-	// still OPEN). Internal bookkeeping for pruneStaleHandshakesLocked --
-	// AWS's Handshake response object has no matching field, so this is
-	// never serialized on the wire (see handshakeObject).
-	StateChangedAt time.Time           `json:"stateChangedAt"`
-	ID             string              `json:"id"`
-	ARN            string              `json:"arn"`
-	Action         string              `json:"action"`
-	State          string              `json:"state"`
-	Parties        []HandshakeParty    `json:"parties"`
-	Resources      []HandshakeResource `json:"resources"`
-	// PendingTags holds InviteAccountToOrganizationInput.Tags until the
-	// handshake is accepted, at which point they're applied to the newly
-	// created Account. AWS's Handshake response object has no Tags field, so
-	// this is internal bookkeeping only -- never serialized on the wire.
+	// StateChangedAt is internal bookkeeping for pruneStaleHandshakesLocked; never on the wire.
+	StateChangedAt time.Time `json:"stateChangedAt"`
+	// OTP is set on invitations that require a one-time passcode; never on the wire.
+	OTP       *HandshakePasscode  `json:"otp,omitempty"`
+	ID        string              `json:"id"`
+	ARN       string              `json:"arn"`
+	Action    string              `json:"action"`
+	State     string              `json:"state"`
+	Parties   []HandshakeParty    `json:"parties"`
+	Resources []HandshakeResource `json:"resources"`
+	// PendingTags hold the invite Tags until acceptance; never on the wire.
 	PendingTags []Tag `json:"-"`
 }
 

@@ -20,8 +20,8 @@ import (
 const iamSnapshotVersion = 1
 
 type backendSnapshot struct {
-	GroupInlinePolicies        map[string]map[string]string     `json:"groupInlinePolicies,omitempty"`
-	GroupPolicies              map[string][]string              `json:"groupPolicies,omitempty"`
+	Tables                     map[string]jsontext.Value        `json:"tables"`
+	PolicyVersions             map[string][]StoredPolicyVersion `json:"policyVersions,omitempty"`
 	PasswordPolicy             *PasswordPolicy                  `json:"passwordPolicy,omitempty"`
 	GroupMembers               map[string][]string              `json:"groupMembers,omitempty"`
 	UserPolicies               map[string][]string              `json:"userPolicies,omitempty"`
@@ -29,21 +29,22 @@ type backendSnapshot struct {
 	RoleInlinePolicies         map[string]map[string]string     `json:"roleInlinePolicies,omitempty"`
 	PolicyVersionCounters      map[string]int                   `json:"policyVersionCounters,omitempty"`
 	RolePolicies               map[string][]string              `json:"rolePolicies,omitempty"`
-	PolicyVersions             map[string][]StoredPolicyVersion `json:"policyVersions,omitempty"`
+	PolicyAttachments          map[string]policyAttachmentRefs  `json:"policyAttachments,omitempty"`
 	RoleByARN                  map[string]string                `json:"roleByARN,omitempty"`
 	PolicyByARN                map[string]string                `json:"policyByARN,omitempty"`
-	Tables                     map[string]jsontext.Value        `json:"tables"`
-	PolicyAttachments          map[string]policyAttachmentRefs  `json:"policyAttachments,omitempty"`
+	GroupPolicies              map[string][]string              `json:"groupPolicies,omitempty"`
 	DeletedV1Policies          map[string]bool                  `json:"deletedV1Policies,omitempty"`
+	GroupInlinePolicies        map[string]map[string]string     `json:"groupInlinePolicies,omitempty"`
 	AccountProperties          map[string]string                `json:"accountProperties,omitempty"`
 	Comprehensive              *comprehensiveSnapshot           `json:"comprehensive,omitempty"`
 	OutboundFederationEnabled  *bool                            `json:"outboundFederationEnabled,omitempty"`
+	GlobalEndpointTokenVersion string                           `json:"globalEndpointTokenVersion,omitempty"`
 	AccountID                  string                           `json:"accountID,omitempty"`
 	CurrentPassword            string                           `json:"currentPassword,omitempty"`
-	GlobalEndpointTokenVersion string                           `json:"globalEndpointTokenVersion,omitempty"`
 	AccountAliases             []string                         `json:"accountAliases,omitempty"`
 	CurrentPasswordHistory     []string                         `json:"currentPasswordHistory,omitempty"`
 	Version                    int                              `json:"version"`
+	OrgIAMResources            bool                             `json:"orgIAMResources,omitempty"`
 }
 
 // Snapshot serialises the backend state to JSON.
@@ -58,6 +59,8 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 	comp := b.comp().snapshot()
 
 	outboundFederationEnabled := b.outboundFederationEnabled
+
+	orgIAMResources := b.orgIAMResources.Load()
 
 	tables, err := b.registry.SnapshotAll()
 	if err != nil {
@@ -95,6 +98,7 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 		CurrentPasswordHistory:     b.currentPasswordHistory,
 		GlobalEndpointTokenVersion: b.globalEndpointTokenVersion,
 		OutboundFederationEnabled:  &outboundFederationEnabled,
+		OrgIAMResources:            orgIAMResources,
 	}
 
 	return persistence.MarshalSnapshot(ctx, "iam", snap)
@@ -183,6 +187,8 @@ func (b *InMemoryBackend) restoreSnapshotLocked(ctx context.Context, snap *backe
 		// NewInMemoryBackendWithConfig uses, not the Go zero value.
 		b.globalEndpointTokenVersion = globalEndpointTokenVersionV1
 	}
+
+	b.orgIAMResources.Store(snap.OrgIAMResources)
 
 	if snap.OutboundFederationEnabled != nil {
 		b.outboundFederationEnabled = *snap.OutboundFederationEnabled

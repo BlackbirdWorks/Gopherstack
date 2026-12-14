@@ -89,7 +89,9 @@ func (h *Handler) iamOIDCProviderDispatchTable() map[string]iamActionFn {
 			clientIDs := parseIndexedValues(vals, "ClientIDList.member.")
 			thumbprints := parseIndexedValues(vals, "ThumbprintList.member.")
 
-			p, err := h.Backend.CreateOpenIDConnectProvider(vals.Get("Url"), clientIDs, thumbprints)
+			p, err := h.Backend.CreateOpenIDConnectProviderWithPropagation(
+				vals.Get("Url"), clientIDs, thumbprints,
+				parseOIDCContextProvider(vals), vals.Get("IdentityCenterInstanceArn"))
 			if err != nil {
 				return nil, err
 			}
@@ -106,6 +108,7 @@ func (h *Handler) iamOIDCProviderDispatchTable() map[string]iamActionFn {
 				ResponseMetadata: ResponseMetadata{RequestID: reqID},
 			}, nil
 		},
+		"UpdateOpenIDConnectProvider": h.updateOpenIDConnectProvider,
 		"UpdateOpenIDConnectProviderThumbprint": func(vals url.Values, reqID string) (any, error) {
 			thumbprints := parseIndexedValues(vals, "ThumbprintList.member.")
 
@@ -142,11 +145,13 @@ func (h *Handler) iamOIDCProviderDispatchTable() map[string]iamActionFn {
 			return &GetOpenIDConnectProviderResponse{
 				Xmlns: iamXMLNS,
 				GetOpenIDConnectProviderResult: GetOpenIDConnectProviderResult{
-					URL:            p.URL,
-					ClientIDList:   p.ClientIDList,
-					ThumbprintList: p.ThumbprintList,
-					CreateDate:     isoTime(p.CreateDate),
-					Tags:           tagsToXML(h.getTags("oidc:" + p.Arn)),
+					URL:                       p.URL,
+					ClientIDList:              p.ClientIDList,
+					ThumbprintList:            p.ThumbprintList,
+					CreateDate:                isoTime(p.CreateDate),
+					ContextProvider:           oidcContextProviderXML(p.ContextProvider),
+					IdentityCenterInstanceArn: p.IdentityCenterInstanceArn,
+					Tags:                      tagsToXML(h.getTags("oidc:" + p.Arn)),
 				},
 				ResponseMetadata: ResponseMetadata{RequestID: reqID},
 			}, nil
@@ -338,6 +343,19 @@ func (h *Handler) handleGetSAMLProvider(vals url.Values, reqID string) (any, err
 			Tags:                    tagsToXML(h.getTags("saml:" + p.Arn)),
 			PrivateKeyList:          samlPrivateKeysXML(p.PrivateKeys),
 		},
+		ResponseMetadata: ResponseMetadata{RequestID: reqID},
+	}, nil
+}
+
+func (h *Handler) updateOpenIDConnectProvider(vals url.Values, reqID string) (any, error) {
+	if err := h.Backend.UpdateOpenIDConnectProvider(
+		vals.Get("OpenIDConnectProviderArn"), parseUpdateOIDCInput(vals),
+	); err != nil {
+		return nil, err
+	}
+
+	return &UpdateOpenIDConnectProviderResponse{
+		Xmlns:            iamXMLNS,
 		ResponseMetadata: ResponseMetadata{RequestID: reqID},
 	}, nil
 }

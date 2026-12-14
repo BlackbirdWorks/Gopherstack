@@ -228,3 +228,47 @@ func TestIntegration_IAM_ListPoliciesGrantingServiceAccess(t *testing.T) {
 	)
 	assert.False(t, out.IsTruncated)
 }
+
+func TestIntegration_IAM_WorkloadIdentityProvider(t *testing.T) {
+	t.Parallel()
+	dumpContainerLogsOnFailure(t)
+	client := createIAMClient(t)
+	ctx := t.Context()
+
+	name := "wi-" + uuid.NewString()[:8]
+
+	created, err := client.CreateWorkloadIdentityProvider(ctx, &iamsdk.CreateWorkloadIdentityProviderInput{
+		ProviderName: aws.String(name),
+		Scheme:       types.WorkloadIdentityProviderSchemeTypeNone,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, created.OutboundSigners)
+	assert.NotEmpty(t, created.OutboundSigners.Jwt)
+
+	tpl, err := client.CreateWorkloadIdentityTemplate(ctx, &iamsdk.CreateWorkloadIdentityTemplateInput{
+		Name:                        aws.String("tpl"),
+		PathPattern:                 aws.String("ns/${sub}"),
+		WorkloadIdentityProviderArn: created.Arn,
+	})
+	require.NoError(t, err)
+
+	_, err = client.DeleteWorkloadIdentityProvider(ctx, &iamsdk.DeleteWorkloadIdentityProviderInput{
+		WorkloadIdentityProviderArn: created.Arn,
+	})
+	require.Error(t, err)
+
+	_, err = client.DeleteWorkloadIdentityTemplate(ctx, &iamsdk.DeleteWorkloadIdentityTemplateInput{
+		WorkloadIdentityTemplateArn: tpl.Arn,
+	})
+	require.NoError(t, err)
+
+	del, err := client.DeleteWorkloadIdentityProvider(ctx, &iamsdk.DeleteWorkloadIdentityProviderInput{
+		WorkloadIdentityProviderArn: created.Arn,
+	})
+	require.NoError(t, err)
+
+	status, err := client.GetWorkloadIdentityProviderDeletionStatus(ctx,
+		&iamsdk.GetWorkloadIdentityProviderDeletionStatusInput{DeletionTaskId: del.DeletionTaskId})
+	require.NoError(t, err)
+	assert.Equal(t, types.DeletionTaskStatusTypeSucceeded, status.Status)
+}

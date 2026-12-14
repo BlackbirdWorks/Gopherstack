@@ -21,6 +21,12 @@ var (
 	// ErrInvalidDuration is returned when DurationSeconds is out of the allowed range.
 	ErrInvalidDuration = errors.New("DurationSeconds is out of the allowed range")
 
+	// ErrScopedCredentialsNeedSession is returned when GetScopedCredentials is called without temporary credentials.
+	ErrScopedCredentialsNeedSession = errors.New("GetScopedCredentials requires temporary security credentials")
+
+	// ErrScopedPolicyLayersExceeded is returned when a session already carries the maximum scope-down policies.
+	ErrScopedPolicyLayersExceeded = errors.New("the session already has the maximum of 3 scope-down policies")
+
 	// ErrAccessDenied is returned when ExternalId validation fails.
 	ErrAccessDenied = errors.New("AccessDenied")
 

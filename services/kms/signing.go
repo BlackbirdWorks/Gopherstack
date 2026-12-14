@@ -177,7 +177,8 @@ func (b *InMemoryBackend) GetPublicKey(
 	}
 
 	if key.KeyUsage != KeyUsageSignVerify && key.KeyUsage != KeyUsageKeyAgreement &&
-		key.KeyUsage != KeyUsageEncryptDecrypt {
+		key.KeyUsage != KeyUsageEncryptDecrypt &&
+		key.KeyUsage != KeyUsageEncapsulateDecapsulate {
 		return nil, fmt.Errorf(
 			"%w: key %q does not have an asymmetric public key (KeyUsage=%s)",
 			ErrInvalidKeyUsage,

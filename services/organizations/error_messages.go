@@ -16,6 +16,7 @@ func errorDetails() map[error]errorDetail {
 	out := lookupErrorDetails()
 	maps.Copy(out, constraintErrorDetails())
 	maps.Copy(out, delegatedAdminErrorDetails())
+	maps.Copy(out, passcodeErrorDetails())
 	maps.Copy(out, map[error]errorDetail{
 		ErrNonDetachablePolicy: {
 			message: "You can't detach this Amazon Web Services managed policy.",
@@ -215,4 +216,33 @@ func detailFor(err error) errorDetail {
 	}
 
 	return errorDetail{}
+}
+
+func passcodeErrorDetails() map[error]errorDetail {
+	return map[error]errorDetail{
+		ErrPasscodeNotApplicable: {
+			message: "One-time passcodes don't apply to this resource.",
+			reason:  passcodeReasonNotApplic,
+		},
+		ErrPasscodeResendLimit: {
+			message: "You requested the maximum number of new one-time passcodes for this resource.",
+			reason:  passcodeReasonResendMax,
+		},
+		ErrPasscodeRequired: {
+			message: "This operation requires a one-time passcode.",
+			reason:  passcodeReasonRequired,
+		},
+		ErrPasscodeInvalid: {
+			message: "The one-time passcode doesn't match.",
+			reason:  passcodeReasonInvalid,
+		},
+		ErrPasscodeExpired: {
+			message: "The one-time passcode expired.",
+			reason:  passcodeReasonExpired,
+		},
+		ErrPasscodeAttemptsExceeded: {
+			message: "Too many incorrect one-time passcode attempts.",
+			reason:  passcodeReasonAttemptsEx,
+		},
+	}
 }

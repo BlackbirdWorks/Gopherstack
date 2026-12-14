@@ -601,6 +601,12 @@ func (b *errorBackend) GetFederationToken(_ *sts.GetFederationTokenInput) (*sts.
 	return nil, fmt.Errorf("GetFederationToken: %w", errBackendFailure)
 }
 
+func (b *errorBackend) GetScopedCredentials(
+	_ *sts.GetScopedCredentialsInput,
+) (*sts.GetScopedCredentialsResponse, error) {
+	return nil, fmt.Errorf("GetScopedCredentials: %w", errBackendFailure)
+}
+
 func (b *errorBackend) GetSessionToken(_ *sts.GetSessionTokenInput) (*sts.GetSessionTokenResponse, error) {
 	return nil, fmt.Errorf("GetSessionToken: %w", errBackendFailure)
 }

@@ -70,3 +70,38 @@ func TestExtractResourceARN_JSONTargetAndLambdaForms(t *testing.T) {
 		})
 	}
 }
+
+func TestExtractResourceARN_WorkloadIdentityForms(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		body string
+		want string
+	}{
+		{
+			name: "provider",
+			body: "Action=GetWorkloadIdentityProvider&Version=2010-05-08&" +
+				"WorkloadIdentityProviderArn=arn%3Aaws%3Aiam%3A%3A1%3Aworkload-identity-provider%2Fp",
+			want: "arn:aws:iam::1:workload-identity-provider/p",
+		},
+		{
+			name: "template",
+			body: "Action=GetWorkloadIdentityTemplate&Version=2010-05-08&" +
+				"WorkloadIdentityTemplateArn=arn%3Aaws%3Aiam%3A%3A1%3Aworkload-identity-template%2Fp%2Ft",
+			want: "arn:aws:iam::1:workload-identity-template/p/t",
+		},
+		{name: "none", body: "Action=ListUsers&Version=2010-05-08", want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader(tt.body))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+			assert.Equal(t, tt.want, extractFormResourceARN(r))
+		})
+	}
+}

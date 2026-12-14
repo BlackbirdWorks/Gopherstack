@@ -9,6 +9,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/awserr"
+	"github.com/blackbirdworks/gopherstack/pkgs/awstime"
 	"github.com/blackbirdworks/gopherstack/pkgs/httputils"
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
@@ -95,6 +96,7 @@ func (h *Handler) GetSupportedOperations() []string {
 		"PutResourcePolicy",
 		"RegisterDelegatedAdministrator",
 		"RemoveAccountFromOrganization",
+		"ResendOneTimePasscode",
 		"TagResource",
 		"TerminateResponsibilityTransfer",
 		"UntagResource",
@@ -287,6 +289,13 @@ func handshakeErrorTable() map[error]awserr.APIError {
 			HTTPStatus: http.StatusBadRequest,
 		},
 		ErrAccessDeniedHandshake: {Code: "AccessDeniedException", HTTPStatus: http.StatusBadRequest},
+
+		ErrPasscodeNotApplicable:    {Code: errConstraintViolation, HTTPStatus: http.StatusBadRequest},
+		ErrPasscodeResendLimit:      {Code: errConstraintViolation, HTTPStatus: http.StatusBadRequest},
+		ErrPasscodeRequired:         {Code: errConstraintViolation, HTTPStatus: http.StatusBadRequest},
+		ErrPasscodeInvalid:          {Code: errConstraintViolation, HTTPStatus: http.StatusBadRequest},
+		ErrPasscodeExpired:          {Code: errConstraintViolation, HTTPStatus: http.StatusBadRequest},
+		ErrPasscodeAttemptsExceeded: {Code: errConstraintViolation, HTTPStatus: http.StatusBadRequest},
 	}
 }
 
@@ -394,6 +403,14 @@ func baseErrorTable() map[error]awserr.APIError {
 }
 
 func (h *Handler) handleBackendError(c *echo.Context, err error) error {
+	if cooldown, ok := asPasscodeCooldown(err); ok {
+		return c.JSON(http.StatusBadRequest, map[string]any{
+			"__type":                  "OneTimePasscodeResendCooldownException",
+			"message":                 "You requested a new one-time passcode too soon after the previous one.",
+			"NextPasscodeAvailableAt": awstime.Epoch(cooldown.NextAvailableAt),
+		})
+	}
+
 	apiErr := awserr.Classify(err, getErrorTable(), awserr.APIError{
 		Code:       "InternalFailure",
 		Message:    err.Error(),

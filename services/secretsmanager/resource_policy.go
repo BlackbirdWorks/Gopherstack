@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
+	"github.com/blackbirdworks/gopherstack/pkgs/page"
 )
 
 // GetResourcePolicy retrieves the resource-based policy for a secret.
@@ -232,4 +233,52 @@ func principalIsWildcard(raw jsontext.Value) bool {
 	var list []string
 
 	return json.Unmarshal(aws, &list, jsonx.V1()) == nil && slices.Contains(list, "*")
+}
+
+const (
+	defaultResourcePolicyName = "default"
+	maxResultsListPolicies    = 100
+)
+
+// ListResourcePolicies lists the names of the resource policies attached to a secret.
+func (b *InMemoryBackend) ListResourcePolicies(
+	ctx context.Context, input *ListResourcePoliciesInput,
+) (*ListResourcePoliciesOutput, error) {
+	if err := validateMaxResults(input.MaxResults, maxResultsListPolicies); err != nil {
+		return nil, err
+	}
+
+	if err := page.ValidateToken(input.NextToken); err != nil {
+		return nil, ErrInvalidNextToken
+	}
+
+	region := getRegion(ctx, b.region)
+
+	b.mu.RLock("ListResourcePolicies")
+	defer b.mu.RUnlock()
+
+	name := b.resolveName(region, input.SecretID)
+
+	secret, ok := b.secretGet(region, name)
+	if !ok {
+		return nil, ErrSecretNotFound
+	}
+
+	if secret.DeletedDate != nil {
+		return nil, fmt.Errorf("%w: secret %s is deleted", ErrSecretDeleted, input.SecretID)
+	}
+
+	var summaries []ResourcePolicySummary
+	if b.resourcePoliciesStoreRO(region)[name] != "" {
+		summaries = append(summaries, ResourcePolicySummary{PolicyName: defaultResourcePolicyName})
+	}
+
+	limit := 0
+	if input.MaxResults != nil {
+		limit = int(*input.MaxResults)
+	}
+
+	pg := page.New(summaries, input.NextToken, limit, maxResultsListPolicies)
+
+	return &ListResourcePoliciesOutput{ResourcePolicies: pg.Data, NextToken: pg.Next}, nil
 }

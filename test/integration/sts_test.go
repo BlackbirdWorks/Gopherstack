@@ -600,3 +600,46 @@ func TestIntegration_STS_AssumeRole_TagCountExceeded(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "ValidationError")
 }
+
+func TestIntegration_STS_GetScopedCredentials(t *testing.T) {
+	t.Parallel()
+	dumpContainerLogsOnFailure(t)
+	client := createSTSClient(t)
+	ctx := t.Context()
+
+	roleARN := "arn:aws:iam::000000000000:role/scoped-" + uuid.NewString()[:8]
+
+	assumeOut, err := client.AssumeRole(ctx, &sts.AssumeRoleInput{
+		RoleArn:         aws.String(roleARN),
+		RoleSessionName: aws.String("scoped-session"),
+	})
+	require.NoError(t, err)
+
+	assumed := createSTSClientWithCreds(
+		t,
+		*assumeOut.Credentials.AccessKeyId,
+		*assumeOut.Credentials.SecretAccessKey,
+		*assumeOut.Credentials.SessionToken,
+	)
+
+	policy := `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"s3:GetObject","Resource":"*"}]}`
+
+	out, err := assumed.GetScopedCredentials(ctx, &sts.GetScopedCredentialsInput{Policy: aws.String(policy)})
+	require.NoError(t, err)
+	assert.Equal(t, int32(1), aws.ToInt32(out.ScopedPoliciesCount))
+	assert.Contains(t, aws.ToString(out.SessionInfo.Arn), "scoped-session")
+
+	scoped := createSTSClientWithCreds(
+		t,
+		*out.Credentials.AccessKeyId,
+		*out.Credentials.SecretAccessKey,
+		*out.Credentials.SessionToken,
+	)
+
+	id, err := scoped.GetCallerIdentity(ctx, &sts.GetCallerIdentityInput{})
+	require.NoError(t, err)
+	assert.Contains(t, aws.ToString(id.Arn), "scoped-session")
+
+	_, err = client.GetScopedCredentials(ctx, &sts.GetScopedCredentialsInput{DurationSeconds: aws.Int32(60)})
+	require.Error(t, err)
+}

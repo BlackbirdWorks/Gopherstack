@@ -128,6 +128,7 @@ func (h *Handler) GetSupportedOperations() []string {
 		"GetRandomPassword",
 		opGetResourcePolicy,
 		"GetSecretValue",
+		"ListResourcePolicies",
 		"ListSecretVersionIds",
 		opListSecrets,
 		"PutResourcePolicy",

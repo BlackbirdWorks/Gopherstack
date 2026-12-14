@@ -21,7 +21,7 @@ func isValidGrantOperation(op string) bool {
 	case "Decrypt", "Encrypt", "GenerateDataKey", "GenerateDataKeyWithoutPlaintext",
 		"ReEncryptFrom", "ReEncryptTo", "Sign", "Verify", "GetPublicKey",
 		"CreateGrant", "RetireGrant", "DescribeKey", "GenerateMac", "VerifyMac",
-		"DeriveSharedSecret", "GenerateDataKeyPair", "GenerateDataKeyPairWithoutPlaintext":
+		"DeriveSharedSecret", opEncapsulate, opDecapsulate, "GenerateDataKeyPair", "GenerateDataKeyPairWithoutPlaintext":
 		return true
 	}
 

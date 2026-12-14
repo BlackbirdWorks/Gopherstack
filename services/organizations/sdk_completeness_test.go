@@ -18,7 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := organizations.NewInMemoryBackend("000000000000", "us-east-1")
 	h := organizations.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &organizationssdk.Client{}, h.GetSupportedOperations(), []string{
-		"ResendOneTimePasscode",
-	})
+	sdkcheck.CheckCompleteness(t, &organizationssdk.Client{}, h.GetSupportedOperations(), nil)
 }

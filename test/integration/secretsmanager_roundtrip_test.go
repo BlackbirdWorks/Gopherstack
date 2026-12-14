@@ -275,3 +275,49 @@ func TestIntegration_SecretsManager_UpdateSecretRoundTrip(t *testing.T) {
 	assert.Contains(t, stagesByVersion[v1], "AWSPREVIOUS", "the old version should have been demoted to AWSPREVIOUS")
 	assert.NotContains(t, stagesByVersion[v1], "AWSCURRENT", "the old version should no longer carry AWSCURRENT")
 }
+
+func TestIntegration_SecretsManager_ListResourcePolicies(t *testing.T) {
+	t.Parallel()
+	dumpContainerLogsOnFailure(t)
+	client := createSecretsManagerClient(t)
+	ctx := t.Context()
+
+	secretName := "test-listpol-" + uuid.NewString()
+
+	_, err := client.CreateSecret(ctx, &secretsmanager.CreateSecretInput{
+		Name:         aws.String(secretName),
+		SecretString: aws.String("v"),
+	})
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		cleanupCtx, cancel := cleanupContext(t)
+		defer cancel()
+		_, _ = client.DeleteSecret(cleanupCtx, &secretsmanager.DeleteSecretInput{
+			SecretId: aws.String(secretName), ForceDeleteWithoutRecovery: aws.Bool(true),
+		})
+	})
+
+	before, err := client.ListResourcePolicies(
+		ctx,
+		&secretsmanager.ListResourcePoliciesInput{SecretId: aws.String(secretName)},
+	)
+	require.NoError(t, err)
+	assert.Empty(t, before.ResourcePolicies)
+
+	policy := `{"Version":"2012-10-17","Statement":[{"Effect":"Allow",` +
+		`"Principal":{"AWS":"arn:aws:iam::123456789012:root"},` +
+		`"Action":"secretsmanager:GetSecretValue","Resource":"*"}]}`
+	_, err = client.PutResourcePolicy(ctx, &secretsmanager.PutResourcePolicyInput{
+		SecretId: aws.String(secretName), ResourcePolicy: aws.String(policy),
+	})
+	require.NoError(t, err)
+
+	after, err := client.ListResourcePolicies(
+		ctx,
+		&secretsmanager.ListResourcePoliciesInput{SecretId: aws.String(secretName)},
+	)
+	require.NoError(t, err)
+	require.Len(t, after.ResourcePolicies, 1)
+	assert.Equal(t, "default", aws.ToString(after.ResourcePolicies[0].PolicyName))
+}

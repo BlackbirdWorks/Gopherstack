@@ -111,11 +111,27 @@ type ListSAMLProvidersResponse struct {
 
 // OIDCProvider represents an IAM OpenID Connect identity provider.
 type OIDCProvider struct {
-	CreateDate     time.Time `json:"CreateDate"`
-	Arn            string    `json:"Arn,omitempty"`
-	URL            string    `json:"Url,omitempty"`
-	ClientIDList   []string  `json:"ClientIDList,omitempty"`
-	ThumbprintList []string  `json:"ThumbprintList,omitempty"`
+	CreateDate                time.Time            `json:"CreateDate"`
+	ContextProvider           *OIDCContextProvider `json:"ContextProvider,omitempty"`
+	Arn                       string               `json:"Arn,omitempty"`
+	URL                       string               `json:"Url,omitempty"`
+	IdentityCenterInstanceArn string               `json:"IdentityCenterInstanceArn,omitempty"`
+	ClientIDList              []string             `json:"ClientIDList,omitempty"`
+	ThumbprintList            []string             `json:"ThumbprintList,omitempty"`
+}
+
+// OIDCContextProviderKey maps a source claim to a target context key.
+type OIDCContextProviderKey struct {
+	SourceKey string `json:"SourceKey"`
+	TargetKey string `json:"TargetKey"`
+}
+
+// OIDCContextProvider is the trusted identity propagation context provider of an OIDC provider.
+type OIDCContextProvider struct {
+	SubjectSourceKey     string                   `json:"SubjectSourceKey,omitempty"`
+	SubjectTypeSourceKey string                   `json:"SubjectTypeSourceKey,omitempty"`
+	SubjectTypeValue     string                   `json:"SubjectTypeValue,omitempty"`
+	KeyDefinitionList    []OIDCContextProviderKey `json:"KeyDefinitionList,omitempty"`
 }
 
 // OIDCProviderListEntryXML is the XML representation of an OIDC provider in list responses.
@@ -145,11 +161,34 @@ type DeleteOpenIDConnectProviderResponse struct {
 
 // GetOpenIDConnectProviderResult contains OIDC provider details.
 type GetOpenIDConnectProviderResult struct {
-	URL            string   `xml:"Url"`
-	CreateDate     string   `xml:"CreateDate"`
-	ClientIDList   []string `xml:"ClientIDList>member"`
-	ThumbprintList []string `xml:"ThumbprintList>member"`
-	Tags           []TagXML `xml:"Tags>member,omitempty"`
+	ContextProvider           *OIDCContextProviderXML `xml:"ContextProvider,omitempty"`
+	URL                       string                  `xml:"Url"`
+	CreateDate                string                  `xml:"CreateDate"`
+	IdentityCenterInstanceArn string                  `xml:"IdentityCenterInstanceArn,omitempty"`
+	ClientIDList              []string                `xml:"ClientIDList>member"`
+	ThumbprintList            []string                `xml:"ThumbprintList>member"`
+	Tags                      []TagXML                `xml:"Tags>member,omitempty"`
+}
+
+// OIDCContextProviderKeyXML is one key definition of an OIDC context provider.
+type OIDCContextProviderKeyXML struct {
+	SourceKey string `xml:"SourceKey"`
+	TargetKey string `xml:"TargetKey"`
+}
+
+// OIDCContextProviderXML is the XML form of an OIDC provider's context provider.
+type OIDCContextProviderXML struct {
+	SubjectSourceKey     string                      `xml:"SubjectSourceKey,omitempty"`
+	SubjectTypeSourceKey string                      `xml:"SubjectTypeSourceKey,omitempty"`
+	SubjectTypeValue     string                      `xml:"SubjectTypeValue,omitempty"`
+	KeyDefinitionList    []OIDCContextProviderKeyXML `xml:"KeyDefinitionList>member,omitempty"`
+}
+
+// UpdateOpenIDConnectProviderResponse is the XML response for UpdateOpenIDConnectProvider.
+type UpdateOpenIDConnectProviderResponse struct {
+	XMLName          xml.Name         `xml:"UpdateOpenIDConnectProviderResponse"`
+	Xmlns            string           `xml:"xmlns,attr"`
+	ResponseMetadata ResponseMetadata `xml:"ResponseMetadata"`
 }
 
 // GetOpenIDConnectProviderResponse is the XML response for GetOpenIDConnectProvider.

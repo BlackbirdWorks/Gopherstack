@@ -254,3 +254,34 @@ func TestIntegration_KMS_DeriveSharedSecret(t *testing.T) {
 	// Both sides should yield the same shared secret (ECDH property).
 	assert.Equal(t, ssA.SharedSecret, ssB.SharedSecret)
 }
+
+func TestIntegration_KMS_EncapsulateDecapsulate(t *testing.T) {
+	t.Parallel()
+	dumpContainerLogsOnFailure(t)
+	client := createKMSClient(t)
+	ctx := t.Context()
+
+	key, err := client.CreateKey(ctx, &kms.CreateKeyInput{
+		KeySpec:  kmstypes.KeySpecMlKem768,
+		KeyUsage: kmstypes.KeyUsageTypeEncapsulateDecapsulate,
+	})
+	require.NoError(t, err)
+
+	keyID := *key.KeyMetadata.KeyId
+
+	enc, err := client.Encapsulate(ctx, &kms.EncapsulateInput{
+		KeyId:                  aws.String(keyID),
+		EncapsulationAlgorithm: kmstypes.EncapsulationAlgorithmSpecMlKem,
+	})
+	require.NoError(t, err)
+	assert.Len(t, enc.SharedSecret, 32)
+	assert.Len(t, enc.SharedSecretCiphertextBlob, 1088)
+
+	dec, err := client.Decapsulate(ctx, &kms.DecapsulateInput{
+		KeyId:                      aws.String(keyID),
+		EncapsulationAlgorithm:     kmstypes.EncapsulationAlgorithmSpecMlKem,
+		SharedSecretCiphertextBlob: enc.SharedSecretCiphertextBlob,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, enc.SharedSecret, dec.SharedSecret)
+}

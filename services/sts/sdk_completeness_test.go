@@ -20,7 +20,6 @@ func TestSDKCompleteness(t *testing.T) {
 	h := sts.NewHandler(backend)
 	notImplemented := []string{
 		"GetCertificate",
-		"GetScopedCredentials",
 		"GetTrustBundles",
 		"IssueWorkloadIdentityContext",
 	}

@@ -41,6 +41,8 @@ ops:
   GetPublicKey: {wire: fixed, errors: ok, state: ok, persist: ok, note: "same GrantTokens gap as Sign"}
   GenerateMac: {wire: fixed, errors: ok, state: ok, persist: ok, note: "same GrantTokens gap as Sign"}
   VerifyMac: {wire: fixed, errors: ok, state: ok, persist: ok, note: "same GrantTokens gap as Sign"}
+  Encapsulate: {wire: ok, errors: ok, state: ok, persist: ok, note: "SDK-driven against kms@v1.64.1 schemas: real FIPS 203 ML-KEM via crypto/mlkem; 32-byte secret, 1088/1568-byte ciphertext; KeyUsage ENCAPSULATE_DECAPSULATE required (InvalidKeyUsage), DryRun, grant tokens, last-usage tracking; GetPublicKey returns an RFC 9935-style SPKI"}
+  Decapsulate: {wire: ok, errors: ok, state: ok, persist: ok, note: "implicit rejection: a wrong-key or altered ciphertext of the right length returns an unrelated 32-byte secret; wrong length is InvalidCiphertext; decapsulation-key seed persisted additively (mlkem_seed/mlkem_spec)"}
   DeriveSharedSecret: {wire: fixed, errors: ok, state: ok, persist: ok, note: "same GrantTokens gap as Sign; real ECDH via crypto/ecdh conversion"}
   GenerateRandom: {wire: ok, errors: ok, state: ok, persist: n/a}
   CreateAlias: {wire: ok, errors: ok, state: ok, persist: ok}
@@ -87,7 +89,8 @@ families:
   multi_region: {status: ok, note: "ReplicateKey/UpdatePrimaryRegion primary<->replica promotion verified by existing TestUpdatePrimaryRegion_RoleSwap; DescribeKey MultiRegionConfiguration built correctly for both primary and replica sides"}
 gaps: []
 items_still_open:
-  - "service/kms@v1.64.1 added 2 operations that are not implemented: Decapsulate, Encapsulate. New SDK surface, not yet modelled."
+  - "ML_KEM_512 keys cannot be created (Encapsulate/Decapsulate work for ML_KEM_768 and ML_KEM_1024 only): Go's crypto/mlkem implements only the 768 and 1024 parameter sets and a hand-rolled FIPS 203 implementation would be unreviewed cryptography."
+  - "GenerateDataKeyPair does not yet accept the ML_KEM_* KeyPairSpec values."
   - "Grants as an authorization source in IAM policy evaluation: the iam EnforcementMiddleware (services/iam/middleware.go:87 enforceIAMPolicy) evaluates identity and key policies only and does not consult KMS grants, so a grantee with no policy allow is denied there; IAM/resource-policy evaluation is out of scope (gopherstack-tnqy.6). Tokens presented to Encrypt/Decrypt/GenerateDataKey* are validated for existence, TTL, operations and constraints (grants.go:235)."
 structural_gaps:
   - "External key store proxies are never contacted: XksProxyUriUnreachable/IncorrectAuthenticationCredential/InvalidResponse, XksKeyNotFound/XksKeyInvalidConfiguration for the external key itself, and VPC endpoint service existence checks need a real proxy or VPC."

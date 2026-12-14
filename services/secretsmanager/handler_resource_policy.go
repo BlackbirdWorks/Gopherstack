@@ -8,6 +8,10 @@ func (h *Handler) smResourcePolicyActions() map[string]smActionFn {
 			func(ctx context.Context, input *GetResourcePolicyInput) (any, error) {
 				return h.Backend.GetResourcePolicy(ctx, input)
 			}),
+		"ListResourcePolicies": decodeAction(
+			func(ctx context.Context, input *ListResourcePoliciesInput) (any, error) {
+				return h.Backend.ListResourcePolicies(ctx, input)
+			}),
 		"PutResourcePolicy": decodeAction(
 			func(ctx context.Context, input *PutResourcePolicyInput) (any, error) {
 				return h.Backend.PutResourcePolicy(ctx, input)

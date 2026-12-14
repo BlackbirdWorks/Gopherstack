@@ -55,6 +55,8 @@ type InMemoryBackend struct {
 	ousByParent                        map[string]map[string]string
 	accountChildrenByParent            map[string]map[string]bool
 	provisioner                        AccountProvisioner
+	passcodeSender                     PasscodeSender
+	clock                              func() time.Time
 	region                             string
 	accountID                          string
 	accountLeaveHooks                  []func(accountID string)
