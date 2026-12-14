@@ -720,16 +720,17 @@ type QueuedPurchaseDeletionResult struct {
 
 // Snapshot represents an EBS snapshot.
 type Snapshot struct {
-	StartTime   time.Time `json:"startTime"`
-	VolumeID    string    `json:"volumeID,omitempty"`
-	SnapshotID  string    `json:"snapshotID,omitempty"`
-	Description string    `json:"description,omitempty"`
-	State       string    `json:"state,omitempty"`
-	Progress    string    `json:"progress,omitempty"`
-	KmsKeyID    string    `json:"kmsKeyId,omitempty"`
-	OwnerID     string    `json:"ownerID,omitempty"`
-	VolumeSize  int       `json:"volumeSize,omitempty"`
-	Encrypted   bool      `json:"encrypted,omitempty"`
+	StartTime           time.Time `json:"startTime"`
+	VolumeID            string    `json:"volumeID,omitempty"`
+	SnapshotID          string    `json:"snapshotID,omitempty"`
+	Description         string    `json:"description,omitempty"`
+	State               string    `json:"state,omitempty"`
+	Progress            string    `json:"progress,omitempty"`
+	KmsKeyID            string    `json:"kmsKeyId,omitempty"`
+	OwnerID             string    `json:"ownerID,omitempty"`
+	AssociatedKmsKeyIDs []string  `json:"associatedKmsKeyIds,omitempty"`
+	VolumeSize          int       `json:"volumeSize,omitempty"`
+	Encrypted           bool      `json:"encrypted,omitempty"`
 }
 
 // NACLEntry represents a single NACL rule entry.

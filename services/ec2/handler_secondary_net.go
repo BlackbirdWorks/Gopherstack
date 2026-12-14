@@ -52,10 +52,14 @@ type secondaryNetworkItem struct {
 	OwnerID                     string `xml:"ownerId,omitempty"`
 	Type                        string `xml:"type,omitempty"`
 	State                       string `xml:"state,omitempty"`
+	AvailabilityZone            string `xml:"availabilityZone,omitempty"`
+	AvailabilityZoneID          string `xml:"availabilityZoneId,omitempty"`
+	VlanMode                    string `xml:"vlanMode,omitempty"`
 	Ipv4CidrBlockAssociationSet struct {
 		Items []secondaryNetworkCidrItem `xml:"item"`
 	} `xml:"ipv4CidrBlockAssociationSet"`
-	TagSet []simpleTagItem `xml:"tagSet>item"`
+	TagSet            []simpleTagItem `xml:"tagSet>item"`
+	DefaultNativeVlan int32           `xml:"defaultNativeVlan,omitempty"`
 }
 
 func toSecondaryNetworkItem(n *SecondaryNetwork, tags map[string]string) secondaryNetworkItem {
@@ -65,6 +69,10 @@ func toSecondaryNetworkItem(n *SecondaryNetwork, tags map[string]string) seconda
 		OwnerID:             n.OwnerID,
 		Type:                n.Type,
 		State:               n.State,
+		AvailabilityZone:    n.AvailabilityZone,
+		AvailabilityZoneID:  n.AvailabilityZoneID,
+		VlanMode:            n.VlanMode,
+		DefaultNativeVlan:   n.DefaultNativeVlan,
 		TagSet:              tagItemsFromMap(tags),
 	}
 	for _, c := range n.Ipv4CidrBlockAssociations {
@@ -80,6 +88,7 @@ type createSecondaryNetworkResponse struct {
 	XMLName          xml.Name             `xml:"CreateSecondaryNetworkResponse"`
 	Xmlns            string               `xml:"xmlns,attr"`
 	RequestID        string               `xml:"requestId"`
+	ClientToken      string               `xml:"clientToken,omitempty"`
 	SecondaryNetwork secondaryNetworkItem `xml:"secondaryNetwork"`
 }
 
@@ -120,7 +129,16 @@ type secondarySubnetItem struct {
 	Ipv4CidrBlockAssociationSet struct {
 		Items []secondarySubnetCidrItem `xml:"item"`
 	} `xml:"ipv4CidrBlockAssociationSet"`
+	Ipv6CidrBlockAssociationSet struct {
+		Items []secondarySubnetIpv6Item `xml:"item"`
+	} `xml:"ipv6CidrBlockAssociationSet"`
 	TagSet []simpleTagItem `xml:"tagSet>item"`
+}
+
+type secondarySubnetIpv6Item struct {
+	AssociationID string `xml:"associationId,omitempty"`
+	Ipv6CidrBlock string `xml:"ipv6CidrBlock,omitempty"`
+	State         string `xml:"state,omitempty"`
 }
 
 func toSecondarySubnetItem(s *SecondarySubnet, tags map[string]string) secondarySubnetItem {
@@ -141,6 +159,13 @@ func toSecondarySubnetItem(s *SecondarySubnet, tags map[string]string) secondary
 		)
 	}
 
+	for _, c := range s.Ipv6CidrBlockAssociations {
+		item.Ipv6CidrBlockAssociationSet.Items = append(
+			item.Ipv6CidrBlockAssociationSet.Items,
+			secondarySubnetIpv6Item{AssociationID: c.AssociationID, Ipv6CidrBlock: c.CidrBlock, State: c.State},
+		)
+	}
+
 	return item
 }
 
@@ -148,6 +173,7 @@ type createSecondarySubnetResponse struct {
 	XMLName         xml.Name            `xml:"CreateSecondarySubnetResponse"`
 	Xmlns           string              `xml:"xmlns,attr"`
 	RequestID       string              `xml:"requestId"`
+	ClientToken     string              `xml:"clientToken,omitempty"`
 	SecondarySubnet secondarySubnetItem `xml:"secondarySubnet"`
 }
 
@@ -325,15 +351,27 @@ type describeOutpostLagsResponse struct {
 // ---- Handlers: Secondary Networks ----
 
 func (h *Handler) handleCreateSecondaryNetwork(vals url.Values, reqID string) (any, error) {
-	net, err := h.Backend.CreateSecondaryNetwork(
-		vals.Get("Ipv4CidrBlock"), vals.Get("NetworkType"), parseTagSpecification(vals, "secondary-network"),
-	)
+	vlan, err := parseInt32Field(vals, "DefaultNativeVlan")
+	if err != nil {
+		return nil, err
+	}
+
+	net, err := h.Backend.CreateSecondaryNetworkFromSpec(SecondaryNetworkSpec{
+		Ipv4CidrBlock:      vals.Get("Ipv4CidrBlock"),
+		NetworkType:        vals.Get("NetworkType"),
+		AvailabilityZone:   vals.Get("AvailabilityZone"),
+		AvailabilityZoneID: vals.Get("AvailabilityZoneId"),
+		VlanMode:           vals.Get("VlanMode"),
+		ClientToken:        vals.Get("ClientToken"),
+		DefaultNativeVlan:  vlan,
+		Tags:               parseTagSpecification(vals, "secondary-network"),
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	return &createSecondaryNetworkResponse{
-		Xmlns: ec2XMLNS, RequestID: reqID,
+		Xmlns: ec2XMLNS, RequestID: reqID, ClientToken: net.ClientToken,
 		SecondaryNetwork: toSecondaryNetworkItem(net, h.Backend.TagsForResource(net.SecondaryNetworkID)),
 	}, nil
 }
@@ -370,19 +408,21 @@ func (h *Handler) handleDescribeSecondaryNetworks(vals url.Values, reqID string)
 // ---- Handlers: Secondary Subnets ----
 
 func (h *Handler) handleCreateSecondarySubnet(vals url.Values, reqID string) (any, error) {
-	sub, err := h.Backend.CreateSecondarySubnet(
-		vals.Get("Ipv4CidrBlock"),
-		vals.Get("SecondaryNetworkId"),
-		vals.Get("AvailabilityZone"),
-		vals.Get("AvailabilityZoneId"),
-		parseTagSpecification(vals, "secondary-subnet"),
-	)
+	sub, err := h.Backend.CreateSecondarySubnetFromSpec(SecondarySubnetSpec{
+		Ipv4CidrBlock:      vals.Get("Ipv4CidrBlock"),
+		Ipv6CidrBlock:      vals.Get("Ipv6CidrBlock"),
+		SecondaryNetworkID: vals.Get("SecondaryNetworkId"),
+		AvailabilityZone:   vals.Get("AvailabilityZone"),
+		AvailabilityZoneID: vals.Get("AvailabilityZoneId"),
+		ClientToken:        vals.Get("ClientToken"),
+		Tags:               parseTagSpecification(vals, "secondary-subnet"),
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	return &createSecondarySubnetResponse{
-		Xmlns: ec2XMLNS, RequestID: reqID,
+		Xmlns: ec2XMLNS, RequestID: reqID, ClientToken: sub.ClientToken,
 		SecondarySubnet: toSecondarySubnetItem(sub, h.Backend.TagsForResource(sub.SecondarySubnetID)),
 	}, nil
 }

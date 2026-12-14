@@ -2,6 +2,7 @@ package sagemaker_test
 
 import (
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -276,15 +277,17 @@ func TestGlobalInferenceGatewayLifecycle(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			client := newFastClient(t)
-			slurm := &smtypes.ClusterOrchestrator{
-				Eks: &smtypes.ClusterOrchestratorEksConfig{
-					ClusterArn: aws.String("arn:aws:eks:us-east-1:000000000000:cluster/e"),
-				},
-			}
-			c1 := createTestCluster(t, client, "c1", slurm, testInstanceGroup("g", 1))
-			c2 := createTestCluster(t, client, "c2", slurm, testInstanceGroup("g", 1))
-			tt.run(t, client, c1, c2)
+			synctest.Test(t, func(t *testing.T) {
+				client := newFastClient(t)
+				slurm := &smtypes.ClusterOrchestrator{
+					Eks: &smtypes.ClusterOrchestratorEksConfig{
+						ClusterArn: aws.String("arn:aws:eks:us-east-1:000000000000:cluster/e"),
+					},
+				}
+				c1 := createTestCluster(t, client, "c1", slurm, testInstanceGroup("g", 1))
+				c2 := createTestCluster(t, client, "c2", slurm, testInstanceGroup("g", 1))
+				tt.run(t, client, c1, c2)
+			})
 		})
 	}
 }

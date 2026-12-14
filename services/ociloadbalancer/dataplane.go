@@ -63,7 +63,7 @@ type dataPlane struct {
 	conns      map[string]*atomic.Int64
 	cursors    map[string]int
 	transports map[string]*transportEntry
-	dialer     *net.Dialer
+	dial       func(ctx context.Context, network, addr string) (net.Conn, error)
 	baseCtx    context.Context //nolint:containedctx // process-lifetime context for accepted connections
 	dialLimit  time.Duration
 }
@@ -73,7 +73,7 @@ func newDataPlane(b *InMemoryBackend) *dataPlane {
 		b: b, mu: lockmetrics.New("ociloadbalancer.dataplane"), syncMu: lockmetrics.New("ociloadbalancer.sync"),
 		baseCtx: context.Background(),
 	}
-	d.dialer = httpclient.LoopbackDialer(b.externalAllowed, ErrDestinationNotPermitted)
+	d.dial = httpclient.LoopbackDialer(b.externalAllowed, ErrDestinationNotPermitted).DialContext
 	d.initMaps()
 
 	return d
@@ -413,7 +413,7 @@ func (d *dataPlane) transportFor(lb *LoadBalancer, bs *BackendSet) *http.Transpo
 	}
 
 	tr := httpclient.NewTransport()
-	tr.Proxy, tr.DialContext, tr.ForceAttemptHTTP2 = nil, d.dialer.DialContext, false
+	tr.Proxy, tr.DialContext, tr.ForceAttemptHTTP2 = nil, d.dial, false
 	if bs.SSL != nil {
 		base, ssl := d.b.backendTLS(lb, bs.SSL), *bs.SSL
 		tr.DialTLSContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
@@ -537,7 +537,7 @@ func (d *dataPlane) dialTLS(
 		return nil, fmt.Errorf("backend address: %w", err)
 	}
 
-	conn, err := d.dialer.DialContext(ctx, network, addr)
+	conn, err := d.dial(ctx, network, addr)
 	if err != nil {
 		return nil, fmt.Errorf("dial backend: %w", err)
 	}

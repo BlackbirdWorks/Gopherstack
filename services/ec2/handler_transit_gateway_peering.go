@@ -207,6 +207,17 @@ func toTGWPeeringAttachmentItem(
 		item.CreationTime = att.CreationTime.Format(time.RFC3339)
 	}
 
+	if att.RequesterAllowMultipathResilience || att.AccepterAllowMultipathResilience {
+		item.Options = &tgwPeeringOptionsItem{
+			AccepterAllowMultipathResilience:  att.AccepterAllowMultipathResilience,
+			AccepterMultipathResilienceMode:   att.AccepterMultipathResilienceMode,
+			DynamicRouting:                    tgwNatValueEnable,
+			MultipathResilienceStatus:         peeringMultipathStatus(att),
+			RequesterAllowMultipathResilience: att.RequesterAllowMultipathResilience,
+			RequesterMultipathResilienceMode:  att.RequesterMultipathResilienceMode,
+		}
+	}
+
 	return item
 }
 

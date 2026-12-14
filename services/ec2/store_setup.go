@@ -216,7 +216,30 @@ func scheduledInstancesKeyFn(v *ScheduledInstance) string   { return v.Scheduled
 func secondaryInterfacesKeyFn(v *SecondaryInterface) string { return v.SecondaryInterfaceID }
 func secondaryNetworksKeyFn(v *SecondaryNetwork) string     { return v.SecondaryNetworkID }
 func secondarySubnetsKeyFn(v *SecondarySubnet) string       { return v.SecondarySubnetID }
-func securityGroupsKeyFn(v *SecurityGroup) string           { return v.ID }
+
+func secondaryNetworkACLsKeyFn(v *SecondaryNetworkACL) string { return v.SecondaryNetworkACLID }
+func secondaryNetworkACLAssociationsKeyFn(v *SecondaryNetworkACLAssociation) string {
+	return v.AssociationID
+}
+func secondaryNetworkACLEntriesKeyFn(v *SecondaryNetworkACLEntry) string {
+	return secondaryACLEntryRowKey(v)
+}
+func virtualEdgeGatewaysKeyFn(v *VirtualEdgeNetworkGateway) string                      { return v.ID }
+func virtualEdgeAllowedAdvertisementsKeyFn(v *VirtualEdgeAllowedAdvertisement) string   { return v.Key }
+func virtualEdgeRouteTablesKeyFn(v *VirtualEdgeRouteTable) string                       { return v.ID }
+func virtualEdgeRouteTableAssociationsKeyFn(v *VirtualEdgeRouteTableAssociation) string { return v.ID }
+func virtualEdgeRoutesKeyFn(v *VirtualEdgeRoute) string                                 { return v.Key }
+func virtualEdgeRouteServerPeersKeyFn(v *VirtualEdgeRouteServerPeer) string             { return v.ID }
+func fcaPoliciesKeyFn(v *FcaPolicy) string                                              { return v.ID }
+func fcaAssociationsKeyFn(v *FcaAssociation) string                                     { return v.ID }
+func metricCategoriesKeyFn(v *MetricCategory) string                                    { return v.ID }
+func awsOrganizationsKeyFn(v *AwsOrganizationsIntegration) string                       { return v.Key }
+func tgwNatConfigurationsKeyFn(v *TransitGatewayNatConfiguration) string                { return v.AttachmentID }
+func tgwNetworkFunctionAttachmentsKeyFn(v *TransitGatewayNetworkFunctionAttachment) string {
+	return v.ID
+}
+
+func securityGroupsKeyFn(v *SecurityGroup) string { return v.ID }
 func serviceLinkVirtualInterfacesKeyFn(v *ServiceLinkVirtualInterface) string {
 	return v.ServiceLinkVirtualInterfaceID
 }
@@ -820,6 +843,87 @@ var tableRegistrations = []func(*InMemoryBackend){
 	},
 	func(b *InMemoryBackend) {
 		b.secondarySubnets = store.Register(b.registry, "secondarySubnets", store.New(secondarySubnetsKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.secondaryNetworkACLs = store.Register(
+			b.registry,
+			"secondaryNetworkAcls",
+			store.New(secondaryNetworkACLsKeyFn),
+		)
+	},
+	func(b *InMemoryBackend) {
+		b.secondaryNetworkACLAssociations = store.Register(
+			b.registry,
+			"secondaryNetworkAclAssociations",
+			store.New(secondaryNetworkACLAssociationsKeyFn),
+		)
+	},
+	func(b *InMemoryBackend) {
+		b.secondaryNetworkACLEntries = store.Register(
+			b.registry,
+			"secondaryNetworkAclEntries",
+			store.New(secondaryNetworkACLEntriesKeyFn),
+		)
+	},
+	func(b *InMemoryBackend) {
+		b.virtualEdgeGateways = store.Register(b.registry, "virtualEdgeGateways", store.New(virtualEdgeGatewaysKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.virtualEdgeAllowedAdvertisements = store.Register(
+			b.registry,
+			"virtualEdgeAllowedAdvertisements",
+			store.New(virtualEdgeAllowedAdvertisementsKeyFn),
+		)
+	},
+	func(b *InMemoryBackend) {
+		b.virtualEdgeRouteTables = store.Register(
+			b.registry,
+			"virtualEdgeRouteTables",
+			store.New(virtualEdgeRouteTablesKeyFn),
+		)
+	},
+	func(b *InMemoryBackend) {
+		b.virtualEdgeRouteTableAssociations = store.Register(
+			b.registry,
+			"virtualEdgeRouteTableAssociations",
+			store.New(virtualEdgeRouteTableAssociationsKeyFn),
+		)
+	},
+	func(b *InMemoryBackend) {
+		b.virtualEdgeRoutes = store.Register(b.registry, "virtualEdgeRoutes", store.New(virtualEdgeRoutesKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.virtualEdgeRouteServerPeers = store.Register(
+			b.registry,
+			"virtualEdgeRouteServerPeers",
+			store.New(virtualEdgeRouteServerPeersKeyFn),
+		)
+	},
+	func(b *InMemoryBackend) {
+		b.fcaPolicies = store.Register(b.registry, "fcaPolicies", store.New(fcaPoliciesKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.fcaAssociations = store.Register(b.registry, "fcaAssociations", store.New(fcaAssociationsKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.metricCategories = store.Register(b.registry, "metricCategories", store.New(metricCategoriesKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.awsOrganizations = store.Register(b.registry, "awsOrganizations", store.New(awsOrganizationsKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.tgwNatConfigurations = store.Register(
+			b.registry,
+			"tgwNatConfigurations",
+			store.New(tgwNatConfigurationsKeyFn),
+		)
+	},
+	func(b *InMemoryBackend) {
+		b.tgwNetworkFunctionAttachments = store.Register(
+			b.registry,
+			"tgwNetworkFunctionAttachments",
+			store.New(tgwNetworkFunctionAttachmentsKeyFn),
+		)
 	},
 	func(b *InMemoryBackend) {
 		b.securityGroups = store.Register(b.registry, "securityGroups", store.New(securityGroupsKeyFn))

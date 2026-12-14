@@ -779,17 +779,18 @@ func (h *Handler) handleDescribeSnapshots(vals url.Values, reqID string) (any, e
 	items := make([]snapshotItem, 0, len(snaps))
 	for _, s := range snaps {
 		items = append(items, snapshotItem{
-			SnapshotID:  s.SnapshotID,
-			VolumeID:    s.VolumeID,
-			State:       s.State,
-			Progress:    s.Progress,
-			Description: s.Description,
-			VolumeSize:  s.VolumeSize,
-			StartTime:   s.StartTime.UTC().Format("2006-01-02T15:04:05.000Z"),
-			KmsKeyID:    s.KmsKeyID,
-			OwnerID:     s.OwnerID,
-			TagSet:      tagItemsFromMap(h.Backend.TagsForResource(s.SnapshotID)),
-			Encrypted:   s.Encrypted,
+			SnapshotID:        s.SnapshotID,
+			VolumeID:          s.VolumeID,
+			State:             s.State,
+			Progress:          s.Progress,
+			Description:       s.Description,
+			VolumeSize:        s.VolumeSize,
+			StartTime:         s.StartTime.UTC().Format("2006-01-02T15:04:05.000Z"),
+			KmsKeyID:          s.KmsKeyID,
+			OwnerID:           s.OwnerID,
+			TagSet:            tagItemsFromMap(h.Backend.TagsForResource(s.SnapshotID)),
+			Encrypted:         s.Encrypted,
+			AssociatedKmsKeys: kmsKeyItems(s.AssociatedKmsKeyIDs),
 		})
 	}
 
@@ -825,17 +826,31 @@ type createSnapshotResponse struct {
 }
 
 type snapshotItem struct {
-	SnapshotID  string          `xml:"snapshotId"`
-	VolumeID    string          `xml:"volumeId"`
-	State       string          `xml:"status"`
-	Progress    string          `xml:"progress"`
-	Description string          `xml:"description,omitempty"`
-	StartTime   string          `xml:"startTime"`
-	KmsKeyID    string          `xml:"kmsKeyId,omitempty"`
-	OwnerID     string          `xml:"ownerId,omitempty"`
-	TagSet      []simpleTagItem `xml:"tagSet>item"`
-	VolumeSize  int             `xml:"volumeSize"`
-	Encrypted   bool            `xml:"encrypted"`
+	SnapshotID        string                 `xml:"snapshotId"`
+	VolumeID          string                 `xml:"volumeId"`
+	State             string                 `xml:"status"`
+	Progress          string                 `xml:"progress"`
+	Description       string                 `xml:"description,omitempty"`
+	StartTime         string                 `xml:"startTime"`
+	KmsKeyID          string                 `xml:"kmsKeyId,omitempty"`
+	OwnerID           string                 `xml:"ownerId,omitempty"`
+	TagSet            []simpleTagItem        `xml:"tagSet>item"`
+	AssociatedKmsKeys []associatedKmsKeyItem `xml:"associatedKmsKeySet>item"`
+	VolumeSize        int                    `xml:"volumeSize"`
+	Encrypted         bool                   `xml:"encrypted"`
+}
+
+type associatedKmsKeyItem struct {
+	KmsKeyID string `xml:"kmsKeyId"`
+}
+
+func kmsKeyItems(ids []string) []associatedKmsKeyItem {
+	out := make([]associatedKmsKeyItem, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, associatedKmsKeyItem{KmsKeyID: id})
+	}
+
+	return out
 }
 
 type snapshotSet struct {

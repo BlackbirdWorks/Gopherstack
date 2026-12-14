@@ -27,7 +27,12 @@ var (
 )
 
 const (
-	secondaryNetworkTypeRdma = "rdma"
+	secondaryNetworkTypeRdma        = "rdma"
+	secondaryNetworkTypeVirtualEdge = "virtual-edge"
+	secondaryVlanModeAccess         = "access"
+	secondaryDefaultNativeVlan      = 1
+	secondaryMinVlan                = 1
+	secondaryMaxVlan                = 4094
 
 	secondaryStateCreateComplete = "create-complete"
 	secondaryStateDeleteComplete = "delete-complete"
@@ -51,7 +56,12 @@ type SecondaryNetwork struct {
 	OwnerID                   string                      `json:"ownerId,omitempty"`
 	Type                      string                      `json:"type,omitempty"`
 	State                     string                      `json:"state,omitempty"`
+	AvailabilityZone          string                      `json:"availabilityZone,omitempty"`
+	AvailabilityZoneID        string                      `json:"availabilityZoneId,omitempty"`
+	VlanMode                  string                      `json:"vlanMode,omitempty"`
+	ClientToken               string                      `json:"clientToken,omitempty"`
 	Ipv4CidrBlockAssociations []SecondaryNetworkCidrAssoc `json:"ipv4CidrBlockAssociations,omitempty"`
+	DefaultNativeVlan         int32                       `json:"defaultNativeVlan,omitempty"`
 }
 
 // SecondarySubnetCidrAssoc represents an IPv4 CIDR block association on a
@@ -72,7 +82,16 @@ type SecondarySubnet struct {
 	AvailabilityZone          string                     `json:"availabilityZone,omitempty"`
 	AvailabilityZoneID        string                     `json:"availabilityZoneId,omitempty"`
 	State                     string                     `json:"state,omitempty"`
+	ClientToken               string                     `json:"clientToken,omitempty"`
 	Ipv4CidrBlockAssociations []SecondarySubnetCidrAssoc `json:"ipv4CidrBlockAssociations,omitempty"`
+	Ipv6CidrBlockAssociations []SecondarySubnetIpv6Assoc `json:"ipv6CidrBlockAssociations,omitempty"`
+}
+
+// SecondarySubnetIpv6Assoc represents an IPv6 CIDR block association on a SecondarySubnet.
+type SecondarySubnetIpv6Assoc struct {
+	AssociationID string `json:"associationId,omitempty"`
+	CidrBlock     string `json:"cidrBlock,omitempty"`
+	State         string `json:"state,omitempty"`
 }
 
 // SecondaryInterface represents an EC2 secondary network interface attached to
@@ -134,39 +153,130 @@ func (b *InMemoryBackend) resetSecondaryNetworkMapsLocked() {
 
 // ---- Secondary Networks ----
 
-// CreateSecondaryNetwork creates a new secondary network with the given IPv4
-// CIDR block and type ("rdma").
+// SecondaryNetworkSpec is the full CreateSecondaryNetwork request.
+type SecondaryNetworkSpec struct {
+	Tags               map[string]string
+	Ipv4CidrBlock      string
+	NetworkType        string
+	AvailabilityZone   string
+	AvailabilityZoneID string
+	VlanMode           string
+	ClientToken        string
+	DefaultNativeVlan  int32
+}
+
+// CreateSecondaryNetwork creates an rdma or virtual-edge secondary network from
+// an IPv4 CIDR block and network type.
 func (b *InMemoryBackend) CreateSecondaryNetwork(
 	ipv4CidrBlock, networkType string, tags map[string]string,
 ) (*SecondaryNetwork, error) {
-	if ipv4CidrBlock == "" {
-		return nil, fmt.Errorf("%w: Ipv4CidrBlock is required", ErrInvalidParameter)
+	return b.CreateSecondaryNetworkFromSpec(SecondaryNetworkSpec{
+		Ipv4CidrBlock: ipv4CidrBlock, NetworkType: networkType, Tags: tags,
+	})
+}
+
+func (s *SecondaryNetworkSpec) validate() error {
+	switch s.NetworkType {
+	case "", secondaryNetworkTypeRdma:
+		s.NetworkType = secondaryNetworkTypeRdma
+
+		if s.Ipv4CidrBlock == "" {
+			return fmt.Errorf("%w: Ipv4CidrBlock is required", ErrInvalidParameter)
+		}
+
+		if s.VlanMode != "" || s.DefaultNativeVlan != 0 || s.AvailabilityZone != "" || s.AvailabilityZoneID != "" {
+			return fmt.Errorf(
+				"%w: VlanMode, DefaultNativeVlan and the Availability Zone are supported only for virtual-edge",
+				ErrInvalidParameter,
+			)
+		}
+	case secondaryNetworkTypeVirtualEdge:
+		return s.validateVirtualEdge()
+	default:
+		return fmt.Errorf("%w: NetworkType %q is not valid", ErrInvalidParameter, s.NetworkType)
 	}
 
-	if networkType == "" {
-		networkType = secondaryNetworkTypeRdma
+	return nil
+}
+
+func (s *SecondaryNetworkSpec) validateVirtualEdge() error {
+	if s.Ipv4CidrBlock != "" {
+		return fmt.Errorf("%w: Ipv4CidrBlock is not supported for virtual-edge", ErrInvalidParameter)
+	}
+
+	if s.VlanMode != secondaryVlanModeAccess {
+		return fmt.Errorf("%w: VlanMode is required for virtual-edge", ErrInvalidParameter)
+	}
+
+	if (s.AvailabilityZone == "") == (s.AvailabilityZoneID == "") {
+		return fmt.Errorf(
+			"%w: specify either AvailabilityZone or AvailabilityZoneId, but not both", ErrInvalidParameter,
+		)
+	}
+
+	if s.DefaultNativeVlan == 0 {
+		s.DefaultNativeVlan = secondaryDefaultNativeVlan
+	}
+
+	if s.DefaultNativeVlan < secondaryMinVlan || s.DefaultNativeVlan > secondaryMaxVlan {
+		return fmt.Errorf("%w: DefaultNativeVlan must be from 1 to 4094", ErrInvalidParameter)
+	}
+
+	return nil
+}
+
+// CreateSecondaryNetworkFromSpec creates a secondary network, replaying an
+// earlier network created with the same ClientToken.
+func (b *InMemoryBackend) CreateSecondaryNetworkFromSpec(spec SecondaryNetworkSpec) (*SecondaryNetwork, error) {
+	if err := spec.validate(); err != nil {
+		return nil, err
 	}
 
 	b.mu.Lock("CreateSecondaryNetwork")
 	defer b.mu.Unlock()
+
+	if spec.ClientToken != "" {
+		for _, n := range b.secondaryNetworks.All() {
+			if n.ClientToken == spec.ClientToken {
+				cp := *n
+
+				return &cp, nil
+			}
+		}
+	}
 
 	id := newSecondaryNetworkID()
 	net := &SecondaryNetwork{
 		SecondaryNetworkID:  id,
 		SecondaryNetworkArn: arn.Build("ec2", b.Region, b.AccountID, fmt.Sprintf("secondary-network/%s", id)),
 		OwnerID:             b.AccountID,
-		Type:                networkType,
+		Type:                spec.NetworkType,
 		State:               secondaryStateCreateComplete,
-		Ipv4CidrBlockAssociations: []SecondaryNetworkCidrAssoc{
-			{
-				AssociationID: awsid.New("secnet-cidr-"),
-				CidrBlock:     ipv4CidrBlock,
-				State:         secondaryCidrStateAssociated,
-			},
-		},
+		VlanMode:            spec.VlanMode,
+		DefaultNativeVlan:   spec.DefaultNativeVlan,
+		ClientToken:         spec.ClientToken,
 	}
+
+	if spec.Ipv4CidrBlock != "" {
+		net.Ipv4CidrBlockAssociations = []SecondaryNetworkCidrAssoc{{
+			AssociationID: awsid.New("secnet-cidr-"),
+			CidrBlock:     spec.Ipv4CidrBlock,
+			State:         secondaryCidrStateAssociated,
+		}}
+	}
+
+	if spec.NetworkType == secondaryNetworkTypeVirtualEdge {
+		zone, err := b.resolveRegionalZoneLocked(spec.AvailabilityZone, spec.AvailabilityZoneID)
+		if err != nil {
+			return nil, err
+		}
+
+		net.AvailabilityZone = zone
+		net.AvailabilityZoneID = availabilityZoneID(zone)
+	}
+
 	b.secondaryNetworks.Put(net)
-	b.setTagsLocked(id, tags)
+	b.setTagsLocked(id, spec.Tags)
 
 	cp := *net
 
@@ -195,6 +305,11 @@ func (b *InMemoryBackend) DeleteSecondaryNetwork(id string) (*SecondaryNetwork, 
 			)
 		}
 	}
+
+	if b.secondaryNetworkInUseLocked(id) {
+		return nil, fmt.Errorf("%w: secondary network %s is in use", ErrDependencyViolation, id)
+	}
+
 	b.secondaryNetworks.Delete(id)
 	delete(b.tags, id)
 
@@ -232,54 +347,131 @@ func (b *InMemoryBackend) DescribeSecondaryNetworks(ids []string) []*SecondaryNe
 
 // ---- Secondary Subnets ----
 
-// CreateSecondarySubnet creates a new secondary subnet within a secondary network.
+// SecondarySubnetSpec is the full CreateSecondarySubnet request.
+type SecondarySubnetSpec struct {
+	Tags               map[string]string
+	Ipv4CidrBlock      string
+	Ipv6CidrBlock      string
+	SecondaryNetworkID string
+	AvailabilityZone   string
+	AvailabilityZoneID string
+	ClientToken        string
+}
+
+// CreateSecondarySubnet creates a secondary subnet within a secondary network.
 func (b *InMemoryBackend) CreateSecondarySubnet(
 	ipv4CidrBlock, secondaryNetworkID, availabilityZone, availabilityZoneID string, tags map[string]string,
 ) (*SecondarySubnet, error) {
-	if ipv4CidrBlock == "" {
-		return nil, fmt.Errorf("%w: Ipv4CidrBlock is required", ErrInvalidParameter)
-	}
+	return b.CreateSecondarySubnetFromSpec(SecondarySubnetSpec{
+		Ipv4CidrBlock: ipv4CidrBlock, SecondaryNetworkID: secondaryNetworkID,
+		AvailabilityZone: availabilityZone, AvailabilityZoneID: availabilityZoneID, Tags: tags,
+	})
+}
 
-	if secondaryNetworkID == "" {
+// CreateSecondarySubnetFromSpec creates a secondary subnet, replaying an
+// earlier subnet created with the same ClientToken.
+func (b *InMemoryBackend) CreateSecondarySubnetFromSpec(spec SecondarySubnetSpec) (*SecondarySubnet, error) {
+	if spec.SecondaryNetworkID == "" {
 		return nil, fmt.Errorf("%w: SecondaryNetworkId is required", ErrInvalidParameter)
 	}
 
 	b.mu.Lock("CreateSecondarySubnet")
 	defer b.mu.Unlock()
 
-	net, ok := b.secondaryNetworks.Get(secondaryNetworkID)
+	net, ok := b.secondaryNetworks.Get(spec.SecondaryNetworkID)
 	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrSecondaryNetworkNotFound, secondaryNetworkID)
+		return nil, fmt.Errorf("%w: %s", ErrSecondaryNetworkNotFound, spec.SecondaryNetworkID)
 	}
 
-	if availabilityZone == "" && availabilityZoneID == "" {
-		availabilityZone = b.Region + "a"
+	if spec.ClientToken != "" {
+		for _, s := range b.secondarySubnets.All() {
+			if s.ClientToken == spec.ClientToken {
+				cp := *s
+
+				return &cp, nil
+			}
+		}
+	}
+
+	if err := validateSecondarySubnetCidrs(net.Type, spec); err != nil {
+		return nil, err
+	}
+
+	zone, zoneID, err := b.secondarySubnetZoneLocked(net, spec)
+	if err != nil {
+		return nil, err
 	}
 
 	id := newSecondarySubnetID()
 	sub := &SecondarySubnet{
 		SecondarySubnetID:    id,
 		SecondarySubnetArn:   arn.Build("ec2", b.Region, b.AccountID, fmt.Sprintf("secondary-subnet/%s", id)),
-		SecondaryNetworkID:   secondaryNetworkID,
+		SecondaryNetworkID:   spec.SecondaryNetworkID,
 		SecondaryNetworkType: net.Type,
 		OwnerID:              b.AccountID,
-		AvailabilityZone:     availabilityZone,
-		AvailabilityZoneID:   availabilityZoneID,
+		AvailabilityZone:     zone,
+		AvailabilityZoneID:   zoneID,
 		State:                secondaryStateCreateComplete,
-		Ipv4CidrBlockAssociations: []SecondarySubnetCidrAssoc{
-			{
-				AssociationID: awsid.New("secsubnet-cidr-"),
-				CidrBlock:     ipv4CidrBlock,
-				State:         secondaryCidrStateAssociated,
-			},
-		},
+		ClientToken:          spec.ClientToken,
 	}
+
+	if spec.Ipv4CidrBlock != "" {
+		sub.Ipv4CidrBlockAssociations = []SecondarySubnetCidrAssoc{{
+			AssociationID: awsid.New("secsubnet-cidr-"),
+			CidrBlock:     spec.Ipv4CidrBlock,
+			State:         secondaryCidrStateAssociated,
+		}}
+	}
+
+	if spec.Ipv6CidrBlock != "" {
+		sub.Ipv6CidrBlockAssociations = []SecondarySubnetIpv6Assoc{{
+			AssociationID: awsid.New("secsubnet-cidr-"),
+			CidrBlock:     spec.Ipv6CidrBlock,
+			State:         secondaryCidrStateAssociated,
+		}}
+	}
+
 	b.secondarySubnets.Put(sub)
-	b.setTagsLocked(id, tags)
+	b.setTagsLocked(id, spec.Tags)
 
 	cp := *sub
 
 	return &cp, nil
+}
+
+func validateSecondarySubnetCidrs(networkType string, spec SecondarySubnetSpec) error {
+	if spec.Ipv4CidrBlock == "" && spec.Ipv6CidrBlock == "" {
+		return fmt.Errorf("%w: Ipv4CidrBlock is required", ErrInvalidParameter)
+	}
+
+	if spec.Ipv6CidrBlock != "" && networkType != secondaryNetworkTypeVirtualEdge {
+		return fmt.Errorf("%w: Ipv6CidrBlock is supported only for virtual-edge", ErrInvalidParameter)
+	}
+
+	return nil
+}
+
+func (b *InMemoryBackend) secondarySubnetZoneLocked(
+	net *SecondaryNetwork, spec SecondarySubnetSpec,
+) (string, string, error) {
+	if net.Type == secondaryNetworkTypeVirtualEdge {
+		zone, err := b.resolveRegionalZoneLocked(spec.AvailabilityZone, spec.AvailabilityZoneID)
+		if err != nil || zone != net.AvailabilityZone {
+			return "", "", fmt.Errorf(
+				"%w: the Availability Zone must be %s, the zone of the secondary network",
+				ErrInvalidParameter, net.AvailabilityZone,
+			)
+		}
+
+		return zone, availabilityZoneID(zone), nil
+	}
+
+	zone := spec.AvailabilityZone
+	if zone == "" && spec.AvailabilityZoneID == "" {
+		zone = b.Region + "a"
+	}
+
+	return zone, spec.AvailabilityZoneID, nil
 }
 
 // DeleteSecondarySubnet deletes a secondary subnet.
@@ -295,6 +487,11 @@ func (b *InMemoryBackend) DeleteSecondarySubnet(id string) (*SecondarySubnet, er
 	if !ok {
 		return nil, fmt.Errorf("%w: %s", ErrSecondarySubnetNotFound, id)
 	}
+
+	if b.secondarySubnetInUseLocked(id) {
+		return nil, fmt.Errorf("%w: secondary subnet %s is in use", ErrDependencyViolation, id)
+	}
+
 	b.secondarySubnets.Delete(id)
 	delete(b.tags, id)
 

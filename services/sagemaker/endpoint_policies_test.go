@@ -2,6 +2,7 @@ package sagemaker_test
 
 import (
 	"testing"
+	"testing/synctest"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	sagemakersdk "github.com/aws/aws-sdk-go-v2/service/sagemaker"
@@ -149,8 +150,10 @@ func TestEndpointPolicy(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			bk, client := newFastBackendClient(t)
-			tt.run(t, bk, client, createTestEndpoint(t, bk, client, "ep"))
+			synctest.Test(t, func(t *testing.T) {
+				bk, client := newFastBackendClient(t)
+				tt.run(t, bk, client, createTestEndpoint(t, bk, client, "ep"))
+			})
 		})
 	}
 }

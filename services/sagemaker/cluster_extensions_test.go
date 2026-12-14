@@ -2,6 +2,7 @@ package sagemaker_test
 
 import (
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -213,8 +214,10 @@ func TestClusterExtensionLifecycle(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			client := newFastClient(t)
-			tt.run(t, client, createTestCluster(t, client, "slurm", slurmOrchestrator(), testInstanceGroup("g", 2)))
+			synctest.Test(t, func(t *testing.T) {
+				client := newFastClient(t)
+				tt.run(t, client, createTestCluster(t, client, "slurm", slurmOrchestrator(), testInstanceGroup("g", 2)))
+			})
 		})
 	}
 }

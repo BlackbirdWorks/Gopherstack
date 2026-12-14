@@ -2,6 +2,7 @@ package sagemaker_test
 
 import (
 	"testing"
+	"testing/synctest"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	sagemakersdk "github.com/aws/aws-sdk-go-v2/service/sagemaker"
@@ -134,7 +135,9 @@ func TestClusterOperations(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			tt.run(t, newFastClient(t))
+			synctest.Test(t, func(t *testing.T) {
+				tt.run(t, newFastClient(t))
+			})
 		})
 	}
 }
@@ -256,17 +259,19 @@ func TestMoveClusterNodes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			client := newFastClient(t)
-			src := createTestCluster(
-				t,
-				client,
-				"src",
-				eksOrchestrator(),
-				testInstanceGroup("g", 3),
-				testInstanceGroup("h2", 1),
-			)
-			dst := createTestCluster(t, client, "dst", eksOrchestrator(), testInstanceGroup("h", 2))
-			tt.run(t, client, src, dst)
+			synctest.Test(t, func(t *testing.T) {
+				client := newFastClient(t)
+				src := createTestCluster(
+					t,
+					client,
+					"src",
+					eksOrchestrator(),
+					testInstanceGroup("g", 3),
+					testInstanceGroup("h2", 1),
+				)
+				dst := createTestCluster(t, client, "dst", eksOrchestrator(), testInstanceGroup("h", 2))
+				tt.run(t, client, src, dst)
+			})
 		})
 	}
 }

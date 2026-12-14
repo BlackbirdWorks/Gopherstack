@@ -2,6 +2,7 @@ package sagemaker_test
 
 import (
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -218,8 +219,10 @@ func TestInferenceRouterLifecycle(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			bk, client := newFastBackendClient(t)
-			tt.run(t, bk, client)
+			synctest.Test(t, func(t *testing.T) {
+				bk, client := newFastBackendClient(t)
+				tt.run(t, bk, client)
+			})
 		})
 	}
 }
