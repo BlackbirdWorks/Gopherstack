@@ -317,14 +317,14 @@ func TestDataRetentionStorage(t *testing.T) {
 			require.NoError(t, putErr)
 			assert.Equal(t, tt.scope, scope)
 
-			scope, err = tt.get()
-			require.NoError(t, err)
+			scope, getErr := tt.get()
+			require.NoError(t, getErr)
 			assert.Equal(t, tt.scope, scope)
 
 			require.NoError(t, tt.del())
 
-			_, err = tt.get()
-			assert.Equal(t, "ResourceNotFoundException", apiErrorCode(err))
+			_, getErr = tt.get()
+			assert.Equal(t, "ResourceNotFoundException", apiErrorCode(getErr))
 		})
 	}
 }
