@@ -272,7 +272,7 @@ families:
   tagging: {status: ok, note: "3 ops, standard ARN-keyed tag store shared across all 9 taggable resource kinds. STALE NOTE CORRECTED 2026-08-13 (gopherstack-jqh2 pass 2): this family's routing previously needed a MatchPriority workaround for a bedrockagent bug (see gaps: history below); that workaround was reverted in ef896bcf1 once bedrockagent's real bug was fixed -- handler.go now returns the plain service.PriorityPathVersioned, no custom priority constant. Re-verified via TestExtractOperation_SDKRouteTable."}
 gaps: []
 items_still_open:
-  - "service/networkmanager@v1.56.0 added 37 operations that are not implemented: AssociateContextStore, AssociateNetworkScopePrincipal, CreateContextStore, CreateNetworkScope, CreateSseConnect, CreateSseConnectAttachment, CreateSseConnectTransitGatewayAttachment, DeleteContextStore, DeleteNetworkScope, DeleteSseConnect, DeleteSseConnectTransitGatewayAttachment, DisassociateContextStore, DisassociateNetworkScopePrincipal, GetContextStore, GetContextStoreAssociation, GetContextVersion, GetNetworkScope, GetSseConnect, GetSseConnectAttachment, GetSseConnectRoutes, GetSseConnectTransitGatewayAttachment, ListAttachmentNatConfigurations, ListContextChanges, ListContextStoreAssociations, ListContextStores, ListContexts, ListCoreNetworkDryRunRoutes, ListNetworkScopePrincipals, ListNetworkScopes, ListSSERegions, ListSseConnectTransitGatewayAttachments, ListSseConnects, StartCoreNetworkPolicyDryRun, UpdateAttachmentNatConfiguration, UpdateContextStore, UpdateNetworkScope, UpdateSseConnect. New SDK surface, not yet modelled."
+  - "service/networkmanager@v1.56.0 ops still not implemented: GetContextVersion, ListContexts, ListContextChanges (context entries derive from EC2 inventory behind associated transit gateways, which the EC2Resolver does not expose); StartCoreNetworkPolicyDryRun, ListCoreNetworkDryRunRoutes (need a computed core-network route table, same basis as the structural GetNetworkRoutes)."
 deferred: []
 leaks: {status: clean, note: "Handler.Reset()/InMemoryBackend.Close() wiring confirmed present (store.go: Close() calls b.work.Stop(), stopping the pkgs/worker.Group backing every scheduleAdvance/scheduleRemoval timer -- global network/site/device/link/connection/core-network/attachment/connect-peer/peering/policy-changeset state machines). `go test -race -count=1 ./services/networkmanager/...` run this pass: clean."}
 structural_gaps:
@@ -1420,3 +1420,16 @@ UpdateGlobalNetwork, UpdateSite, UpdateDevice and UpdateLink now keep an omitted
 ## Emulator choices where the vendor is silent
 
 - Change sets cover 13 of the 14 ChangeType values; SEGMENTS_CONFIGURATION is not emitted. The SDK and the Cloud WAN policy pages (cloudwan-policies-json) name the type but do not say which policy edits produce it, and segment add/modify/remove is already reported as CORE_NETWORK_SEGMENT.
+
+## 2026-12-14 SSE, NAT, network scope and context store operations
+
+Implemented from SDK v1.56.0: 32 operations (SSE connects and attachments, ListSSERegions, GetSseConnectRoutes,
+attachment NAT configuration, network scopes and principals, context stores and associations). Emulator choices where the SDK is silent:
+
+- NAT configuration is accepted on every attachment type; rule-level list filters also restrict the returned rules.
+- SSE connect: one per vendor, any non-empty vendor string, all vendors offered in a built-in commercial-region catalog;
+  PeerHealthStatus is HEALTHY once AVAILABLE; PartnerLinkStatus stays NOT_LINKED; SNAT routes are not modelled.
+- SSE core attachment uses type SSE_CONNECT and skips acceptance; an SSE transit gateway attachment owned by another
+  account stays PENDING_ATTACHMENT_ACCEPTANCE and omits TransitGatewayAttachmentId (EC2 side not modelled).
+- Network scopes in ORGANIZATIONS mode are not validated against organization membership.
+- DeleteGlobalNetwork now conflicts while a non-deleting context store exists.

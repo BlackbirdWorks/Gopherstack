@@ -652,19 +652,21 @@ type attachmentErrorWire struct {
 type attachmentWire struct {
 	CreatedAt                  *float64              `json:"CreatedAt,omitempty"`
 	UpdatedAt                  *float64              `json:"UpdatedAt,omitempty"`
-	ResourceArn                string                `json:"ResourceArn,omitempty"`
-	EdgeLocation               string                `json:"EdgeLocation,omitempty"`
-	State                      string                `json:"State,omitempty"`
+	NatSystemRouteSupport      *bool                 `json:"NatSystemRouteSupport,omitempty"`
+	CoreNetworkID              string                `json:"CoreNetworkId,omitempty"`
+	NetworkFunctionGroupName   string                `json:"NetworkFunctionGroupName,omitempty"`
 	AttachmentID               string                `json:"AttachmentId,omitempty"`
 	AttachmentType             string                `json:"AttachmentType,omitempty"`
 	CoreNetworkArn             string                `json:"CoreNetworkArn,omitempty"`
-	CoreNetworkID              string                `json:"CoreNetworkId,omitempty"`
+	EdgeLocation               string                `json:"EdgeLocation,omitempty"`
 	SegmentName                string                `json:"SegmentName,omitempty"`
-	NetworkFunctionGroupName   string                `json:"NetworkFunctionGroupName,omitempty"`
+	State                      string                `json:"State,omitempty"`
 	OwnerAccountID             string                `json:"OwnerAccountId,omitempty"`
-	Tags                       []tags.KV             `json:"Tags,omitempty"`
-	LastModificationErrors     []attachmentErrorWire `json:"LastModificationErrors,omitempty"`
+	NatGatewaySupport          string                `json:"NatGatewaySupport,omitempty"`
+	ResourceArn                string                `json:"ResourceArn,omitempty"`
 	EdgeLocations              []string              `json:"EdgeLocations,omitempty"`
+	LastModificationErrors     []attachmentErrorWire `json:"LastModificationErrors,omitempty"`
+	Tags                       []tags.KV             `json:"Tags,omitempty"`
 	AttachmentPolicyRuleNumber int32                 `json:"AttachmentPolicyRuleNumber,omitempty"`
 }
 

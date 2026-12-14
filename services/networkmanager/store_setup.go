@@ -13,6 +13,12 @@ func connectPeerKeyFn(v *ConnectPeer) string     { return v.ConnectPeerID }
 func coreNetworkKeyFn(v *CoreNetwork) string     { return v.CoreNetworkID }
 func attachmentKeyFn(v *Attachment) string       { return v.AttachmentID }
 func peeringKeyFn(v *Peering) string             { return v.PeeringID }
+func sseConnectKeyFn(v *SseConnect) string       { return v.SseConnectID }
+func sseTgwAttachmentKeyFn(v *SseConnectTransitGatewayAttachment) string {
+	return v.AttachmentID
+}
+func networkScopeKeyFn(v *NetworkScope) string   { return v.ScopeID }
+func contextStoreKeyFn(v *ContextStore) string   { return v.ContextStoreID }
 func routeAnalysisKeyFn(v *RouteAnalysis) string { return v.RouteAnalysisID }
 
 // linkAssociationKey builds the composite primary key a LinkAssociation is
@@ -121,6 +127,13 @@ func registerAllTables(b *InMemoryBackend) {
 
 	b.attachments = store.Register(b.registry, "attachments", store.New(attachmentKeyFn))
 	b.peerings = store.Register(b.registry, "peerings", store.New(peeringKeyFn))
+
+	b.sseConnects = store.Register(b.registry, "sseConnects", store.New(sseConnectKeyFn))
+	b.sseTgwAttachments = store.Register(b.registry, "sseTgwAttachments", store.New(sseTgwAttachmentKeyFn))
+	b.networkScopes = store.Register(b.registry, "networkScopes", store.New(networkScopeKeyFn))
+	b.networkScopePrincipals = store.Register(b.registry, "networkScopePrincipals", store.New(scopePrincipalKeyFn))
+	b.contextStores = store.Register(b.registry, "contextStores", store.New(contextStoreKeyFn))
+	b.contextStoreAssociations = store.Register(b.registry, "contextStoreAssociations", store.New(contextAssocKeyFn))
 
 	b.routeAnalyses = store.Register(b.registry, "routeAnalyses", store.New(routeAnalysisKeyFn))
 

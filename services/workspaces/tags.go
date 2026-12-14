@@ -116,5 +116,6 @@ func (b *InMemoryBackend) DescribeTags(resourceID string) (map[string]string, er
 
 func (b *InMemoryBackend) taggableResourceExistsLocked(id string) bool {
 	return b.workspaces.Has(id) || b.images.Has(id) || b.ipGroups.Has(id) || b.connAliases.Has(id) ||
-		b.customBundles.Has(id) || b.pools.Has(id) || b.dirSettings.Has(id) || b.applications.Has(id)
+		b.customBundles.Has(id) || b.pools.Has(id) || b.dirSettings.Has(id) || b.applications.Has(id) ||
+		b.agenticContexts.Has(id) || b.enforcedPolicies.Has(id) || b.agenticPersonas.Has(id)
 }

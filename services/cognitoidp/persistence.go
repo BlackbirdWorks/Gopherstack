@@ -317,6 +317,10 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 	store.Register(dtoReg, "uiCustomizations", b.uiCustomizations)
 	store.Register(dtoReg, "typedRiskConfigurations", b.typedRiskConfigurations)
 	store.Register(dtoReg, "userPoolReplicas", b.userPoolReplicas)
+	store.Register(dtoReg, "userPoolSessionConfigs", b.userPoolSessionConfigs)
+	store.Register(dtoReg, "clientSessionConfigs", b.clientSessionConfigs)
+	store.Register(dtoReg, "cimdPolicies", b.cimdPolicies)
+	store.Register(dtoReg, "tokenSessions", b.tokenSessions)
 
 	tables, err := dtoReg.SnapshotAll()
 	if err != nil {
@@ -442,6 +446,10 @@ func (b *InMemoryBackend) restoreTablesLocked(tables map[string]jsontext.Value) 
 	store.Register(dtoReg, "uiCustomizations", b.uiCustomizations)
 	store.Register(dtoReg, "typedRiskConfigurations", b.typedRiskConfigurations)
 	store.Register(dtoReg, "userPoolReplicas", b.userPoolReplicas)
+	store.Register(dtoReg, "userPoolSessionConfigs", b.userPoolSessionConfigs)
+	store.Register(dtoReg, "clientSessionConfigs", b.clientSessionConfigs)
+	store.Register(dtoReg, "cimdPolicies", b.cimdPolicies)
+	store.Register(dtoReg, "tokenSessions", b.tokenSessions)
 
 	if err := dtoReg.RestoreAll(tables); err != nil {
 		return fmt.Errorf("cognitoidp: restore snapshot tables: %w", err)

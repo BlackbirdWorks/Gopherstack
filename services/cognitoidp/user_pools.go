@@ -121,6 +121,7 @@ func (b *InMemoryBackend) DeleteUserPool(userPoolID string) error {
 
 	delete(b.groupMembers, userPoolID)
 	b.deletePoolScopedStateLocked(userPoolID)
+	b.deletePoolSessionStateLocked(userPoolID)
 
 	return nil
 }

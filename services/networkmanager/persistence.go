@@ -131,6 +131,22 @@ func restoreTagsLocked(b *InMemoryBackend) {
 	for _, v := range b.peerings.All() {
 		v.Tags = rebuildTags(v.Tags, "networkmanager.peering."+v.PeeringID+".tags")
 	}
+
+	for _, v := range b.sseConnects.All() {
+		v.Tags = rebuildTags(v.Tags, "networkmanager.sseconnect."+v.SseConnectID+".tags")
+	}
+
+	for _, v := range b.sseTgwAttachments.All() {
+		v.Tags = rebuildTags(v.Tags, "networkmanager.ssetgwattachment."+v.AttachmentID+".tags")
+	}
+
+	for _, v := range b.networkScopes.All() {
+		v.Tags = rebuildTags(v.Tags, "networkmanager.networkscope."+v.ScopeID+".tags")
+	}
+
+	for _, v := range b.contextStores.All() {
+		v.Tags = rebuildTags(v.Tags, "networkmanager.contextstore."+v.ContextStoreID+".tags")
+	}
 }
 
 // rebuildTags returns a fresh, correctly-named tags.Tags carrying the same

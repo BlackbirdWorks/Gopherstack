@@ -205,7 +205,7 @@ func (h *Handler) handleVpcEndpointIDRoutes(
 			"VpcEndpointSummary": map[string]any{
 				jsonKeyVpcEndpointID: ep.VpcEndpointID,
 				jsonKeyStatus:        ep.Status,
-				"DomainArn":          ep.DomainArn,
+				wireDomainArn:        ep.DomainArn,
 				"VpcEndpointOwner":   ep.VpcEndpointOwner,
 			},
 		})

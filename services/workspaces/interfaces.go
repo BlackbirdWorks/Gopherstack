@@ -28,6 +28,7 @@ type WorkspaceCreationSpec struct {
 
 // StorageBackend is the interface for WorkSpaces storage operations.
 type StorageBackend interface {
+	AgenticBackend
 	CreateWorkspace(ctx context.Context, spec *WorkspaceCreationSpec) (*Workspace, error)
 	DescribeWorkspaces(
 		ctx context.Context,
@@ -628,3 +629,43 @@ type WorkspaceCreationProperties struct {
 }
 
 var _ StorageBackend = (*InMemoryBackend)(nil)
+
+// AgenticBackend is the agentic-WorkSpaces slice of StorageBackend.
+type AgenticBackend interface {
+	GetAgenticAccountSetup() (AgenticSetupView, error)
+	StartAgenticAccountSetup(clientToken string) (AgenticSetupView, error)
+	ListSupportedModels(nextToken string, maxResults *int32) ([]AgenticNamed, string, error)
+	BatchGetModel(ids []string) ([]AgenticNamed, []AgenticBatchError, error)
+	AssociateAccountModels(ids []string) error
+	DisassociateAccountModels(ids []string) error
+	ListAccountModels(nextToken string, maxResults *int32) ([]AgenticNamed, string, error)
+	ListAgenticConnectors(status, nextToken string, maxResults *int32) ([]AgenticConnectorView, string, error)
+	BatchGetAgenticConnector(ids []string) ([]AgenticConnectorView, []AgenticBatchError, error)
+	UpdateAgenticConnectorActivationStatus(id, status string) (AgenticConnectorView, error)
+	BatchGetAgentRuntime(ids []string) ([]AgenticNamed, []AgenticBatchError, error)
+
+	CreateAgenticContext(spec *AgenticCreateSpec) (string, error)
+	GetAgenticContext(id string) (AgenticContextView, error)
+	BatchGetAgenticContextMetadata(ids []string) ([]AgenticContextView, []AgenticBatchError, error)
+	ListAgenticContexts(contextType, nextToken string, maxResults *int32) ([]AgenticContextView, string, error)
+	DeleteAgenticContext(id string) error
+
+	CreateEnforcedPolicy(kind string, spec *AgenticCreateSpec) (AgenticPolicyView, error)
+	BatchGetEnforcedPolicy(kind string, ids []string) ([]AgenticPolicyView, []AgenticBatchError, error)
+	ListEnforcedPolicies(kind, owner, nextToken string, maxResults *int32) ([]AgenticPolicyView, string, error)
+	DeleteEnforcedPolicy(kind, id string) error
+
+	CreateAgenticPersonaConfiguration(spec *AgenticCreateSpec) (string, error)
+	BatchGetAgenticPersonaConfiguration(ids []string) ([]AgenticPersonaView, []AgenticBatchError, error)
+	ListAgenticPersonaConfigurations(nextToken string, maxResults *int32) ([]AgenticPersonaView, string, error)
+	DeleteAgenticPersonaConfiguration(id string) error
+
+	AssociateWorkspaceModels(workspaceID string, ids []string) error
+	DisassociateWorkspaceModels(workspaceID string, ids []string) error
+	AssociateWorkspaceAgenticConnectors(workspaceID string, ids []string) error
+	DisassociateWorkspaceAgenticConnectors(workspaceID string, ids []string) error
+	AssociateWorkspaceAgenticContexts(workspaceID string, ids []string) error
+	DisassociateWorkspaceAgenticContexts(workspaceID string, ids []string) error
+	AssociateEnforcedPolicy(kind, workspaceID, policyID string) error
+	GetAgenticWorkspaceConfiguration(workspaceID string) (AgenticWorkspaceView, error)
+}

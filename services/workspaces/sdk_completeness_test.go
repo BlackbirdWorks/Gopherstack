@@ -18,45 +18,7 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := workspaces.NewInMemoryBackend("000000000000", "us-east-1")
 	h := workspaces.NewHandler(backend)
 
-	notImplemented := []string{
-		"AssociateAccountModels",
-		"AssociateAgentEnforcedPolicy",
-		"AssociateWorkspaceAgenticConnectors",
-		"AssociateWorkspaceAgenticContexts",
-		"AssociateWorkspaceEnforcedPolicy",
-		"AssociateWorkspaceModels",
-		"BatchGetAgentEnforcedPolicy",
-		"BatchGetAgentRuntime",
-		"BatchGetAgenticConnector",
-		"BatchGetAgenticContextMetadata",
-		"BatchGetAgenticPersonaConfiguration",
-		"BatchGetModel",
-		"BatchGetWorkspaceEnforcedPolicy",
-		"CreateAgentEnforcedPolicy",
-		"CreateAgenticContext",
-		"CreateAgenticPersonaConfiguration",
-		"CreateWorkspaceEnforcedPolicy",
-		"DeleteAgentEnforcedPolicy",
-		"DeleteAgenticContext",
-		"DeleteAgenticPersonaConfiguration",
-		"DeleteWorkspaceEnforcedPolicy",
-		"DisassociateAccountModels",
-		"DisassociateWorkspaceAgenticConnectors",
-		"DisassociateWorkspaceAgenticContexts",
-		"DisassociateWorkspaceModels",
-		"GetAgenticAccountSetup",
-		"GetAgenticContext",
-		"GetAgenticWorkspaceConfiguration",
-		"ListAccountModels",
-		"ListAgentEnforcedPolicies",
-		"ListAgenticConnectors",
-		"ListAgenticContexts",
-		"ListAgenticPersonaConfigurations",
-		"ListSupportedModels",
-		"ListWorkspaceEnforcedPolicies",
-		"StartAgenticAccountSetup",
-		"UpdateAgenticConnectorActivationStatus",
-	}
+	notImplemented := []string{}
 
 	sdkcheck.CheckCompleteness(
 		t,

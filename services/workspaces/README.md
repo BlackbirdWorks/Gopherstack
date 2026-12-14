@@ -9,14 +9,13 @@
 | --- | --- |
 | PARITY entries audited | 34 (33 ok, 1 deferred) |
 | Feature families | 14 (14 ok) |
-| Known gaps | 2 |
+| Known gaps | 1 |
 | Structural gaps (can't be emulated) | 2 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- workspaces@v1.89.0 added 37 agentic/model/enforced-policy operations that are not implemented: AssociateAccountModels, AssociateAgentEnforcedPolicy, AssociateWorkspaceAgenticConnectors, AssociateWorkspaceAgenticContexts, AssociateWorkspaceEnforcedPolicy, AssociateWorkspaceModels, BatchGetAgentEnforcedPolicy, BatchGetAgentRuntime, BatchGetAgenticConnector, BatchGetAgenticContextMetadata, BatchGetAgenticPersonaConfiguration, BatchGetModel, BatchGetWorkspaceEnforcedPolicy, CreateAgentEnforcedPolicy, CreateAgenticContext, CreateAgenticPersonaConfiguration, CreateWorkspaceEnforcedPolicy, DeleteAgentEnforcedPolicy, DeleteAgenticContext, DeleteAgenticPersonaConfiguration, DeleteWorkspaceEnforcedPolicy, DisassociateAccountModels, DisassociateWorkspaceAgenticConnectors, DisassociateWorkspaceAgenticContexts, DisassociateWorkspaceModels, GetAgenticAccountSetup, GetAgenticContext, GetAgenticWorkspaceConfiguration, ListAccountModels, ListAgentEnforcedPolicies, ListAgenticConnectors, ListAgenticContexts, ListAgenticPersonaConfigurations, ListSupportedModels, ListWorkspaceEnforcedPolicies, StartAgenticAccountSetup, UpdateAgenticConnectorActivationStatus.
 - RegisterWorkspaceDirectory EnableSelfService is accepted but not applied: API_RegisterWorkspaceDirectory says only 'whether self-service capabilities are enabled'; the admin guide lists the self-service toggles (restart, volume size, compute type, running mode, rebuild, remember-me, diagnostic uploads) without stating which EnableSelfService=true turns on.
 
 ### Structural gaps

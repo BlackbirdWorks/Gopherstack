@@ -11,6 +11,7 @@ import (
 // All mutating methods must be safe for concurrent use.
 type StorageBackend interface {
 	securityBackend
+	ingestionBackend
 
 	// Domain operations
 	CreateDomain(input CreateDomainInput) (*Domain, error)
@@ -349,4 +350,15 @@ type securityBackend interface {
 	SecurityPut(domain string, kind securityKind, name string, body []byte) (bool, *SecError)
 	SecurityDelete(domain string, kind securityKind, name string) *SecError
 	SecurityPatch(domain string, kind securityKind, name string, ops []patchOp) *SecError
+}
+
+type ingestionBackend interface {
+	CreateIngestionJob(ctx context.Context, scope string, spec *IngestionSpec) (IngestionJobView, error)
+	GetIngestionJob(scope, scopeID, id string) (IngestionJobView, error)
+	ListIngestionJobs(scope, scopeID, token string, maxResults *int32) ([]IngestionJobView, string, error)
+	CancelIngestionJob(scope, scopeID, id string) (IngestionJobView, error)
+	CreateIngestionStream(ctx context.Context, scope string, spec *IngestionSpec) (IngestionStreamView, error)
+	GetIngestionStream(scope, scopeID, id string) (IngestionStreamView, error)
+	ListIngestionStreams(scope, scopeID, token string, maxResults *int32) ([]IngestionStreamView, string, error)
+	DeleteIngestionStream(scope, scopeID, id string) (IngestionStreamView, error)
 }

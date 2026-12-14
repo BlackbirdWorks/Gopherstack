@@ -56,6 +56,16 @@ func applicationKeyFn(v *storedApplication) string { return v.AppID }
 
 func dirSettingsKeyFn(v *storedDirSettings) string { return v.DirectoryID }
 
+func agenticContextKeyFn(v *storedAgenticContext) string { return v.ID }
+
+func enforcedPolicyKeyFn(v *storedEnforcedPolicy) string { return v.ID }
+
+func agenticPersonaKeyFn(v *storedPersona) string { return v.ID }
+
+func agenticWorkspaceKeyFn(v *storedAgenticWorkspace) string { return v.WorkspaceID }
+
+func agenticAccountKeyFn(v *storedAgenticAccount) string { return v.Key }
+
 // registerAllTables registers every converted resource collection on
 // b.registry exactly once. It must be called during construction only
 // (immediately after b.registry is created), never on every Reset() --
@@ -108,5 +118,20 @@ var tableRegistrations = []func(*InMemoryBackend){
 	},
 	func(b *InMemoryBackend) {
 		b.dirSettings = store.Register(b.registry, "dirSettings", store.New(dirSettingsKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.agenticContexts = store.Register(b.registry, "agenticContexts", store.New(agenticContextKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.enforcedPolicies = store.Register(b.registry, "enforcedPolicies", store.New(enforcedPolicyKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.agenticPersonas = store.Register(b.registry, "agenticPersonas", store.New(agenticPersonaKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.agenticWorkspaces = store.Register(b.registry, "agenticWorkspaces", store.New(agenticWorkspaceKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.agenticAccount = store.Register(b.registry, "agenticAccount", store.New(agenticAccountKeyFn))
 	},
 }

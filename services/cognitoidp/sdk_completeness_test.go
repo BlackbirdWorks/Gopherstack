@@ -19,26 +19,13 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := cognitoidp.NewInMemoryBackend("000000000000", "us-east-1", "")
 	h := cognitoidp.NewHandler(backend, "us-east-1")
 	sdkcheck.CheckCompleteness(t, &cognitoidpsdk.Client{}, h.GetSupportedOperations(), []string{
-		"AdminListUserSessions",
-		"AdminRevokeUserSession",
 		"CancelPointInTimeRecovery",
-		"CreateCIMDPolicy",
-		"DeleteCIMDPolicy",
-		"DescribeCIMDPolicy",
 		"DescribePointInTimeRecovery",
 		"GetDerivedToken",
-		"GetUserPoolClientSessionConfiguration",
-		"GetUserPoolSessionConfiguration",
 		"InitiatePointInTimeRecovery",
-		"ListCIMDPolicies",
 		"ListClientMetadataURLs",
 		"ListPointInTimeRecoveries",
-		"ListUserSessions",
-		"RevokeUserSession",
-		"SetUserPoolClientSessionConfiguration",
-		"SetUserPoolSessionConfiguration",
 		"StartPointInTimeRecovery",
-		"UpdateCIMDPolicy",
 		"UpdateClientMetadataURLState",
 	})
 }

@@ -47,7 +47,7 @@ MediaConvert	/2017-08-29
 MediaLive	/prod
 MediaPackage	/channels /harvest_jobs /origin_endpoints /tags
 MediaTailor	/alerts /channel /configureLogs /function /playbackConfiguration /prefetchSchedule /sourceLocation /tags
-NetworkManager	/attachments /connect-attachments /connect-peers /core-networks /direct-connect-gateway-attachments /global-networks /organizations /peerings /prefix-list /resource-policy /routing-policy-label /site-to-site-vpn-attachments /tags /transit-gateway-peerings /transit-gateway-route-table-attachments /vpc-attachments
+NetworkManager	/attachments /connect-attachments /connect-peers /context-stores /core-networks /direct-connect-gateway-attachments /global-networks /nat-configurations /network-scopes /organizations /peerings /prefix-list /resource-policy /routing-policy-label /site-to-site-vpn-attachments /sse-connect-attachments /sse-connect-tgw-attachments /sse-connects /sse-regions /tags /transit-gateway-peerings /transit-gateway-route-table-attachments /vpc-attachments
 NetworkMonitor	/monitors /tags
 Omics	/annotationStore /configuration /import /referencestore /run /s3accesspolicy /sequencestore /share /tags /variantStore /workflow
 Outposts	/capacity /catalog /connections /instanceTypes /list-orders /orders /outpost /quotes /renewals /sites /tags

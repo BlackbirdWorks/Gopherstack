@@ -33,6 +33,7 @@ func (b *InMemoryBackend) DeleteUserPoolClient(userPoolID, clientID string) erro
 	b.deleteRefreshTokensForClientAndUserIndexLocked(clientID)
 	b.uiCustomizations.Delete(uiKey(client.UserPoolID, clientID))
 	b.typedRiskConfigurations.Delete(client.UserPoolID + ":" + clientID)
+	b.clientSessionConfigs.Delete(clientID)
 	delete(b.riskConfigurations, riskKey(client.UserPoolID, clientID))
 
 	return nil

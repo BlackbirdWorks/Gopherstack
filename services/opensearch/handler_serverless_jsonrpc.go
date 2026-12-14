@@ -3,7 +3,9 @@ package opensearch
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"sort"
 
@@ -99,6 +101,10 @@ func (h *Handler) handleServerlessJSONRPC(c *echo.Context, op string) error {
 	if opErr != nil {
 		apiErr := awserr.Classify(opErr, serverlessErrorTable(), serverlessInternalError())
 
+		if oe, isOp := errors.AsType[*opError](opErr); isOp {
+			apiErr = awserr.APIError{Code: oe.code, Message: oe.msg, HTTPStatus: oe.status}
+		}
+
 		return awserr.Write(c, awserr.ProtocolJSON10, apiErr)
 	}
 
@@ -163,7 +169,7 @@ func serverlessErrorTable() map[error]awserr.APIError {
 // serverlessJSONRPCOps returns the dispatch table for every real AOSS op
 // this Handler advertises (serverlessOperations() in handler_operations.go).
 func (h *Handler) serverlessJSONRPCOps() map[string]serverlessJSONRPCOpFunc {
-	return map[string]serverlessJSONRPCOpFunc{
+	ops := map[string]serverlessJSONRPCOpFunc{
 		"BatchGetCollection":               h.jrBatchGetCollection,
 		"CreateAccessPolicy":               h.jrCreateAccessPolicy,
 		"CreateCollection":                 h.jrCreateCollection,
@@ -211,6 +217,10 @@ func (h *Handler) serverlessJSONRPCOps() map[string]serverlessJSONRPCOpFunc {
 		opUpdateVpcEndpoint:                h.jrUpdateVpcEndpoint,
 		opDeleteVpcEndpoint:                h.jrDeleteVpcEndpoint,
 	}
+
+	maps.Copy(ops, h.serverlessIngestionOps())
+
+	return ops
 }
 
 // --- Collections ---

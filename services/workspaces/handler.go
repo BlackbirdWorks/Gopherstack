@@ -104,6 +104,15 @@ func (h *Handler) dispatch(ctx context.Context, action string, body []byte) ([]b
 }
 
 func (h *Handler) handleError(_ context.Context, c *echo.Context, _ string, err error) error {
+	if ae, ok := errors.AsType[*apiError](err); ok {
+		body := errBody(ae.code, ae.msg)
+		if ae.resourceID != "" {
+			body["ResourceId"] = ae.resourceID
+		}
+
+		return c.JSON(ae.status, body)
+	}
+
 	switch {
 	case errors.Is(err, awserr.ErrNotFound):
 		return c.JSON(http.StatusNotFound, errBody(errResourceNotFound, errMessage(err)))
@@ -139,6 +148,11 @@ func (h *Handler) buildOps() map[string]service.JSONOpFunc {
 	maps.Copy(base, h.buildAccountLinksOps())
 	maps.Copy(base, h.buildApplicationAssociationsOps())
 	maps.Copy(base, h.buildSnapshotsOps())
+	maps.Copy(base, h.buildAgenticAccountOps())
+	maps.Copy(base, h.buildAgenticContextOps())
+	maps.Copy(base, h.buildAgenticPolicyOps())
+	maps.Copy(base, h.buildAgenticPersonaOps())
+	maps.Copy(base, h.buildAgenticWorkspaceOps())
 
 	return base
 }

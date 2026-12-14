@@ -355,6 +355,7 @@ func (b *InMemoryBackend) purgeExpiredCollectionsLocked() {
 	for _, c := range b.slCollections.All() {
 		if collectionDeleteElapsed(c, now) {
 			b.slCollections.Delete(serverlessCollectionKey(c.Name))
+			b.removeIngestionLocked(ingestScopeCollection, c.ID)
 		}
 	}
 }
@@ -432,6 +433,7 @@ func (b *InMemoryBackend) DeleteServerlessCollection(id string) (*ServerlessColl
 			cp.Tags = maps.Clone(c.Tags)
 			cp.Status = statusDeleted
 			b.slCollections.Delete(serverlessCollectionKey(c.Name))
+			b.removeIngestionLocked(ingestScopeCollection, c.ID)
 
 			return &cp, nil
 		}

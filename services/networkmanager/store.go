@@ -26,6 +26,12 @@ type InMemoryBackend struct {
 	ec2Resolver                           EC2Resolver
 	dxResolver                            DirectConnectResolver
 	links                                 *store.Table[Link]
+	sseConnects                           *store.Table[SseConnect]
+	sseTgwAttachments                     *store.Table[SseConnectTransitGatewayAttachment]
+	networkScopes                         *store.Table[NetworkScope]
+	networkScopePrincipals                *store.Table[NetworkScopePrincipal]
+	contextStores                         *store.Table[ContextStore]
+	contextStoreAssociations              *store.Table[ContextStoreAssociation]
 	devices                               *store.Table[Device]
 	linkAssociations                      *store.Table[LinkAssociation]
 	connections                           *store.Table[Connection]
@@ -160,6 +166,22 @@ func closeAllTags(b *InMemoryBackend) {
 	}
 
 	for _, v := range b.peerings.All() {
+		closeTags(v.Tags)
+	}
+
+	for _, v := range b.sseConnects.All() {
+		closeTags(v.Tags)
+	}
+
+	for _, v := range b.sseTgwAttachments.All() {
+		closeTags(v.Tags)
+	}
+
+	for _, v := range b.networkScopes.All() {
+		closeTags(v.Tags)
+	}
+
+	for _, v := range b.contextStores.All() {
 		closeTags(v.Tags)
 	}
 }

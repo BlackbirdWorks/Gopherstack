@@ -22,6 +22,7 @@ var (
 	errAccessDenied       = errors.New("access denied")
 	errConflictSentinel   = errors.New("conflict")
 	errCoreNetworkPolicy  = errors.New("core network policy error")
+	errDryRun             = errors.New("dry run")
 	errInternalServer     = errors.New("internal server error")
 	errNotFoundSentinel   = errors.New("resource not found")
 	errQuotaExceeded      = errors.New("service quota exceeded")
@@ -82,4 +83,9 @@ func notFoundError(resourceType, resourceID string) error {
 // SCREAMING_SNAKE_CASE majority).
 func validationError(msg string) error {
 	return &apiError{cause: errValidationSentinel, message: msg, reason: validationReasonFieldValidationFailed}
+}
+
+// dryRunError builds the DryRunOperation error returned when a DryRun request passes validation.
+func dryRunError() error {
+	return &apiError{cause: errDryRun, message: "Request would have succeeded, but DryRun flag is set"}
 }

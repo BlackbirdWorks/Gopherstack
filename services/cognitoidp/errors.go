@@ -101,6 +101,15 @@ var (
 		awserr.ErrInvalidParameter,
 	)
 
+	// ErrFeatureUnavailableInTier is returned when the pool's feature plan lacks the requested feature.
+	ErrFeatureUnavailableInTier = awserr.New("FeatureUnavailableInTierException", awserr.ErrInvalidParameter)
+
+	// ErrCIMDPolicyNotFound is returned when a CIMD policy does not exist in the pool.
+	ErrCIMDPolicyNotFound = awserr.New("ResourceNotFoundException", awserr.ErrNotFound)
+
+	// ErrSessionNotFound is returned when a session does not exist for the user.
+	ErrSessionNotFound = awserr.New("ResourceNotFoundException", awserr.ErrNotFound)
+
 	// ErrAuthEventNotFound is returned when an adaptive-authentication event does not exist.
 	ErrAuthEventNotFound = awserr.New("ResourceNotFoundException", awserr.ErrNotFound)
 

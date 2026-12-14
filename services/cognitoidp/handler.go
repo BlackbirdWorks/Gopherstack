@@ -173,6 +173,19 @@ func extendedSupportedOperations() []string {
 		// factors, provisioned limits): see user_pool_replicas.go,
 		// provisioned_limits.go, and AdminGetUserAuthFactors in users.go.
 		"AdminGetUserAuthFactors",
+		"AdminListUserSessions",
+		"AdminRevokeUserSession",
+		"CreateCIMDPolicy",
+		"DeleteCIMDPolicy",
+		"DescribeCIMDPolicy",
+		"GetUserPoolClientSessionConfiguration",
+		"GetUserPoolSessionConfiguration",
+		"ListCIMDPolicies",
+		"ListUserSessions",
+		"RevokeUserSession",
+		"SetUserPoolClientSessionConfiguration",
+		"SetUserPoolSessionConfiguration",
+		"UpdateCIMDPolicy",
 		"CreateUserPoolReplica",
 		"DeleteUserPoolReplica",
 		"GetProvisionedLimit",
@@ -403,6 +416,8 @@ func (h *Handler) dispatchTable() map[string]service.JSONOpFunc {
 	maps.Copy(table, h.usersOpsE())
 	maps.Copy(table, h.userPoolReplicasOps())
 	maps.Copy(table, h.provisionedLimitsOps())
+	maps.Copy(table, h.sessionOps())
+	maps.Copy(table, h.cimdPolicyOps())
 
 	return table
 }
@@ -470,6 +485,9 @@ var cognitoSentinelErrors = []struct { //nolint:gochecknoglobals // package-leve
 	{ErrWebAuthnRelyingPartyMismatch, ErrWebAuthnRelyingPartyMismatch.Error()},
 	{ErrWebAuthnCredentialNotSupported, ErrWebAuthnCredentialNotSupported.Error()},
 	{ErrAuthEventNotFound, ErrAuthEventNotFound.Error()},
+	{ErrFeatureUnavailableInTier, ErrFeatureUnavailableInTier.Error()},
+	{ErrCIMDPolicyNotFound, ErrCIMDPolicyNotFound.Error()},
+	{ErrSessionNotFound, ErrSessionNotFound.Error()},
 	{ErrUserLambdaValidation, ErrUserLambdaValidation.Error()},
 	{ErrUnexpectedLambda, ErrUnexpectedLambda.Error()},
 	{ErrReplicaNotFound, ErrReplicaNotFound.Error()},

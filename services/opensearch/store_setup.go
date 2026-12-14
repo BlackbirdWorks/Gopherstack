@@ -254,6 +254,15 @@ var tableRegistrations = []func(*InMemoryBackend){
 			"byApplication", func(v *Workspace) string { return v.ApplicationID },
 		)
 	},
+	func(b *InMemoryBackend) {
+		b.ingestionJobs = store.Register(b.registry, "ingestionJobs", store.New(ingestionJobKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.ingestionStreams = store.Register(b.registry, "ingestionStreams", store.New(ingestionStreamKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.replications = store.Register(b.registry, "replications", store.New(replicationKeyFn))
+	},
 	// "Dirty" tables: store.New only, NOT store.Register -- see
 	// registerAllTables doc.
 	func(b *InMemoryBackend) {

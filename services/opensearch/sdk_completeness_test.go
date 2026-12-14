@@ -85,14 +85,22 @@ func TestSDKCompleteness(t *testing.T) {
 	// second, duplicate entry in GetSupportedOperations() itself (which
 	// would fail CheckCompleteness's own no-duplicates assertion).
 	dualSurfaceOps := map[string]bool{
-		"CreateIndex":       true,
-		"GetIndex":          true,
-		"UpdateIndex":       true,
-		"DeleteIndex":       true,
-		"CreateVpcEndpoint": true,
-		"ListVpcEndpoints":  true,
-		"UpdateVpcEndpoint": true,
-		"DeleteVpcEndpoint": true,
+		"CreateIndex":           true,
+		"GetIndex":              true,
+		"UpdateIndex":           true,
+		"DeleteIndex":           true,
+		"CreateVpcEndpoint":     true,
+		"ListVpcEndpoints":      true,
+		"UpdateVpcEndpoint":     true,
+		"DeleteVpcEndpoint":     true,
+		"CancelIngestionJob":    true,
+		"CreateIngestionJob":    true,
+		"CreateIngestionStream": true,
+		"DeleteIngestionStream": true,
+		"GetIngestionJob":       true,
+		"GetIngestionStream":    true,
+		"ListIngestionJobs":     true,
+		"ListIngestionStreams":  true,
 	}
 
 	var domainOps, slOps []string
@@ -107,20 +115,6 @@ func TestSDKCompleteness(t *testing.T) {
 	}
 
 	sdkcheck.CheckCompleteness(t, &opensearchsdk.Client{}, domainOps, []string{
-		"AddReplicationPeer",
-		"CancelIngestionJob",
-		"CompareDomainConfiguration",
-		"CreateIngestionJob",
-		"CreateIngestionStream",
-		"DeleteIngestionStream",
-		"DescribeDomainReplication",
-		"FailoverReplication",
-		"GetIngestionJob",
-		"GetIngestionStream",
-		"ListIngestionJobs",
-		"ListIngestionStreams",
-		"RemoveReplicationPeer",
-		"SwitchoverReplication",
 		"UpdateClone",
 	})
 	// This Handler implements the full AOSS surface it advertises: the
@@ -131,14 +125,5 @@ func TestSDKCompleteness(t *testing.T) {
 	// one), the Index family, the native VPC-endpoint write/list family, and
 	// UpdateCollection (gopherstack parity sweep 2026-09-19) -- no
 	// opensearchserverless.Client operation remains unimplemented.
-	sdkcheck.CheckCompleteness(t, &opensearchserverlesssdk.Client{}, slOps, []string{
-		"CancelIngestionJob",
-		"CreateIngestionJob",
-		"CreateIngestionStream",
-		"DeleteIngestionStream",
-		"GetIngestionJob",
-		"GetIngestionStream",
-		"ListIngestionJobs",
-		"ListIngestionStreams",
-	})
+	sdkcheck.CheckCompleteness(t, &opensearchserverlesssdk.Client{}, slOps, []string{})
 }

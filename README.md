@@ -233,7 +233,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Lake Formation](services/lakeformation/README.md) | A | 72 | 4 structural gaps |
 | [Managed Streaming for Kafka](services/kafka/README.md) | A | 64 | 3 gaps; 1 structural gap |
 | [Managed Workflows for Apache Airflow](services/mwaa/README.md) | A | 12 | 1 structural gap; 1 deferred |
-| [OpenSearch](services/opensearch/README.md) | A | 19 | 5 gaps; 1 structural gap |
+| [OpenSearch](services/opensearch/README.md) | A | 19 | 4 gaps; 1 structural gap |
 | [QuickSight](services/quicksight/README.md) | B | 81 | 1 gap; 7 structural gaps |
 
 </details>
@@ -518,7 +518,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Servicequotas](services/servicequotas/README.md) | B | 26 | 2 gaps; 1 structural gap |
 | [Support](services/support/README.md) | A | 20 | 1 structural gap; 1 deferred |
 | [Timestreaminfluxdb](services/timestreaminfluxdb/README.md) | B | 24 | 2 gaps; 3 structural gaps |
-| [WorkSpaces](services/workspaces/README.md) | A | 34 | 2 gaps; 2 structural gaps |
+| [WorkSpaces](services/workspaces/README.md) | A | 34 | 1 gap; 2 structural gaps |
 
 </details>
 <!-- END GENERATED SERVICES -->

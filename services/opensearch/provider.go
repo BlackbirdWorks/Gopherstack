@@ -54,6 +54,7 @@ func (p *Provider) Init(ctx *service.AppContext) (service.Registerable, error) {
 
 	backend := NewInMemoryBackend(accountID, region)
 	backend.SetEndpointStrategy(strategies)
+	backend.SetAppConfig(ctx.Config)
 	handler := NewHandler(backend)
 	handler.AccountID = accountID
 	handler.endpointStrategy = strategies.OpenSearch
