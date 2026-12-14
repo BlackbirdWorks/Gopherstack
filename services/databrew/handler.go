@@ -170,15 +170,20 @@ func (h *Handler) RouteMatcher() service.Matcher {
 		}
 
 		// Match paths sent by the SDK. Unambiguous segments match unconditionally;
-		// ambiguous segments (datasets, schedules, jobs, tags, recipeVersions)
+		// ambiguous segments (projects, datasets, schedules, jobs, tags, recipeVersions)
 		// require a SigV4 service check. tags/{ResourceArn} and recipeVersions
 		// are top-level real AWS paths (TagResource/UntagResource/
 		// ListTagsForResource and ListRecipeVersions), not just the
 		// /databrew/v1/ convenience prefix.
 		firstSeg, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
 		switch firstSeg {
-		case segRecipes, segProfileJobs, segRecipeJobs, segRulesets, segProjects:
+		case segRecipes, segProfileJobs, segRecipeJobs, segRulesets:
 			return true
+		case segProjects:
+			// Bedrock also serves POST /projects; only its own signature opts out.
+			svc := httputils.ExtractServiceFromRequest(c.Request())
+
+			return svc == "" || svc == "databrew" || svc == "execute-api"
 		case segDatasets, segSchedules, segJobs, segTags, segRecipeVersions:
 			return httputils.ExtractServiceFromRequest(c.Request()) == "databrew"
 		}
