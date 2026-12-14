@@ -328,7 +328,7 @@ Each service links to a page with its audited operations and known gaps, generat
 
 | Service | Parity | PARITY Entries | Notes |
 |---|---|---|---|
-| [Bedrock](services/bedrock/README.md) | A | 80 | 1 gap; 3 structural gaps |
+| [Bedrock](services/bedrock/README.md) | A | 94 | 1 gap; 3 structural gaps |
 | [Bedrock Agent](services/bedrockagent/README.md) | A | 77 | 1 gap; 3 structural gaps; 2 deferred |
 | [Bedrock Runtime](services/bedrockruntime/README.md) | A | 11 | 5 structural gaps |
 | [Comprehend](services/comprehend/README.md) | A | 28 | 1 structural gap; 1 deferred |
@@ -483,7 +483,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Azurearm](services/azurearm/README.md) | B | 21 | 42 gaps; 3 deferred |
 | [Azurestoragevhost](services/azurestoragevhost/README.md) | B | 2 | 1 deferred |
 | [Bcmdataexports](services/bcmdataexports/README.md) | B | 12 | clean |
-| [Bedrockagentcore](services/bedrockagentcore/README.md) | B | 32 | 8 gaps; 2 structural gaps |
+| [Bedrockagentcore](services/bedrockagentcore/README.md) | B | 39 | 8 gaps; 2 structural gaps |
 | [Bedrockagentcorecontrol](services/bedrockagentcorecontrol/README.md) | B | 172 | 7 gaps; 3 structural gaps |
 | [Budgets](services/budgets/README.md) | B | 26 | 6 gaps |
 | [Cloudfrontkeyvaluestore](services/cloudfrontkeyvaluestore/README.md) | A | 6 | 2 structural gaps |
@@ -504,7 +504,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Managed Blockchain](services/managedblockchain/README.md) | A | 27 | 3 structural gaps |
 | [Marketplaceentitlementservice](services/marketplaceentitlementservice/README.md) | B | 1 | 1 gap; 1 structural gap |
 | [Marketplacemetering](services/marketplacemetering/README.md) | B | 4 | 2 structural gaps |
-| [Mgn](services/mgn/README.md) | A | 95 | 1 gap; 8 structural gaps; 1 deferred |
+| [Mgn](services/mgn/README.md) | A | 105 | 1 gap; 8 structural gaps; 1 deferred |
 | [Networkfirewall](services/networkfirewall/README.md) | B | 64 | 3 gaps; 4 structural gaps |
 | [Networkmanager](services/networkmanager/README.md) | A | 95 | 1 gap; 2 structural gaps |
 | [Oam](services/oam/README.md) | B | 15 | 1 structural gap |

@@ -361,6 +361,20 @@ func parity4SupportedOperations() []string {
 		opGetResourcePolicy,
 		opPutResourcePolicy,
 		opDeleteResourcePolicy,
+		"ArchiveProject",
+		"CreateProject",
+		"DeleteAccountDataRetentionStorage",
+		"DeleteOrganizationDataRetentionStorage",
+		"DeleteProjectDataRetentionStorage",
+		"GetAccountDataRetentionStorage",
+		"GetOrganizationDataRetentionStorage",
+		"GetProject",
+		"GetProjectDataRetentionStorage",
+		"ListProjects",
+		"PutAccountDataRetentionStorage",
+		"PutOrganizationDataRetentionStorage",
+		"PutProjectDataRetentionStorage",
+		"UpdateProject",
 	}
 }
 
@@ -398,7 +412,16 @@ func matchBedrockPrefixPaths(path string) bool {
 // core-bedrock ResourcePolicy prefixes.
 func matchBedrockNewFamilyPrefixes(path string) bool {
 	return strings.HasPrefix(path, advancedPromptOptimizationJobSingularPrefix) ||
-		strings.HasPrefix(path, resourcePolicyPath)
+		strings.HasPrefix(path, resourcePolicyPath) ||
+		matchBedrockProjectPath(path)
+}
+
+// matchBedrockProjectPath matches the project and data-retention-storage paths.
+func matchBedrockProjectPath(path string) bool {
+	return path == "/projects" ||
+		strings.HasPrefix(path, "/projects/") ||
+		strings.HasPrefix(path, "/v1/data_retention/") ||
+		strings.HasPrefix(path, "/v1/projects/")
 }
 
 // matchBedrockCorePrefixes checks the core Bedrock resource prefixes.
@@ -455,6 +478,10 @@ func (h *Handler) MatchPriority() int { return service.PriorityPathVersioned }
 func (h *Handler) ExtractOperation(c *echo.Context) string {
 	path := c.Request().URL.Path
 	method := c.Request().Method
+
+	if op, ok := extractProjectOperation(c.Request()); ok {
+		return op
+	}
 
 	for _, fn := range []func(string, string) (string, bool){
 		extractGuardrailOperation,
@@ -621,6 +648,9 @@ func (h *Handler) dispatchExtended(c *echo.Context, path, method string, body []
 // routeNewFamilies handles the AdvancedPromptOptimizationJob,
 // AccountDataRetention, and core-bedrock ResourcePolicy route groups.
 func (h *Handler) routeNewFamilies(c *echo.Context, path, method string, body []byte) (bool, error) {
+	if ok, err := h.routeProjects(c, body); ok {
+		return true, err
+	}
 	if ok, err := h.routeAdvancedPromptOptimizationJob(c, path, method, body); ok {
 		return true, err
 	}

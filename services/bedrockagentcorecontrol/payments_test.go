@@ -9,6 +9,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	dataplane "github.com/blackbirdworks/gopherstack/services/bedrockagentcore"
 )
 
 func TestPaymentsFlow(t *testing.T) {
@@ -99,6 +101,20 @@ func TestPaymentsFlow(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, types.PaymentConnectorStatusReady, got.Status)
 	assert.NotNil(t, got.CredentialsUpdatedAt)
+
+	seam := f.backend.DataPlane()
+	scope := dataplane.Scope{Account: testAccount, Region: "us-east-1"}
+
+	info, err := seam.PaymentConnector(
+		scope,
+		aws.ToString(mgr.PaymentManagerArn),
+		aws.ToString(conn.PaymentConnectorId),
+	)
+	require.NoError(t, err)
+	assert.Equal(t, "CoinbaseCDP", info.Type)
+
+	_, err = seam.PaymentConnector(scope, aws.ToString(mgr.PaymentManagerArn), "ghost")
+	require.ErrorIs(t, err, dataplane.ErrNotFound)
 
 	list, err := f.client.ListPaymentConnectors(
 		ctx,

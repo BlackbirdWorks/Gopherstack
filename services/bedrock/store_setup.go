@@ -52,13 +52,14 @@ func arpVersionsKeyFn(v *AutomatedReasoningPolicyVersion) string {
 	return base + ":" + v.Version
 }
 
-func customModelsKeyFn(v *CustomModel) string                                { return v.ModelArn }
-func customModelDeploymentsKeyFn(v *CustomModelDeployment) string            { return v.CustomModelDeploymentArn }
-func foundationModelAgreementsKeyFn(v *FoundationModelAgreement) string      { return v.ModelID }
-func modelCustomizationJobsKeyFn(v *ModelCustomizationJob) string            { return v.JobArn }
-func modelCopyJobsKeyFn(v *ModelCopyJob) string                              { return v.JobArn }
-func modelImportJobsKeyFn(v *ModelImportJob) string                          { return v.JobArn }
-func inferenceProfilesKeyFn(v *InferenceProfile) string                      { return v.InferenceProfileArn }
+func customModelsKeyFn(v *CustomModel) string                           { return v.ModelArn }
+func customModelDeploymentsKeyFn(v *CustomModelDeployment) string       { return v.CustomModelDeploymentArn }
+func foundationModelAgreementsKeyFn(v *FoundationModelAgreement) string { return v.ModelID }
+func modelCustomizationJobsKeyFn(v *ModelCustomizationJob) string       { return v.JobArn }
+func modelCopyJobsKeyFn(v *ModelCopyJob) string                         { return v.JobArn }
+func modelImportJobsKeyFn(v *ModelImportJob) string                     { return v.JobArn }
+func inferenceProfilesKeyFn(v *InferenceProfile) string                 { return v.InferenceProfileArn }
+
 func marketplaceEndpointsKeyFn(v *MarketplaceModelEndpoint) string           { return v.EndpointArn }
 func modelInvocationJobsKeyFn(v *ModelInvocationJob) string                  { return v.JobArn }
 func promptRoutersKeyFn(v *PromptRouter) string                              { return v.PromptRouterArn }
@@ -66,7 +67,8 @@ func enforcedGuardrailConfigsKeyFn(v *AccountEnforcedGuardrailConfig) string { r
 
 // parity-4 key functions.
 func advancedPromptOptimizationJobsKeyFn(v *AdvancedPromptOptimizationJob) string { return v.JobArn }
-func resourcePoliciesKeyFn(v *ResourcePolicy) string                              { return v.ResourceArn }
+
+func resourcePoliciesKeyFn(v *ResourcePolicy) string { return v.ResourceArn }
 
 // registerAllTables registers every converted resource map on b.registry
 // exactly once. It must be called during construction only (immediately after
@@ -201,5 +203,12 @@ var tableRegistrations = []func(*InMemoryBackend){
 	},
 	func(b *InMemoryBackend) {
 		b.resourcePolicies = store.Register(b.registry, "resourcePolicies", store.New(resourcePoliciesKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.projects = store.Register(b.registry, "projects", store.New(projectsKeyFn))
+	},
+	func(b *InMemoryBackend) {
+		b.dataRetentionStorages = store.Register(
+			b.registry, "dataRetentionStorages", store.New(retentionStorageKeyFn))
 	},
 }

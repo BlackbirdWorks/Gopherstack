@@ -50,6 +50,8 @@ func NewHandler(backend *InMemoryBackend) *Handler {
 
 func (h *Handler) requestContext(r *http.Request) context.Context {
 	ctx := r.Context()
+	ctx = withPaymentCaller(ctx, r.Header.Get(headerPaymentsUser), r.Header.Get(headerPaymentsAgent))
+
 	if _, ok := awsmeta.Key.Get(ctx); ok {
 		return ctx
 	}

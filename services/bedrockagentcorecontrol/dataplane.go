@@ -126,6 +126,35 @@ func (d dataSeam) Tool(sc dataplane.Scope, kind dataplane.ToolKind, id string) (
 	return dataplane.ToolInfo{ID: r.ID, Mode: strOf(objOf(r.Doc, "networkConfiguration"), "networkMode")}, true
 }
 
+func (d dataSeam) PaymentConnector(
+	sc dataplane.Scope, managerARN, connectorID string,
+) (dataplane.PaymentConnectorInfo, error) {
+	b := d.b
+	b.mu.RLock("DataPlane.PaymentConnector")
+	defer b.mu.RUnlock()
+
+	_, managerID, ok := strings.Cut(managerARN, ":payment-manager/")
+	if !ok {
+		return dataplane.PaymentConnectorInfo{}, dataplane.ErrNotFound
+	}
+
+	mgr, ok := b.find(dsc(sc), b.kinds[kindPaymentManager], "", managerID)
+	if !ok {
+		return dataplane.PaymentConnectorInfo{}, dataplane.ErrNotFound
+	}
+
+	conn, ok := b.find(dsc(sc), b.kinds[kindPaymentConnector], mgr.ID, connectorID)
+	if !ok {
+		return dataplane.PaymentConnectorInfo{}, dataplane.ErrNotFound
+	}
+
+	if b.visible(mgr) != stateReady || b.visible(conn) != stateReady {
+		return dataplane.PaymentConnectorInfo{}, dataplane.ErrNotReady
+	}
+
+	return dataplane.PaymentConnectorInfo{Type: strOf(conn.Doc, "type")}, nil
+}
+
 func (d dataSeam) WorkloadIdentity(sc dataplane.Scope, name string) bool {
 	b := d.b
 	b.mu.RLock("DataPlane.WorkloadIdentity")

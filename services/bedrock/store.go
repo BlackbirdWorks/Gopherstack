@@ -101,6 +101,8 @@ type InMemoryBackend struct {
 	// parity-4 additions.
 	advancedPromptOptimizationJobs *store.Table[AdvancedPromptOptimizationJob] // jobArn → job
 	resourcePolicies               *store.Table[ResourcePolicy]                // resourceArn → policy
+	projects                       *store.Table[Project]                       // projectID → project
+	dataRetentionStorages          *store.Table[DataRetentionStorage]          // scope|project|provider → record
 	accountDataRetention           *AccountDataRetention
 	guardrailsByName               map[string]string // guardrail name → ID
 	guardrailsByARN                map[string]string // guardrail ARN → ID
@@ -166,6 +168,7 @@ func NewInMemoryBackend(accountID, region string) *InMemoryBackend {
 	}
 	registerAllTables(b)
 	b.seedFoundationModels()
+	b.ensureDefaultProjectLocked()
 
 	return b
 }
@@ -183,6 +186,7 @@ func (b *InMemoryBackend) Reset() {
 	b.resetIndexMaps()
 	b.resetCounters()
 	b.resetAuxState()
+	b.ensureDefaultProjectLocked()
 }
 
 // resetIndexMaps clears the name/ARN lookup indexes used to resolve resources

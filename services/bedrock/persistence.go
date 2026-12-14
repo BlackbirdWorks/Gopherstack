@@ -377,6 +377,7 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 
 		b.registry.ResetAll()
 		resetRawState(b)
+		b.ensureDefaultProjectLocked()
 
 		return nil
 	}
@@ -387,6 +388,7 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 
 	restoreHiddenFields(b, &snap)
 	restoreRawState(b, &snap)
+	b.ensureDefaultProjectLocked()
 
 	return nil
 }

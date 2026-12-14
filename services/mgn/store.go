@@ -36,6 +36,11 @@ type InMemoryBackend struct {
 	waves                       *store.Table[Wave]
 	connectors                  *store.Table[Connector]
 	vcenterClients              *store.Table[VcenterClient]
+	remoteSourceActions         *store.Table[RemoteSourceAction]
+	rsaJobs                     *store.Table[RemoteSourceActionJob]
+	rsaInvocations              *store.Table[RemoteSourceActionInvocation]
+	rsaInvocationsByJob         *store.Index[RemoteSourceActionInvocation]
+	launchConfigDefaults        *store.Table[LaunchConfigurationDefaults]
 	exportTasks                 *store.Table[ExportTask]
 	importTasks                 *store.Table[ImportTask]
 	importFileEnrichments       *store.Table[ImportFileEnrichment]
@@ -143,6 +148,14 @@ func closeAllTags(b *InMemoryBackend) {
 
 	for _, e := range b.nmExecutions.All() {
 		closeTags(e.Tags)
+	}
+
+	for _, a := range b.remoteSourceActions.All() {
+		closeTags(a.Tags)
+	}
+
+	for _, j := range b.rsaJobs.All() {
+		closeTags(j.Tags)
 	}
 }
 

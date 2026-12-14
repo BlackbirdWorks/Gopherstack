@@ -1,6 +1,9 @@
 package mgn
 
-import "maps"
+import (
+	"maps"
+	"net/http"
+)
 
 // routes returns the flat routeKey -> routeEntry lookup table for all 95
 // operations. Split across several routesX builders (rather than one
@@ -20,6 +23,7 @@ func (h *Handler) routes() map[string]routeEntry {
 			h.routesTags(),
 			h.routesNetworkMigrationDefinitions(),
 			h.routesNetworkMigrationJobs(),
+			h.routesRemoteSourceActions(),
 		)
 	})
 
@@ -318,6 +322,35 @@ func (h *Handler) routesNMDeploymentAndExecutions() map[string]routeEntry {
 		},
 		"POST ListNetworkMigrationExecutions": {
 			op: "ListNetworkMigrationExecutions", fn: h.handleListNetworkMigrationExecutions,
+		},
+	}
+}
+
+func (h *Handler) routesRemoteSourceActions() map[string]routeEntry {
+	return map[string]routeEntry{
+		"POST CreateRemoteSourceAction": {
+			op: "CreateRemoteSourceAction", fn: h.handleCreateRemoteSourceAction, status: http.StatusCreated,
+		},
+		"POST UpdateRemoteSourceAction": {op: "UpdateRemoteSourceAction", fn: h.handleUpdateRemoteSourceAction},
+		"POST DeleteRemoteSourceAction": {
+			op: "DeleteRemoteSourceAction", fn: h.handleDeleteRemoteSourceAction, status: http.StatusNoContent,
+		},
+		"POST ListRemoteSourceActions": {op: "ListRemoteSourceActions", fn: h.handleListRemoteSourceActions},
+		"POST StartRemoteSourceActionJob": {
+			op: "StartRemoteSourceActionJob", fn: h.handleStartRemoteSourceActionJob, status: http.StatusAccepted,
+		},
+		"POST ListRemoteSourceActionJobs": {op: "ListRemoteSourceActionJobs", fn: h.handleListRemoteSourceActionJobs},
+		"POST ListRemoteSourceActionInvocations": {
+			op: "ListRemoteSourceActionInvocations", fn: h.handleListRemoteSourceActionInvocations,
+		},
+		"POST ListRemoteSourceActionInvocationResults": {
+			op: "ListRemoteSourceActionInvocationResults", fn: h.handleListRemoteSourceActionInvocationResults,
+		},
+		"POST GetLaunchConfigurationDefaults": {
+			op: "GetLaunchConfigurationDefaults", fn: h.handleGetLaunchConfigurationDefaults,
+		},
+		"POST UpdateLaunchConfigurationDefaults": {
+			op: "UpdateLaunchConfigurationDefaults", fn: h.handleUpdateLaunchConfigurationDefaults,
 		},
 	}
 }

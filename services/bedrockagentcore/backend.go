@@ -19,18 +19,19 @@ const (
 
 // InMemoryBackend is the AgentCore data-plane state; one coarse lock guards every table.
 type InMemoryBackend struct {
-	registry *store.Registry
-	events   *store.Table[Event]
-	records  *store.Table[MemoryRecord]
-	sessions *store.Table[ToolSession]
-	tokens   *store.Table[AccessToken]
-	mu       *lockmetrics.RWMutex
-	control  atomic.Pointer[controlBox]
-	clock    atomic.Pointer[clockBox]
-	engine   *engine
-	account  string
-	region   string
-	seq      uint64
+	registry       *store.Registry
+	events         *store.Table[Event]
+	records        *store.Table[MemoryRecord]
+	sessions       *store.Table[ToolSession]
+	tokens         *store.Table[AccessToken]
+	paymentIntents *store.Table[PaymentIntent]
+	mu             *lockmetrics.RWMutex
+	control        atomic.Pointer[controlBox]
+	clock          atomic.Pointer[clockBox]
+	engine         *engine
+	account        string
+	region         string
+	seq            uint64
 }
 
 // NewInMemoryBackend creates an empty backend.
@@ -59,6 +60,9 @@ func NewInMemoryBackend(accountID, region string) *InMemoryBackend {
 		return sessionKey(s.Account, s.Region, s.Kind, s.ToolID, s.ID)
 	}))
 	b.tokens = store.Register(b.registry, "accessTokens", store.New(func(t *AccessToken) string { return t.Token }))
+	b.paymentIntents = store.Register(b.registry, "paymentIntents", store.New(func(p *PaymentIntent) string {
+		return intentKey(p.Account, p.Region, p.Manager, p.ID)
+	}))
 
 	return b
 }

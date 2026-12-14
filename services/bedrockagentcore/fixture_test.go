@@ -43,13 +43,14 @@ func (c *fakeClock) now() time.Time { return time.Unix(0, c.ns.Load()).UTC() }
 func (c *fakeClock) advance(d time.Duration) { c.ns.Add(int64(d)) }
 
 type fakeControl struct {
-	runtimes  map[string]bedrockagentcore.RuntimeInfo
-	memories  map[string]bedrockagentcore.MemoryInfo
-	tools     map[string]bool
-	workloads map[string]bool
-	providers map[string]bedrockagentcore.ProviderInfo
-	secrets   map[string]string
-	outbound  bedrockagentcore.HTTPDoer
+	runtimes   map[string]bedrockagentcore.RuntimeInfo
+	memories   map[string]bedrockagentcore.MemoryInfo
+	tools      map[string]bool
+	workloads  map[string]bool
+	providers  map[string]bedrockagentcore.ProviderInfo
+	secrets    map[string]string
+	connectors map[string]string
+	outbound   bedrockagentcore.HTTPDoer
 }
 
 func (f fakeControl) Runtime(_ bedrockagentcore.Scope, ref, qualifier string) (bedrockagentcore.RuntimeInfo, error) {
@@ -59,6 +60,17 @@ func (f fakeControl) Runtime(_ bedrockagentcore.Scope, ref, qualifier string) (b
 	}
 
 	return r, nil
+}
+
+func (f fakeControl) PaymentConnector(
+	_ bedrockagentcore.Scope, manager, connector string,
+) (bedrockagentcore.PaymentConnectorInfo, error) {
+	t, ok := f.connectors[manager+"|"+connector]
+	if !ok {
+		return bedrockagentcore.PaymentConnectorInfo{}, bedrockagentcore.ErrNotFound
+	}
+
+	return bedrockagentcore.PaymentConnectorInfo{Type: t}, nil
 }
 
 func (f fakeControl) Memory(_ bedrockagentcore.Scope, id string) (bedrockagentcore.MemoryInfo, bool) {

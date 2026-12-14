@@ -50,6 +50,14 @@ func routes() []restroute.Route {
 		{Method: http.MethodGet, Path: br + "/sessions/get", Op: "GetBrowserSession"},
 		{Method: http.MethodPost, Path: br + "/sessions/list", Op: "ListBrowserSessions"},
 
+		{Method: http.MethodPost, Path: "/payments/createPaymentIntent", Op: "CreatePaymentIntent"},
+		{Method: http.MethodPost, Path: "/payments/getPaymentIntent", Op: "GetPaymentIntent"},
+		{Method: http.MethodPost, Path: "/payments/initiatePaymentIntent", Op: "InitiatePaymentIntent"},
+		{Method: http.MethodPost, Path: "/payments/authorizePaymentIntent", Op: "AuthorizePaymentIntent"},
+		{Method: http.MethodPost, Path: "/payments/capturePaymentIntent", Op: "CapturePaymentIntent"},
+		{Method: http.MethodPost, Path: "/payments/cancelPaymentIntent", Op: "CancelPaymentIntent"},
+		{Method: http.MethodPost, Path: "/payments/createBuyerApprovalUrl", Op: "CreateBuyerApprovalUrl"},
+
 		{Method: http.MethodPost, Path: "/identities/GetWorkloadAccessToken", Op: "GetWorkloadAccessToken"},
 		{Method: http.MethodPost, Path: "/identities/GetWorkloadAccessTokenForJWT", Op: "GetWorkloadAccessTokenForJWT"},
 		{
@@ -88,6 +96,13 @@ func (b *InMemoryBackend) ops() map[string]restroute.OpFunc {
 		"GetBrowserSession":   b.getSession(ToolBrowser),
 		"ListBrowserSessions": b.listSessionsOf(ToolBrowser),
 
+		"CreatePaymentIntent":             b.createPaymentIntent,
+		"GetPaymentIntent":                b.getPaymentIntent,
+		"InitiatePaymentIntent":           b.initiatePaymentIntent,
+		"AuthorizePaymentIntent":          b.authorizePaymentIntent,
+		"CapturePaymentIntent":            b.capturePaymentIntent,
+		"CancelPaymentIntent":             b.cancelPaymentIntent,
+		"CreateBuyerApprovalUrl":          b.createBuyerApprovalURL,
 		"GetWorkloadAccessToken":          b.workloadToken(noUser),
 		"GetWorkloadAccessTokenForJWT":    b.workloadToken(b.userFromJWT),
 		"GetWorkloadAccessTokenForUserId": b.workloadToken(userFromID),

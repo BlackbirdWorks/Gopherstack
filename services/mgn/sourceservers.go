@@ -459,6 +459,7 @@ func (b *InMemoryBackend) DeleteSourceServer(sourceServerID string) error {
 	b.sourceServers.Delete(sourceServerID)
 	b.launchConfigs.Delete(sourceServerID)
 	b.replicationConfigs.Delete(sourceServerID)
+	b.launchConfigDefaults.Delete(sourceServerID)
 
 	for _, a := range b.sourceServerActionsByServer.Get(sourceServerID) {
 		b.sourceServerActions.Delete(actionKey(a.SourceServerID, a.ActionID))
