@@ -7,7 +7,7 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 80 (80 ok) |
+| PARITY entries audited | 94 (94 ok) |
 | Feature families | 10 (9 ok, 1 partial) |
 | Known gaps | 1 |
 | Structural gaps (can't be emulated) | 3 |
@@ -16,7 +16,7 @@
 
 ### Known gaps
 
-- service/bedrock@v1.76.0 added 25 operations that are not implemented: ArchiveProject, CreateProject, DeleteAccountDataRetentionStorage, DeleteOrganizationDataRetentionStorage, DeleteProjectDataRetentionStorage, GetAccountDataRetentionStorage, GetOrganizationDataRetentionStorage, GetProject, GetProjectDataRetentionStorage, GetTrustedAccessProgram, GetTrustedAccessProgramAccountEnrollment, GetTrustedAccessProgramOrganizationEnrollment, GetTrustedAccessProgramProjectEnrollment, ListProjects, ListTrustedAccessPrograms, PutAccountDataRetentionStorage, PutOrganizationDataRetentionStorage, PutProjectDataRetentionStorage, PutTrustedAccessProgramAccountEnrollment, PutTrustedAccessProgramOrganizationEnrollment, PutTrustedAccessProgramProjectEnrollment, StartTrustedAccessProgramAccountApplication, StartTrustedAccessProgramOrganizationApplication, StartTrustedAccessProgramProjectApplication, UpdateProject. New SDK surface, not yet modelled.
+- service/bedrock@v1.76.0 trusted access programs are not implemented: GetTrustedAccessProgram, GetTrustedAccessProgramAccountEnrollment, GetTrustedAccessProgramOrganizationEnrollment, GetTrustedAccessProgramProjectEnrollment, ListTrustedAccessPrograms, PutTrustedAccessProgramAccountEnrollment, PutTrustedAccessProgramOrganizationEnrollment, PutTrustedAccessProgramProjectEnrollment, StartTrustedAccessProgramAccountApplication, StartTrustedAccessProgramOrganizationApplication, StartTrustedAccessProgramProjectApplication. Programs, approvals and revocations are provider-owned catalog data and no operation or documented source creates one, so every call would be not-found or empty.
 
 ### Structural gaps
 

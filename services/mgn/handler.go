@@ -52,14 +52,16 @@ var _ service.Shutdowner = (*Handler)(nil)
 // Name returns the service name.
 func (h *Handler) Name() string { return "MGN" }
 
-// GetSupportedOperations returns every operation this handler routes -- all
-// 95 operations on the aws-sdk-go-v2/service/mgn client, per
-// sdk_completeness_test.go's empty exception list.
+// GetSupportedOperations returns every operation this handler routes: every operation on the
+// aws-sdk-go-v2/service/mgn client except those listed in sdk_completeness_test.go.
 func (h *Handler) GetSupportedOperations() []string {
 	return []string{
 		"ArchiveApplication", "ArchiveWave", "AssociateApplications", "AssociateSourceServers",
 		"ChangeServerLifeCycleState", "CreateApplication", "CreateConnector",
-		"CreateLaunchConfigurationTemplate", "CreateNetworkMigrationDefinition",
+		"CreateLaunchConfigurationTemplate", "CreateNetworkMigrationDefinition", "CreateRemoteSourceAction",
+		"DeleteRemoteSourceAction", "GetLaunchConfigurationDefaults", "ListRemoteSourceActionInvocationResults",
+		"ListRemoteSourceActionInvocations", "ListRemoteSourceActionJobs", "ListRemoteSourceActions",
+		"StartRemoteSourceActionJob", "UpdateLaunchConfigurationDefaults", "UpdateRemoteSourceAction",
 		"CreateReplicationConfigurationTemplate", "CreateWave", "DeleteApplication", "DeleteConnector",
 		"DeleteJob", "DeleteLaunchConfigurationTemplate", "DeleteNetworkMigrationDefinition",
 		"DeleteReplicationConfigurationTemplate", "DeleteSourceServer", "DeleteVcenterClient", "DeleteWave",
@@ -150,8 +152,9 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 type dispatchFunc func(ctx context.Context, r *http.Request, body []byte) ([]byte, error)
 
 type routeEntry struct {
-	fn dispatchFunc
-	op string
+	fn     dispatchFunc
+	op     string
+	status int
 }
 
 // routeKey builds the flat lookup key routes() is keyed by: HTTP method plus the
@@ -205,11 +208,20 @@ func (h *Handler) homeHandler() echo.HandlerFunc {
 			return h.handleError(c, dispErr)
 		}
 
-		if result == nil {
-			return c.JSONBlob(http.StatusOK, []byte("{}"))
+		status := http.StatusOK
+		if entry.status != 0 {
+			status = entry.status
 		}
 
-		return c.JSONBlob(http.StatusOK, result)
+		if status == http.StatusNoContent {
+			return c.NoContent(status)
+		}
+
+		if len(result) == 0 {
+			return c.JSONBlob(status, []byte("{}"))
+		}
+
+		return c.JSONBlob(status, result)
 	}
 }
 

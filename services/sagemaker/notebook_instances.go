@@ -249,7 +249,7 @@ func matchesNotebookTimeWindows(nb *NotebookInstance, p ListNotebookInstancesPar
 // stable order.
 func notebookInstanceSortLess(a, b *NotebookInstance, sortBy string) bool {
 	switch sortBy {
-	case "CreationTime":
+	case keyCreationTime:
 		if !a.CreationTime.Equal(b.CreationTime) {
 			return a.CreationTime.Before(b.CreationTime)
 		}

@@ -250,11 +250,13 @@ func (h *Handler) GetSupportedOperations() []string {
 	featureMetadata := featureMetadataOpsSupported()
 	presignedSession := presignedSessionOpsSupported()
 	aiAndGenericJob := aiAndGenericJobOpsSupported()
+	newFamilies := newFamilyOpsSupported()
 
 	total := len(core) + len(batch2) + len(batch3) + len(accuracy3)
 	total += len(accuracy4) + len(edgeDeployment) + len(cluster) + len(lineage) + len(hub)
 	total += len(labeling) + len(trainingPlanExt) + len(automlSearchExt) + len(modelCardExport)
 	total += len(servicecatalog) + len(featureMetadata) + len(presignedSession) + len(aiAndGenericJob)
+	total += len(newFamilies)
 	combined := make([]string, 0, total)
 	combined = append(combined, core...)
 	combined = append(combined, batch2...)
@@ -273,6 +275,7 @@ func (h *Handler) GetSupportedOperations() []string {
 	combined = append(combined, featureMetadata...)
 	combined = append(combined, presignedSession...)
 	combined = append(combined, aiAndGenericJob...)
+	combined = append(combined, newFamilies...)
 
 	return combined
 }
@@ -571,6 +574,10 @@ func (h *Handler) dispatchFamilyExtAndStubOps(
 	}
 
 	if r, ok, err := h.dispatchPresignedSessionOps(ctx, op, body); ok {
+		return r, true, err
+	}
+
+	if r, ok, err := h.dispatchNewFamilyOps(ctx, op, body); ok {
 		return r, true, err
 	}
 
@@ -949,6 +956,13 @@ func (h *Handler) handleError(c *echo.Context, err error) error {
 	case errors.Is(err, awserr.ErrNotFound):
 		payload, _ := json.Marshal(map[string]string{
 			keyTypeField:    errValidationException,
+			keyMessageField: wireMessage(err),
+		}, jsonx.V1())
+
+		return c.JSONBlob(http.StatusBadRequest, payload)
+	case errors.Is(err, ErrResourceAlreadyExists):
+		payload, _ := json.Marshal(map[string]string{
+			keyTypeField:    "ResourceAlreadyExists",
 			keyMessageField: wireMessage(err),
 		}, jsonx.V1())
 

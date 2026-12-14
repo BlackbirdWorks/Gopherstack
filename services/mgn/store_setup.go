@@ -121,6 +121,14 @@ func registerAllTables(b *InMemoryBackend) {
 	b.nmExecutions = store.Register(b.registry, "nmExecutions", store.New(nmExecutionKeyFn))
 	b.nmExecutionsByDef = b.nmExecutions.AddIndex("byDefinition", nmExecutionByDefIndexKeyFn)
 
+	b.remoteSourceActions = store.Register(b.registry, "remoteSourceActions", store.New(remoteSourceActionKeyFn))
+	b.rsaJobs = store.Register(b.registry, "remoteSourceActionJobs", store.New(rsaJobKeyFn))
+	b.rsaInvocations = store.Register(b.registry, "remoteSourceActionInvocations", store.New(rsaInvocationKeyFn))
+	b.rsaInvocationsByJob = b.rsaInvocations.AddIndex("byJob", rsaInvocationByJobIndexKeyFn)
+	b.launchConfigDefaults = store.Register(
+		b.registry, "launchConfigDefaults", store.New(launchConfigDefaultsKeyFn),
+	)
+
 	b.nmJobs = store.Register(b.registry, "nmJobs", store.New(nmJobKeyFn))
 	b.nmJobsByExecution = b.nmJobs.AddIndex("byExecution", nmJobByExecutionIndexKeyFn)
 }

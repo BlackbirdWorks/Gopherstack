@@ -7,7 +7,7 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 32 (32 ok) |
+| PARITY entries audited | 39 (39 ok) |
 | Feature families | 6 (6 ok) |
 | Known gaps | 8 |
 | Structural gaps (can't be emulated) | 2 |
@@ -16,8 +16,8 @@
 
 ### Known gaps
 
-- service/bedrockagentcore@v1.63.0 added 15 operations that are not implemented: AuthorizePaymentIntent, CancelPaymentIntent, CapturePaymentIntent, CreateBuyerApprovalUrl, CreatePaymentIntent, DeleteDatasetGeneration, GetAgentInsight, GetDatasetGeneration, GetPaymentIntent, InitiatePaymentIntent, InvokeWebSearch, ListAgentInsights, ListDatasetGenerations, StartDatasetGeneration, UpdateAgentInsight. New SDK surface, not yet modelled.
-- Unserved operations: AB tests, batch evaluation, payments, recommendations, InvokeHarness, IngestData, memory extraction jobs, SaveBrowserSessionProfile, InvokeBrowser and UpdateBrowserStream have no routes
+- service/bedrockagentcore@v1.63.0 operations not implemented, each without a data source: GetAgentInsight, ListAgentInsights, UpdateAgentInsight (insights are produced by batch evaluations, which are not served, and no operation creates one); StartDatasetGeneration, GetDatasetGeneration, ListDatasetGenerations, DeleteDatasetGeneration (a generation reads sessions from observability spans and synthesizes examples with a model); InvokeWebSearch (needs a live web search backend).
+- Unserved operations: AB tests, batch evaluation, recommendations, InvokeHarness, IngestData, memory extraction jobs, SaveBrowserSessionProfile, InvokeBrowser and UpdateBrowserStream have no routes
 - Retrieval: RetrieveMemoryRecords ranks with lexical BM25 only, so records sharing no term with the query are not returned
 - Runtimes: runtimes without a customJWTAuthorizer accept any caller and no IAM policy is evaluated
 - Code interpreter: executeCode runs a fresh python process per call, so variables do not persist between calls; javascript, typescript and the async task tools are rejected

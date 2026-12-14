@@ -239,7 +239,7 @@ func (h *Handler) handleListPartnerApps(ctx context.Context, body []byte) ([]byt
 			keyGenericArn:   p.Arn,
 			keyGenericName:  p.Name,
 			keyStatus:       p.Status,
-			"Type":          p.Type,
+			keyType:         p.Type,
 			keyCreationTime: epochSeconds(p.CreationTime),
 		})
 	}

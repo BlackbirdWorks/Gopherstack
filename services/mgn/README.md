@@ -7,7 +7,7 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 95 (87 ok, 8 partial) |
+| PARITY entries audited | 105 (97 ok, 8 partial) |
 | Feature families | 14 (11 ok, 3 partial) |
 | Known gaps | 1 |
 | Structural gaps (can't be emulated) | 8 |
@@ -16,7 +16,7 @@
 
 ### Known gaps
 
-- service/mgn@v1.60.0 added 11 operations that are not implemented: CreateRemoteSourceAction, DeleteRemoteSourceAction, GetLaunchConfigurationDefaults, ListNetworkMigrationInsights, ListRemoteSourceActionInvocationResults, ListRemoteSourceActionInvocations, ListRemoteSourceActionJobs, ListRemoteSourceActions, StartRemoteSourceActionJob, UpdateLaunchConfigurationDefaults, UpdateRemoteSourceAction. New SDK surface, not yet modelled.
+- ListNetworkMigrationInsights: insights are written by the analysis, mapping, code-generation and deployment engines, which the emulator does not run, so there is nothing for the operation to list.
 
 ### Structural gaps
 

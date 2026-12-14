@@ -253,4 +253,5 @@ func (b *InMemoryBackend) initAIAndGenericJobMaps() {
 	b.aiWorkloadConfigs = make(map[string]*store.Table[AIWorkloadConfig])
 	b.aiWorkloadConfigARNIndex = make(map[string]map[string]string)
 	b.jobs = make(map[string]*store.Table[Job])
+	b.initPreviewTables()
 }

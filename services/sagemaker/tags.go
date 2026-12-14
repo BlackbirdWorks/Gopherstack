@@ -213,7 +213,9 @@ func statefulTagLookups() []tagLookup {
 	out := statefulTagLookupsPart1()
 	out = append(out, statefulTagLookupsPart2()...)
 
-	return append(out, statefulTagLookupsPart3()...)
+	out = append(out, statefulTagLookupsPart3()...)
+
+	return append(out, newFamilyTagLookups()...)
 }
 
 // Part1/2/3 read as duplicates of each other to the dupl linter -- they are a
@@ -586,4 +588,39 @@ func (b *InMemoryBackend) entries(taggedOnly bool) []TaggedEntry {
 	}, taggedOnly)
 
 	return out
+}
+
+func newFamilyTagLookups() []tagLookup {
+	return []tagLookup{
+		scanTagLookup(
+			(*InMemoryBackend).leaderboardsStoreRO,
+			func(v *Leaderboard) string { return v.Arn },
+			func(v *Leaderboard) *map[string]string { return &v.Tags },
+		),
+		scanTagLookup(
+			(*InMemoryBackend).globalGatewaysStoreRO,
+			func(v *GlobalInferenceGateway) string { return v.Arn },
+			func(v *GlobalInferenceGateway) *map[string]string { return &v.Tags },
+		),
+		scanTagLookup(
+			(*InMemoryBackend).inferenceRoutersStoreRO,
+			func(v *InferenceRouter) string { return v.Arn },
+			func(v *InferenceRouter) *map[string]string { return &v.Tags },
+		),
+		scanTagLookup(
+			(*InMemoryBackend).modelMonitorConfigsStoreRO,
+			func(v *ModelMonitorConfig) string { return v.Arn },
+			func(v *ModelMonitorConfig) *map[string]string { return &v.Tags },
+		),
+		scanTagLookup(
+			(*InMemoryBackend).trainingSessionsStoreRO,
+			func(v *TrainingSession) string { return v.Arn },
+			func(v *TrainingSession) *map[string]string { return &v.Tags },
+		),
+		scanTagLookup(
+			(*InMemoryBackend).clusterExtensionsStoreRO,
+			func(v *ClusterExtension) string { return v.Arn },
+			func(v *ClusterExtension) *map[string]string { return &v.Tags },
+		),
+	}
 }

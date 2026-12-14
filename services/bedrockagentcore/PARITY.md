@@ -3,7 +3,7 @@ service: bedrockagentcore
 sdk_module: aws-sdk-go-v2/service/bedrockagentcore@v1.63.0
 last_audit_commit: 71065ec09
 last_audit_date: 2026-10-22
-overall: B            # 32 of 67 data-plane operations are served with real behavior; the rest (A/B tests, payments, evaluation runs, recommendations, harness invoke, memory extraction, browser automation) are not served.
+overall: B            # 39 of 67 data-plane operations are served with real behavior; the rest (A/B tests, dataset generations, agent insights, web search, evaluation runs, recommendations, harness invoke, memory extraction, browser automation) are not served.
 ops:
   BatchCreateMemoryRecords: {wire: ok, errors: ok, state: ok, persist: ok, note: "per-record success or failure with errorCode"}
   BatchDeleteMemoryRecords: {wire: ok, errors: ok, state: ok, persist: ok, note: "per-record success or failure with errorCode"}
@@ -12,6 +12,13 @@ ops:
   DeleteEvent: {wire: ok, errors: ok, state: ok, persist: ok}
   DeleteMemoryRecord: {wire: ok, errors: ok, state: ok, persist: ok}
   CompleteResourceTokenAuth: {wire: ok, errors: ok, state: ok, persist: ok, note: "binds userId or a verified userToken to the USER_FEDERATION session; a different user is rejected"}
+  CreatePaymentIntent: {wire: ok, errors: ok, state: ok, persist: ok, note: "201; the connector must exist and be READY in the control plane; line items plus amountBreakdown must add up to totalAmount (at most for a SETUP UPTO ceiling); clientToken replays the intent; userId and agentName come from the payments headers"}
+  GetPaymentIntent: {wire: ok, errors: ok, state: ok, persist: ok, note: "a different userId than the owner's is ResourceNotFoundException"}
+  InitiatePaymentIntent: {wire: ok, errors: ok, state: ok, persist: ok, note: "CREATED to INITIATED; the partner session is not created, the would-call is logged and the references are local"}
+  AuthorizePaymentIntent: {wire: ok, errors: ok, state: ok, persist: ok, note: "INITIATED only; FUTURE holds the total (AUTHORIZED), INSTANT captures it (CAPTURED, with the capture), SETUP saves the method (SAVED)"}
+  CapturePaymentIntent: {wire: ok, errors: ok, state: ok, persist: ok, note: "AUTHORIZED or PARTIALLY_CAPTURED; captureAmount defaults to the remainder, cannot exceed it; clientToken replays a capture"}
+  CancelPaymentIntent: {wire: ok, errors: ok, state: ok, persist: ok, note: "CREATED, INITIATED, AUTHORIZED or SAVED; captured intents are ConflictException"}
+  CreateBuyerApprovalUrl: {wire: ok, errors: ok, state: ok, persist: ok, note: "201; parentOrigin must be an https origin; the URL is local and the approval widget is not served"}
   GetAgentCard: {wire: ok, errors: ok, state: ok, persist: ok, note: "A2A runtimes only; GET /.well-known/agent-card.json from the session container"}
   GetBrowserSession: {wire: ok, errors: ok, state: ok, persist: ok, note: "stored state; idle sessions read as TERMINATED"}
   GetCodeInterpreterSession: {wire: ok, errors: ok, state: ok, persist: ok, note: "idle sessions past sessionTimeoutSeconds read as TERMINATED"}
@@ -45,8 +52,8 @@ families:
   Identity: {status: ok, note: "Workload access tokens (user tokens verified against the issuer JWKS), API keys read from Secrets Manager, OAuth2 client-credentials tokens fetched from the provider's token endpoint and the USER_FEDERATION three-legged flow."}
   Wire: {status: ok, note: "Routes, members, headers, epoch and date-time formats and error codes follow the pinned SDK serializers and deserializers."}
 items_still_open:
-  - "service/bedrockagentcore@v1.63.0 added 15 operations that are not implemented: AuthorizePaymentIntent, CancelPaymentIntent, CapturePaymentIntent, CreateBuyerApprovalUrl, CreatePaymentIntent, DeleteDatasetGeneration, GetAgentInsight, GetDatasetGeneration, GetPaymentIntent, InitiatePaymentIntent, InvokeWebSearch, ListAgentInsights, ListDatasetGenerations, StartDatasetGeneration, UpdateAgentInsight. New SDK surface, not yet modelled."
-  - Unserved operations: AB tests, batch evaluation, payments, recommendations, InvokeHarness, IngestData, memory extraction jobs, SaveBrowserSessionProfile, InvokeBrowser and UpdateBrowserStream have no routes
+  - "service/bedrockagentcore@v1.63.0 operations not implemented, each without a data source: GetAgentInsight, ListAgentInsights, UpdateAgentInsight (insights are produced by batch evaluations, which are not served, and no operation creates one); StartDatasetGeneration, GetDatasetGeneration, ListDatasetGenerations, DeleteDatasetGeneration (a generation reads sessions from observability spans and synthesizes examples with a model); InvokeWebSearch (needs a live web search backend)."
+  - Unserved operations: AB tests, batch evaluation, recommendations, InvokeHarness, IngestData, memory extraction jobs, SaveBrowserSessionProfile, InvokeBrowser and UpdateBrowserStream have no routes
   - Retrieval: RetrieveMemoryRecords ranks with lexical BM25 only, so records sharing no term with the query are not returned
   - "Runtimes: runtimes without a customJWTAuthorizer accept any caller and no IAM policy is evaluated"
   - Code interpreter: executeCode runs a fresh python process per call, so variables do not persist between calls; javascript, typescript and the async task tools are rejected
@@ -94,3 +101,9 @@ Success statuses follow the Response Syntax of each operation in the AgentCore A
 - Direct code deployment (runtime-get-started-code-deploy-python.html): the zip is unpacked read-only at /var/task (250 MB zipped, 750 MB unzipped), entryPoint ["opentelemetry-instrument", "main.py"] runs the wrapper around the interpreter and the file, and the managed runtimes are PYTHON_3_10 to PYTHON_3_14 and NODE_22 (types.AgentManagedRuntimeType); the container image is the matching python:3.x-slim or node:22-slim and arm64 wheels need an arm64 host.
 - USER_FEDERATION: GetResourceOauth2TokenOutput (accessToken, authorizationUrl, sessionStatus IN_PROGRESS or FAILED, sessionUri) and CompleteResourceTokenAuth (POST /identities/CompleteResourceTokenAuth, sessionUri, userIdentifier userId or userToken) in the pinned SDK.
 
+
+## Payments
+
+- Payment intents are scoped to the payment manager ARN and, when the creating call sent the payments user header, to that user. Their ids are `pi-` plus 17 hex characters; partner references are local, and partner calls are logged as would-calls.
+- BuyerApprovalStatus moves to BUYER_APPROVAL_IN_PROGRESS when an approval URL is issued and never reaches CONFIRMED: Authorize does not require an approval, because no widget exists to confirm one.
+- SETUP intents end at SAVED after Authorize; the SDK does not name the statuses between INITIATED and SAVED.

@@ -120,6 +120,22 @@ func (b *InMemoryBackend) resolveTaggableGroup3Locked(resourceArn string) (*tags
 		}
 	}
 
+	return b.resolveRemoteSourceTagsLocked(resourceArn)
+}
+
+func (b *InMemoryBackend) resolveRemoteSourceTagsLocked(resourceArn string) (*tags.Tags, bool) {
+	if id, ok := resourceIDFromARN(resourceArn, ":remote-source-action/"); ok {
+		if a, found := b.remoteSourceActions.Get(id); found {
+			return a.Tags, true
+		}
+	}
+
+	if id, ok := resourceIDFromARN(resourceArn, ":remote-source-action-job/"); ok {
+		if j, found := b.rsaJobs.Get(id); found {
+			return j.Tags, true
+		}
+	}
+
 	return nil, false
 }
 

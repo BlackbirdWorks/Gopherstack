@@ -119,8 +119,12 @@ type FederationResult struct {
 // UserIdentifier names the user of a federation session by id or by a verifiable user token.
 type UserIdentifier struct{ UserID, UserToken string }
 
+// PaymentConnectorInfo is the control-plane view of a payment connector.
+type PaymentConnectorInfo struct{ Type string }
+
 // Control resolves the control-plane resources the data plane operates on.
 type Control interface {
+	PaymentConnector(sc Scope, managerARN, connectorID string) (PaymentConnectorInfo, error)
 	Runtime(sc Scope, ref, qualifier string) (RuntimeInfo, error)
 	Memory(sc Scope, id string) (MemoryInfo, bool)
 	Tool(sc Scope, kind ToolKind, id string) (ToolInfo, bool)

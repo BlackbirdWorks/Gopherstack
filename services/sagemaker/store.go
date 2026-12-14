@@ -116,6 +116,7 @@ type InMemoryBackend struct {
 	aiWorkloadConfigs            map[string]*store.Table[AIWorkloadConfig]
 	aiWorkloadConfigARNIndex     map[string]map[string]string // region → ARN → AI workload config name
 	jobs                         map[string]*store.Table[Job]
+	previewTables
 	// pipelineVersions is region -> pipelineName -> versions, ordered oldest-first.
 	pipelineVersions map[string]map[string][]*PipelineVersion
 	// servicecatalogPortfolioEnabled is region -> whether the SageMaker
@@ -441,6 +442,7 @@ func (b *InMemoryBackend) modelPackagesStoreRO(r string) *store.Table[ModelPacka
 
 	return store.New(func(v *ModelPackage) string { return v.ModelPackageArn })
 }
+
 func (b *InMemoryBackend) modelPackageGroupsStore(r string) *store.Table[ModelPackageGroup] {
 	if b.modelPackageGroups[r] == nil {
 		b.modelPackageGroups[r] = store.Register(

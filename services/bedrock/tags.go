@@ -165,6 +165,15 @@ var taggableResolvers = []func(*InMemoryBackend, string) (*[]Tag, bool){
 		return nil, false
 	},
 	func(b *InMemoryBackend, resourceARN string) (*[]Tag, bool) {
+		for _, p := range b.projects.All() {
+			if p.Arn == resourceARN {
+				return &p.Tags, true
+			}
+		}
+
+		return nil, false
+	},
+	func(b *InMemoryBackend, resourceARN string) (*[]Tag, bool) {
 		if v, ok := b.findARPVersionByARN(resourceARN); ok {
 			return &v.Tags, true
 		}

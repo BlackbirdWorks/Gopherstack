@@ -539,6 +539,15 @@ var tableRegistrars = map[string]func(*InMemoryBackend, string){
 	"workforces":                     func(b *InMemoryBackend, r string) { b.workforcesStore(r) },
 	"workteams":                      func(b *InMemoryBackend, r string) { b.workteamsStore(r) },
 	"monitoringAlerts":               func(b *InMemoryBackend, r string) { b.monitoringAlertsStore(r) },
+	"leaderboards":                   func(b *InMemoryBackend, r string) { b.leaderboardsStore(r) },
+	"leaderboardCandidates":          func(b *InMemoryBackend, r string) { b.leaderboardCandidatesStore(r) },
+	"globalInferenceGateways":        func(b *InMemoryBackend, r string) { b.globalGatewaysStore(r) },
+	"inferenceRouters":               func(b *InMemoryBackend, r string) { b.inferenceRoutersStore(r) },
+	"modelMonitorConfigs":            func(b *InMemoryBackend, r string) { b.modelMonitorConfigsStore(r) },
+	"trainingSessions":               func(b *InMemoryBackend, r string) { b.trainingSessionsStore(r) },
+	"clusterExtensions":              func(b *InMemoryBackend, r string) { b.clusterExtensionsStore(r) },
+	"clusterOperations":              func(b *InMemoryBackend, r string) { b.clusterOperationsStore(r) },
+	"endpointPolicies":               func(b *InMemoryBackend, r string) { b.endpointPoliciesStore(r) },
 }
 
 // ensureTablesRegistered pre-registers a store.Table for every "field:region"

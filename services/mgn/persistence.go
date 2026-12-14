@@ -137,6 +137,14 @@ func restoreTagsLocked(b *InMemoryBackend) {
 	for _, e := range b.nmExecutions.All() {
 		e.Tags = rebuildTags(e.Tags, "mgn.nmexecution."+e.NetworkMigrationExecutionID+".tags")
 	}
+
+	for _, a := range b.remoteSourceActions.All() {
+		a.Tags = rebuildTags(a.Tags, "mgn.remotesourceaction."+a.ID+".tags")
+	}
+
+	for _, j := range b.rsaJobs.All() {
+		j.Tags = rebuildTags(j.Tags, "mgn.remotesourceactionjob."+j.ID+".tags")
+	}
 }
 
 // rebuildTags returns a fresh, correctly-named tags.Tags carrying the same

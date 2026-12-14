@@ -56,7 +56,7 @@ func (h *Handler) handleAddTags(ctx context.Context, body []byte) ([]byte, error
 		return nil, err
 	}
 
-	return json.Marshal(map[string]any{"Tags": toTagObjects(allTags)}, jsonx.V1())
+	return json.Marshal(map[string]any{keyTagsField: toTagObjects(allTags)}, jsonx.V1())
 }
 
 func (h *Handler) handleListTags(ctx context.Context, body []byte) ([]byte, error) {

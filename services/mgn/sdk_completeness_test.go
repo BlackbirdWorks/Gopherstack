@@ -20,16 +20,6 @@ func TestSDKCompleteness(t *testing.T) {
 
 	h := mgn.NewHandler(backend)
 	sdkcheck.CheckCompleteness(t, &mgnsdk.Client{}, h.GetSupportedOperations(), []string{
-		"CreateRemoteSourceAction",
-		"DeleteRemoteSourceAction",
-		"GetLaunchConfigurationDefaults",
 		"ListNetworkMigrationInsights",
-		"ListRemoteSourceActionInvocationResults",
-		"ListRemoteSourceActionInvocations",
-		"ListRemoteSourceActionJobs",
-		"ListRemoteSourceActions",
-		"StartRemoteSourceActionJob",
-		"UpdateLaunchConfigurationDefaults",
-		"UpdateRemoteSourceAction",
 	})
 }

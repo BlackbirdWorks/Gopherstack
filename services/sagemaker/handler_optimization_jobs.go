@@ -77,7 +77,7 @@ func optimizationJobResponseMap(j *OptimizationJob) map[string]any {
 		"OptimizationJobName":    j.OptimizationJobName,
 		"OptimizationJobArn":     j.OptimizationJobArn,
 		"OptimizationJobStatus":  j.OptimizationJobStatus,
-		"RoleArn":                j.RoleArn,
+		keyRoleArn:               j.RoleArn,
 		"DeploymentInstanceType": j.DeploymentInstanceType,
 		keyCreationTime:          epochSeconds(j.CreationTime),
 		keyLastModifiedTime:      epochSeconds(j.LastModifiedTime),

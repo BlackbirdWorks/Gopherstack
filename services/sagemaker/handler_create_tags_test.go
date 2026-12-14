@@ -115,10 +115,12 @@ func TestCreateOpsWithTags_RoundTrip(t *testing.T) {
 							smtypes.TrainingInstanceTypeMlM5Large,
 						},
 						TrainingChannels: []smtypes.ChannelSpecification{
-							{Name: aws.String("train"), SupportedContentTypes: []string{"text/csv"},
+							{
+								Name: aws.String("train"), SupportedContentTypes: []string{"text/csv"},
 								SupportedInputModes: []smtypes.TrainingInputMode{
 									smtypes.TrainingInputModeFile,
-								}},
+								},
+							},
 						},
 					},
 					Tags: []smtypes.Tag{{Key: aws.String("env"), Value: aws.String("test")}},
