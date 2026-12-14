@@ -132,6 +132,7 @@ type xmlChange struct {
 
 type xmlChangeBatch struct {
 	XMLName xml.Name    `xml:"ChangeBatch"`
+	Comment string      `xml:"Comment,omitempty"`
 	Changes []xmlChange `xml:"Changes>Change"`
 }
 
@@ -240,7 +241,7 @@ func (h *Handler) changeResourceRecordSets(c *echo.Context) error {
 		changes = append(changes, toBackendChange(ch))
 	}
 
-	changeID, err := h.Backend.ChangeResourceRecordSets(zoneID, changes)
+	changeID, err := h.Backend.ChangeResourceRecordSetsWithComment(zoneID, changes, req.ChangeBatch.Comment)
 	if err != nil {
 		return handleBackendError(c, err)
 	}

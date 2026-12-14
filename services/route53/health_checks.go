@@ -98,6 +98,10 @@ func (b *InMemoryBackend) CreateHealthCheck(
 	b.mu.Lock("CreateHealthCheck")
 	defer b.mu.Unlock()
 
+	if err := b.validateEndpointLocked(cfg); err != nil {
+		return nil, err
+	}
+
 	// CallerReference idempotency: reusing a CallerReference with the exact
 	// same HealthCheckConfig is a safe retry and returns the existing health
 	// check. Reusing it with a different config is rejected — real AWS returns
@@ -217,6 +221,16 @@ func (b *InMemoryBackend) UpdateHealthCheck(
 			ErrHealthCheckVersionMismatch,
 			id, hc.Version, *expectedVersion,
 		)
+	}
+
+	if cfg.EndpointType != hc.Config.EndpointType {
+		return nil, fmt.Errorf("%w: EndpointType can't be changed after the health check is created", ErrInvalidInput)
+	}
+
+	if cfg.HealthCheckSourceID != hc.Config.HealthCheckSourceID {
+		if err := b.validateEndpointLocked(cfg); err != nil {
+			return nil, err
+		}
 	}
 
 	hc.Config = cfg

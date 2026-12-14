@@ -23,6 +23,33 @@ type StorageBackend interface {
 	GetHostedZoneCount() int
 	UpdateHostedZoneComment(zoneID, comment string) (*HostedZone, error)
 	UpdateHostedZoneFeatures(zoneID string, enableAcceleratedRecovery *bool) error
+	CreateHostedZoneInTier(
+		name, callerRef, comment string,
+		private bool,
+		delegationSetID string,
+		vpcID, vpcRegion string,
+		tier string,
+	) (*HostedZone, error)
+	UpdateHostedZoneTier(zoneID, tier string, dryRun bool) error
+	ListHostedZoneChangeBatches(zoneID string, q ChangeHistoryQuery) ([]ChangeBatchRecord, string, error)
+	GetHostedZoneChangeBatch(zoneID, changeID string) (*ChangeBatchRecord, error)
+	ListResourceRecordSetChanges(zoneID string, q ChangeHistoryQuery) ([]RecordSetChangeEntry, string, error)
+	CreateResourceRecordSetProtections(zoneID string, entries []ProtectionEntry) error
+	DeleteResourceRecordSetProtections(zoneID string, keys []ProtectionEntry) error
+	ListResourceRecordSetProtections(
+		zoneID, startName, startType, nextToken string,
+		maxResults int,
+	) (page.Page[RecordSetProtection], error)
+	CreateHealthCheckSource(
+		callerRef string,
+		cfg HealthCheckSourceConfig,
+		tags map[string]string,
+	) (HealthCheckSourceView, error)
+	GetHealthCheckSource(id string) (HealthCheckSourceView, error)
+	ListHealthCheckSources(nextToken string, maxResults int) (page.Page[HealthCheckSourceView], error)
+	DeleteHealthCheckSource(id string) (HealthCheckSourceView, error)
+	ListHealthChecksBySource(sourceID, marker string, maxItems int) (page.Page[HealthCheck], error)
+	ChangeResourceRecordSetsWithComment(zoneID string, changes []Change, comment string) (string, error)
 
 	// Record set operations
 	ChangeResourceRecordSets(zoneID string, changes []Change) (string, error)

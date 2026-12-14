@@ -10,6 +10,8 @@ var (
 	ErrGroupNotFound = errors.New("ResourceNotFoundException")
 	// ErrMembershipNotFound is returned when a membership is not found.
 	ErrMembershipNotFound = errors.New("ResourceNotFoundException")
+	// ErrIdentityStoreNotFound is returned when an identity store is not found.
+	ErrIdentityStoreNotFound = errors.New("ResourceNotFoundException")
 	// ErrConflict is returned when a resource already exists.
 	ErrConflict = errors.New("ConflictException")
 	// ErrValidation is returned when request validation fails.

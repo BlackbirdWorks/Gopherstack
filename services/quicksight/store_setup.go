@@ -236,6 +236,37 @@ var tableRegistrations = []func(*InMemoryBackend){
 		}))
 	},
 	func(b *InMemoryBackend) {
+		b.policyAssignments = store.Register(
+			b.registry,
+			"policyAssignments",
+			store.New(func(v *storedPolicyAssignment) string {
+				return policyAssignmentKey(b.accountID, v.PolicyType, v.PrincipalArn)
+			}),
+		)
+		b.accessControlApps = store.Register(b.registry, "accessControlApplications",
+			store.New(func(v *storedAccessControlApplication) string {
+				return accessControlApplicationKey(b.accountID, v.ApplicationID)
+			}))
+		b.inboundConnectors = store.Register(
+			b.registry,
+			"inboundConnectors",
+			store.New(func(v *storedInboundConnector) string {
+				return inboundConnectorKey(b.accountID, v.InboundConnectorID)
+			}),
+		)
+		b.kbRefreshSchedules = store.Register(b.registry, "knowledgeBaseRefreshSchedules",
+			store.New(func(v *storedKBRefreshSchedule) string {
+				return kbRefreshScheduleKey(b.accountID, v.KnowledgeBaseID, v.ScheduleID)
+			}))
+		b.resourcePermissions = store.Register(
+			b.registry,
+			"resourcePermissions",
+			store.New(func(v *storedResourcePermissions) string {
+				return v.AccountID
+			}),
+		)
+	},
+	func(b *InMemoryBackend) {
 		b.spaces = store.Register(b.registry, "spaces", store.New(func(v *storedSpace) string {
 			return spaceKey(b.accountID, v.SpaceID)
 		}))

@@ -183,6 +183,7 @@ func (b *InMemoryBackend) DeleteKnowledgeBase(accountID, knowledgeBaseID string)
 
 	delete(b.tags, k.Arn)
 	b.knowledgeBases.Delete(key)
+	b.removeKBRefreshSchedulesLocked(knowledgeBaseID)
 
 	return k.toKnowledgeBase(), nil
 }
@@ -215,6 +216,7 @@ func (b *InMemoryBackend) BatchDeleteKnowledgeBase(
 
 		delete(b.tags, k.Arn)
 		b.knowledgeBases.Delete(key)
+		b.removeKBRefreshSchedulesLocked(id)
 		deleted = append(deleted, KnowledgeBaseDeleteResult{KnowledgeBaseID: k.KnowledgeBaseID, Arn: k.Arn})
 	}
 

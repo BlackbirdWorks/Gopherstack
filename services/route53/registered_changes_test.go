@@ -139,7 +139,7 @@ func TestUpdateHostedZoneFeatures_AcceleratedRecovery(t *testing.T) {
 			require.NoError(t, err)
 
 			if tt.want == "" {
-				assert.Nil(t, got.HostedZone.Features)
+				assert.Empty(t, got.HostedZone.Features.AcceleratedRecoveryStatus)
 
 				return
 			}

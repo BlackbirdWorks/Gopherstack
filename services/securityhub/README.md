@@ -17,7 +17,7 @@
 ### Known gaps
 
 - GetRemediationsV2 and ListExposuresByRemediationV2 (sdk_completeness_test.go:24 notImplemented): remediation targets (RemediationV2Item: Trait, Priority, Outcome, RemediationSummary, Resource) and ExposureFinding items are produced by Security Hub exposure analysis of other services' resources; the pinned SDK exposes no operation that creates them and this backend stores only ASFF findings (findings.go) and ingested OCSF findings (findings_v2.go:670), so every non-empty answer would be invented and an always-empty one would be a stub.
-- SDK-bump ops not routed (sdk_completeness_test.go notImplemented): GetSoftwareResourcesV2, GetSoftwareStatisticsV2, GetSoftwareV2. Not implemented; no handler exists.
+- SDK-bump ops not routed (sdk_completeness_test.go notImplemented): GetSoftwareResourcesV2, GetSoftwareStatisticsV2, GetSoftwareV2 (software inventory is collected by the Inspector/SSM integrations, not held here); ListFreeTrialStatusesV2 (free-trial entitlement is an AWS billing state with no operation that sets it). Not implemented; no handler exists.
 
 ### Structural gaps
 

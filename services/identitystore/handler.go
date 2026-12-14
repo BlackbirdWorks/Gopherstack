@@ -53,6 +53,9 @@ const (
 	opDeleteGroupMembership         = "DeleteGroupMembership"
 	opListGroupMembershipsForMember = "ListGroupMembershipsForMember"
 	opGetGroupMembershipID          = "GetGroupMembershipId"
+	opDescribeIdentityStore         = "DescribeIdentityStore"
+	opListIdentityStores            = "ListIdentityStores"
+	opUpdateIdentityStore           = "UpdateIdentityStore"
 )
 
 // Handler is the Echo HTTP handler for the Identity Store REST API.
@@ -90,6 +93,9 @@ func (h *Handler) GetSupportedOperations() []string {
 		opGetGroupMembershipID,
 		opListGroupMembershipsForMember,
 		"IsMemberInGroups",
+		opDescribeIdentityStore,
+		opListIdentityStores,
+		opUpdateIdentityStore,
 	}
 }
 
@@ -233,6 +239,9 @@ var identityStoreDispatch = map[string]func(*Handler, context.Context, *echo.Con
 	opGetGroupMembershipID:          (*Handler).handleGetGroupMembershipID,
 	opListGroupMembershipsForMember: (*Handler).handleListGroupMembershipsForMember,
 	isMemberInGroupsOp:              (*Handler).handleIsMemberInGroups,
+	opDescribeIdentityStore:         (*Handler).handleDescribeIdentityStore,
+	opListIdentityStores:            (*Handler).handleListIdentityStores,
+	opUpdateIdentityStore:           (*Handler).handleUpdateIdentityStore,
 }
 
 func (h *Handler) dispatch(ctx context.Context, c *echo.Context, op string, body []byte) error {
@@ -374,13 +383,16 @@ func (h *Handler) handleBackendError(c *echo.Context, err error) error {
 	switch {
 	case errors.Is(err, ErrUserNotFound):
 
-		return h.writeResourceError(c, "ResourceNotFoundException", err.Error(), "USER")
+		return h.writeResourceError(c, err.Error(), "USER")
 	case errors.Is(err, ErrGroupNotFound):
 
-		return h.writeResourceError(c, "ResourceNotFoundException", err.Error(), "GROUP")
+		return h.writeResourceError(c, err.Error(), "GROUP")
 	case errors.Is(err, ErrMembershipNotFound):
 
-		return h.writeResourceError(c, "ResourceNotFoundException", err.Error(), "GROUP_MEMBERSHIP")
+		return h.writeResourceError(c, err.Error(), "GROUP_MEMBERSHIP")
+	case errors.Is(err, ErrIdentityStoreNotFound):
+
+		return h.writeResourceError(c, err.Error(), "IDENTITY_STORE")
 	case errors.Is(err, ErrConflict):
 
 		return h.writeConflictError(c, err.Error())
@@ -399,9 +411,9 @@ func (h *Handler) handleBackendError(c *echo.Context, err error) error {
 
 // writeResourceError writes a ResourceNotFoundException with a ResourceType field for
 // AWS-compatible error responses.
-func (h *Handler) writeResourceError(c *echo.Context, errType, message, resourceType string) error {
+func (h *Handler) writeResourceError(c *echo.Context, message, resourceType string) error {
 	return c.JSON(http.StatusNotFound, map[string]string{
-		keyErrType:     errType,
+		keyErrType:     "ResourceNotFoundException",
 		keyErrMessage:  stripCodePrefix(message),
 		"ResourceType": resourceType,
 	})

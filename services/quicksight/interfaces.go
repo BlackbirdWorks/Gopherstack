@@ -735,6 +735,72 @@ type StorageBackend interface {
 		maxResults int32,
 		nextToken string,
 	) ([]*KnowledgeBase, string, error)
+	CreateKnowledgeBaseRefreshSchedule(kbID string, s KBRefreshSchedule) (string, error)
+	DescribeKnowledgeBaseRefreshSchedule(kbID, scheduleID string) (KBRefreshSchedule, string, error)
+	ListKnowledgeBaseRefreshSchedules(
+		kbID string,
+		maxResults int32,
+		nextToken string,
+	) ([]KBRefreshSchedule, string, string, error)
+	UpdateKnowledgeBaseRefreshSchedule(kbID string, s KBRefreshSchedule) (string, error)
+	DeleteKnowledgeBaseRefreshSchedule(kbID, scheduleID string) (string, error)
+
+	PutPolicyAssignment(policyArn string, in PolicyAssignmentPut) (PutAssignmentResult, error)
+	GetPolicyAssignment(policyType, principalArn string) (PolicyAssignment, error)
+	DeletePolicyAssignment(policyArn, principalArn string, revision *int64) error
+	ListPrincipalsForPolicy(
+		policyArn, principalType string,
+		maxResults int32,
+		nextToken string,
+	) ([]PolicyAssignment, string, error)
+	BatchPutPolicyAssignments(
+		policyArn string,
+		entries []PolicyAssignmentPut,
+	) ([]PutAssignmentResult, []PolicyAssignmentFailure, error)
+	BatchDeletePolicyAssignments(policyArn string, principalArns []string) ([]string, []PolicyAssignmentFailure, error)
+
+	CreateAccessControlApplication(
+		in AccessControlApplicationInput,
+		tags map[string]string,
+	) (*AccessControlApplication, error)
+	DescribeAccessControlApplication(id string) (*AccessControlApplication, error)
+	ListAccessControlApplications(
+		namespace string,
+		maxResults int32,
+		nextToken string,
+	) ([]*AccessControlApplication, string)
+	UpdateAccessControlApplication(id string, upd AccessControlApplicationUpdate) (*AccessControlApplication, error)
+	DeleteAccessControlApplication(id string) error
+	CreateAccessControlApplicationSecret(appID string, in ClientSecretInput) (storedClientSecret, error)
+	UpdateAccessControlApplicationSecret(
+		appID, secretID string,
+		set map[string]string,
+		remove []string,
+	) (storedClientSecret, error)
+	DeleteAccessControlApplicationSecret(appID, secretID string) error
+
+	CreateInboundConnector(
+		id, name, description, connectorType string,
+		tags map[string]string,
+	) (*InboundConnector, error)
+	DescribeInboundConnector(id string) (*InboundConnector, error)
+	ListInboundConnectors(types []string, maxResults int32, nextToken string) ([]*InboundConnector, string)
+	UpdateInboundConnector(
+		id string,
+		name, description *string,
+		connectorType, status string,
+	) (*InboundConnector, error)
+	DeleteInboundConnector(id string) error
+	ListInboundConnectorApplicationAssociations(
+		id string,
+		maxResults int32,
+		nextToken string,
+	) ([]storedConnectorAssociation, string, error)
+	UpdateInboundConnectorApplicationAssociations(id string, associate, disassociate []string) error
+
+	DescribeResourcePermissions() ResourcePermissionsRole
+	UpdateResourcePermissions(roleType, roleArn string) (ResourcePermissionsRole, error)
+
 	DescribeKnowledgeBasePermissions(accountID, knowledgeBaseID string) (*KnowledgeBase, []ResourcePermission, error)
 	UpdateKnowledgeBasePermissions(
 		accountID, knowledgeBaseID string,

@@ -47,6 +47,11 @@ type InMemoryBackend struct {
 	vpcAssociations              map[string][]vpcAssociation              // key: zone ID
 	vpcAssocAuthorizations       map[string][]VPCAssociationAuthorization // key: zone ID
 	changes                      *store.Table[ChangeInfo]
+	changeBatches                *store.Table[ChangeBatchRecord]
+	changeBatchesByZone          *store.Index[ChangeBatchRecord]
+	protections                  *store.Table[RecordSetProtection]
+	protectionsByZone            *store.Index[RecordSetProtection]
+	healthCheckSources           *store.Table[HealthCheckSource]
 	tags                         map[string]*svcTags.Tags
 	mu                           *lockmetrics.RWMutex
 	quotaGate                    quotalimit.Gate

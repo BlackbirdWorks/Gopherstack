@@ -18,18 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := route53.NewInMemoryBackend()
 	h := route53.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &route53sdk.Client{}, h.GetSupportedOperations(), []string{
-		"CreateHealthCheckSource",
-		"CreateResourceRecordSetProtections",
-		"DeleteHealthCheckSource",
-		"DeleteResourceRecordSetProtections",
-		"GetHealthCheckSource",
-		"GetHostedZoneChangeBatch",
-		"ListHealthCheckSources",
-		"ListHealthChecksBySource",
-		"ListHostedZoneChangeBatches",
-		"ListResourceRecordSetChanges",
-		"ListResourceRecordSetProtections",
-		"UpdateHostedZoneTier",
-	})
+	sdkcheck.CheckCompleteness(t, &route53sdk.Client{}, h.GetSupportedOperations(), nil)
 }

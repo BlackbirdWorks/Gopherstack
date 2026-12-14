@@ -217,6 +217,24 @@ var (
 	ErrDlpSettingNotFound = awserr.New(errResourceNotFound, awserr.ErrNotFound)
 	// ErrDlpSettingAlreadyExists is returned when a DLP setting already exists.
 	ErrDlpSettingAlreadyExists = awserr.New(errResourceExists, awserr.ErrAlreadyExists)
+	// ErrPolicyAssignmentNotFound is returned when a principal has no such policy assignment.
+	ErrPolicyAssignmentNotFound = awserr.New(errResourceNotFound, awserr.ErrNotFound)
+	// ErrStateConflict is returned when a request conflicts with the resource state (stale revision, wrong type).
+	ErrStateConflict = awserr.New(errConflictException, awserr.ErrConflict)
+	// ErrAccessControlApplicationNotFound is returned when an access control application does not exist.
+	ErrAccessControlApplicationNotFound = awserr.New(errResourceNotFound, awserr.ErrNotFound)
+	// ErrAccessControlApplicationExists is returned when an access control application already exists.
+	ErrAccessControlApplicationExists = awserr.New(errResourceExists, awserr.ErrAlreadyExists)
+	// ErrClientSecretNotFound is returned when an access control application has no such client secret.
+	ErrClientSecretNotFound = awserr.New(errResourceNotFound, awserr.ErrNotFound)
+	// ErrInboundConnectorNotFound is returned when an inbound connector does not exist.
+	ErrInboundConnectorNotFound = awserr.New(errResourceNotFound, awserr.ErrNotFound)
+	// ErrInboundConnectorExists is returned when an inbound connector already exists.
+	ErrInboundConnectorExists = awserr.New(errResourceExists, awserr.ErrAlreadyExists)
+	// ErrKBRefreshScheduleNotFound is returned when a knowledge base has no such refresh schedule.
+	ErrKBRefreshScheduleNotFound = awserr.New(errResourceNotFound, awserr.ErrNotFound)
+	// ErrKBRefreshScheduleExists is returned when a knowledge base refresh schedule already exists.
+	ErrKBRefreshScheduleExists = awserr.New(errResourceExists, awserr.ErrAlreadyExists)
 	// ErrLimitsProfileNotFound is returned when a limits profile does not exist.
 	ErrLimitsProfileNotFound = awserr.New(errResourceNotFound, awserr.ErrNotFound)
 	// ErrAppNotFound is returned when a Q App does not exist. Real AWS has no

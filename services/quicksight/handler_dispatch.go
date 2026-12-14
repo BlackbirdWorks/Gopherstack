@@ -182,6 +182,10 @@ type appendixHandlerFn func(resID, subID string) map[string]any
 // are likewise real but (unlike the canned ops) need the request body, so they are
 // special-cased here too, ahead of the canned appendixOps table.
 func (h *Handler) dispatchNew(c *echo.Context, op string) error {
+	if isAccessLayerOp(op) {
+		return h.dispatchAccessLayer(c, op)
+	}
+
 	if isAccountConfigOp(op) {
 		return h.dispatchAccountConfig(c, op)
 	}

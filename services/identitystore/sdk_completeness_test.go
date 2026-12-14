@@ -22,6 +22,6 @@ func TestSDKCompleteness(t *testing.T) {
 		t,
 		&identitystoresdk.Client{},
 		h.GetSupportedOperations(),
-		[]string{"DescribeIdentityStore", "ListIdentityStores", "UpdateIdentityStore"},
+		nil,
 	)
 }

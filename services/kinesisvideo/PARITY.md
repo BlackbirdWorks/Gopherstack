@@ -44,7 +44,8 @@ families:
   ImageGenerationConfiguration: {status: ok, note: "Describe/Update round-trip the full nested shape (DestinationConfig/Format/ImageSelectorType/SamplingInterval/Status/FormatConfig/HeightPixels/WidthPixels)."}
   NotificationConfiguration: {status: ok, note: "Describe/Update round-trip DestinationConfig.Uri and Status."}
 gaps: []
-items_still_open: []
+items_still_open:
+  - "DescribeMappedResourceConfiguration is not implemented: the value space of MappedResourceConfigurationListItem.Type is unpublished and no operation creates a mapping, so every answer would be invented."
 structural_gaps:
   - "Media data plane is not in this module: PutMedia/GetMedia, GetHLSStreamingSessionURL/GetDASHStreamingSessionURL/GetClip/ListFragments, the signaling-channel message plane (kinesisvideosignaling) and WebRTC storage sessions are separate AWS services with their own SDK modules, wire protocols (streaming MKV fragments, HLS/DASH muxing, ICE/TURN) and endpoints. GetDataEndpoint and GetSignalingChannelEndpoint return AWS-shaped hostnames that nothing listens on."
   - "EdgeAgentStatus / FailedStatusDetails on DescribeEdgeConfiguration are never populated: they report the state of a physical edge agent. SYNCING flips to IN_SYNC after 2s in its place."

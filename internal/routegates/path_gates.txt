@@ -54,7 +54,7 @@ Outposts	/capacity /catalog /connections /instanceTypes /list-orders /orders /ou
 Pinpoint	/v1
 Pipes	/tags /v1
 Polly	/v1
-QuickSight	/account /governance /resources /v1
+QuickSight	/account /governance /governance-policy-mgmt /resources /v1
 RAM	/acceptresourceshareinvitation /associateresourceshare /createpermission /createresourceshare /deletepermission /deleteresourceshare /disassociateresourceshare /enablesharingwithawsorganization /getpermission /getresourcepolicies /getresourceshareassociations /getresourceshareinvitations /getresourceshares /listpendinginvitationresources /listpermissionassociations /listpermissions /listpermissionversions /listprincipals /listreplacepermissionassociationswork /listresources /listresourcetypes /listsourceassociations /listtagsforresource /promotepermissioncreatedfrompolicy /promoteresourcesharecreatedfrompolicy /rejectresourceshareinvitation /replacepermissionassociations /setdefaultpermissionversion /tagresource /untagresource /updateresourceshare
 RDSData	/BatchExecute /BeginTransaction /CommitTransaction /Execute /RollbackTransaction
 ResourceExplorer2	/AssociateDefaultView /BatchGetView /CreateIndex /CreateResourceExplorerSetup /CreateView /DeleteIndex /DeleteResourceExplorerSetup /DeleteView /DisassociateDefaultView /GetAccountLevelServiceConfiguration /GetDefaultView /GetIndex /GetManagedView /GetResourceExplorerSetup /GetServiceIndex /GetServiceView /GetView /ListIndexes /ListIndexesForMembers /ListManagedViews /ListResources /ListServiceIndexes /ListServiceViews /ListStreamingAccessForServices /ListSupportedResourceTypes /ListViews /Search /UpdateIndexType /UpdateView /tags

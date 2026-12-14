@@ -42,6 +42,7 @@ families:
   Tags: {status: ok, note: "Tags on indexes and views only."}
 gaps: []
 items_still_open:
+  - "Not implemented, no operation or service creates the resource they read: GetServiceView, ListServiceViews and ListStreamingAccessForServices (service views and streaming access are provisioned by other AWS services, not through this API)."
   - "Search: ECS daemons do not appear tagged or untagged; their creation tags live on the Daemon record, not in the ECS resource tag store the tagging aggregation and InventoryResources read"
 structural_gaps:
   - "Indexing is instantaneous and always complete: there is no crawler, so LastReportedAt is the query time and replication lag between Regions cannot occur."

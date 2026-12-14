@@ -12940,9 +12940,9 @@ POST	localhost:4566	/v1/accounts/xawsacc/knowledge-bases/batch-delete	execute-ap
 POST	quicksight.us-east-1.amazonaws.com	/v1/accounts/xawsacc/knowledge-bases/batch-delete	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 POST	localhost:4566	/v1/accounts/xawsacc/knowledge-bases/batch-delete?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Fquicksight%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	S3	S3
 POST	localhost:4566	/v1/accounts/xawsacc/knowledge-bases/batch-delete						Batch	Batch
-POST	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/batch-delete	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	S3	S3
+POST	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/batch-delete	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 POST	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/batch-delete	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	S3	S3
-POST	quicksight.us-east-1.amazonaws.com	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/batch-delete	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	S3	S3
+POST	quicksight.us-east-1.amazonaws.com	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/batch-delete	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 POST	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/batch-delete?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Fquicksight%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	S3	S3
 POST	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/batch-delete						S3	S3
 POST	localhost:4566	/accounts/xawsacc/topics/xtopici/batch-delete-reviewed-answers	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
@@ -12952,7 +12952,7 @@ POST	localhost:4566	/accounts/xawsacc/topics/xtopici/batch-delete-reviewed-answe
 POST	localhost:4566	/accounts/xawsacc/topics/xtopici/batch-delete-reviewed-answers						S3	S3
 POST	localhost:4566	/governance/limits/accounts/xaccoun/user-limits	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 POST	localhost:4566	/governance/limits/accounts/xaccoun/user-limits						S3	S3
-POST	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/batch-put	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	S3	S3
+POST	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/batch-put	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 POST	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/batch-put						S3	S3
 DELETE	localhost:4566	/accounts/xawsacc/data-sets/xdatase/ingestions/xingest	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 DELETE	localhost:4566	/accounts/xawsacc/data-sets/xdatase/ingestions/xingest						S3	S3
@@ -13031,7 +13031,7 @@ DELETE	localhost:4566	/v1/accounts/xawsacc/knowledge-bases/xknowle/kb-refresh-sc
 DELETE	localhost:4566	/governance/limits/accounts/xaccoun/profiles/xprofil	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 DELETE	localhost:4566	/accounts/xawsacc/namespaces/xnamesp	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 DELETE	localhost:4566	/accounts/xawsacc/oauth-client-applications/xoauthc	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
-DELETE	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	S3	S3
+DELETE	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 DELETE	localhost:4566	/accounts/xawsacc/data-sets/xdatase/refresh-schedules/xschedu	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 DELETE	localhost:4566	/accounts/xawsacc/namespaces/xnamesp/roles/xrole/custom-permission	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 DELETE	localhost:4566	/accounts/xawsacc/namespaces/xnamesp/roles/xrole/members/xmember	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
@@ -13129,7 +13129,7 @@ GET	localhost:4566	/accounts/xawsacc/dashboards/xdashbo/embed-url	quicksight				
 GET	localhost:4566	/accounts/xawsacc/flows/xflowid/metadata	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 GET	localhost:4566	/accounts/xawsacc/flows/xflowid/permissions	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 POST	localhost:4566	/accounts/xawsacc/identity-context	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
-GET	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	S3	S3
+GET	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 GET	localhost:4566	/accounts/xawsacc/session-embed-url	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 GET	localhost:4566	/accounts/xawsacc/access-control-applications	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 GET	localhost:4566	/accounts/xawsacc/action-connectors	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
@@ -13163,7 +13163,7 @@ GET	localhost:4566	/v1/accounts/xawsacc/knowledge-bases	quicksight				User-Agent
 GET	localhost:4566	/governance/limits/accounts/xaccoun/profiles	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 GET	localhost:4566	/accounts/xawsacc/namespaces	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 GET	localhost:4566	/accounts/xawsacc/oauth-client-applications	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
-GET	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/by-policy	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	S3	S3
+GET	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments/by-policy	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 GET	localhost:4566	/accounts/xawsacc/data-sets/xdatase/refresh-schedules	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 GET	localhost:4566	/accounts/xawsacc/namespaces/xnamesp/roles/xrole/members	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 GET	localhost:4566	/accounts/xawsacc/namespaces/xnamesp/self-upgrade-requests	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
@@ -13186,7 +13186,7 @@ POST	localhost:4566	/accounts/xawsacc/quick-index/user-capacity	quicksight				Us
 GET	localhost:4566	/accounts/xawsacc/vpc-connections	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 POST	localhost:4566	/accounts/xawsacc/qa/predict	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 PUT	localhost:4566	/accounts/xawsacc/data-sets/xdatase/refresh-properties	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
-PUT	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	S3	S3
+PUT	localhost:4566	/governance-policy-mgmt/accounts/xaccoun/policy-assignments	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 POST	localhost:4566	/accounts/xawsacc/namespaces/xnamesp/users	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 POST	localhost:4566	/accounts/xawsacc/restore/analyses/xanalys	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
 POST	localhost:4566	/accounts/xawsacc/search/action-connectors	quicksight				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/quicksight#1.0.0	QuickSight	QuickSight
@@ -20299,6 +20299,10 @@ GET	localhost:4566	/governance/key.txt	s3					S3	S3
 PUT	localhost:4566	/governance/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/governance/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/governance	s3					S3	S3
+GET	localhost:4566	/governance-policy-mgmt/key.txt	s3					S3	S3
+PUT	localhost:4566	/governance-policy-mgmt/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/governance-policy-mgmt/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
+HEAD	localhost:4566	/governance-policy-mgmt	s3					S3	S3
 GET	localhost:4566	/graph/key.txt	s3					S3	S3
 PUT	localhost:4566	/graph/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/graph/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3

@@ -53,7 +53,11 @@ families:
   Wire: {status: ok, note: "Routes, members, headers, epoch and date-time formats and error codes follow the pinned SDK serializers and deserializers."}
 items_still_open:
   - "service/bedrockagentcore@v1.63.0 operations not implemented, each without a data source: GetAgentInsight, ListAgentInsights, UpdateAgentInsight (insights are produced by batch evaluations, which are not served, and no operation creates one); StartDatasetGeneration, GetDatasetGeneration, ListDatasetGenerations, DeleteDatasetGeneration (a generation reads sessions from observability spans and synthesizes examples with a model); InvokeWebSearch (needs a live web search backend)."
-  - Unserved operations: AB tests, batch evaluation, recommendations, InvokeHarness, IngestData, memory extraction jobs, SaveBrowserSessionProfile, InvokeBrowser and UpdateBrowserStream have no routes
+  - "Not implemented, no experiment engine over runtime traffic: CreateABTest, GetABTest, ListABTests, UpdateABTest, DeleteABTest."
+  - "Not implemented, evaluation and recommendation need a model to judge or generate: Evaluate, StartBatchEvaluation, GetBatchEvaluation, ListBatchEvaluations, StopBatchEvaluation, DeleteBatchEvaluation, StartRecommendation, GetRecommendation, ListRecommendations, DeleteRecommendation."
+  - "Not implemented, payments settle with an external payment provider: CreatePaymentInstrument, GetPaymentInstrument, GetPaymentInstrumentBalance, ListPaymentInstruments, DeletePaymentInstrument, CreatePaymentSession, GetPaymentSession, ListPaymentSessions, DeletePaymentSession, ProcessPayment, GetResourcePaymentToken."
+  - "Not implemented, memory ingestion needs a model to extract records: IngestData, StartMemoryExtractionJob, ListMemoryExtractionJobs."
+  - "Not implemented, no source of the resource: InvokeHarness (needs an agent harness runtime), InvokeBrowser, UpdateBrowserStream and SaveBrowserSessionProfile (no browser process or profiles), DeleteCapacityProviderSession (no operation creates a capacity provider session), SearchRegistryRecords (no relevance-ranked registry record index)."
   - Retrieval: RetrieveMemoryRecords ranks with lexical BM25 only, so records sharing no term with the query are not returned
   - "Runtimes: runtimes without a customJWTAuthorizer accept any caller and no IAM policy is evaluated"
   - Code interpreter: executeCode runs a fresh python process per call, so variables do not persist between calls; javascript, typescript and the async task tools are rejected
