@@ -3,15 +3,18 @@ package sagemaker_test
 import (
 	"context"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/credentials"
 	sagemakersdk "github.com/aws/aws-sdk-go-v2/service/sagemaker"
 	smtypes "github.com/aws/aws-sdk-go-v2/service/sagemaker/types"
 	"github.com/aws/smithy-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/sdktest"
 	"github.com/blackbirdworks/gopherstack/services/sagemaker"
 )
 
@@ -31,7 +34,8 @@ func newFastBackendClient(t *testing.T) (*sagemaker.InMemoryBackend, *sagemakers
 	return newDelayedBackendClient(t, fastTransition)
 }
 
-// newDelayedBackendClient uses a long delay to hold resources in their transitional status.
+// newDelayedBackendClient serves in-process (no socket) so it works inside a synctest bubble; it
+// uses a long delay to hold resources in their transitional status.
 func newDelayedBackendClient(t *testing.T, delay time.Duration) (*sagemaker.InMemoryBackend, *sagemakersdk.Client) {
 	t.Helper()
 
@@ -39,7 +43,18 @@ func newDelayedBackendClient(t *testing.T, delay time.Duration) (*sagemaker.InMe
 	h.Backend.SetLifecycleDelay(delay)
 	t.Cleanup(func() { h.Backend.Shutdown(context.Background()) })
 
-	return h.Backend, newTestSageMakerClient(t, h)
+	return h.Backend, newInMemoryClient(t, h)
+}
+
+func newInMemoryClient(t *testing.T, h *sagemaker.Handler) *sagemakersdk.Client {
+	t.Helper()
+
+	return sagemakersdk.NewFromConfig(aws.Config{
+		Region:       smTagsRTRegion,
+		Credentials:  credentials.NewStaticCredentialsProvider("test", "test", ""),
+		HTTPClient:   sdktest.ServeInMemory(t, h),
+		BaseEndpoint: aws.String(sdktest.InMemoryEndpoint),
+	})
 }
 
 // createTestEndpoint creates an endpoint through the backend and waits for InService.
@@ -82,10 +97,21 @@ func requireAPIError(t *testing.T, err error, code string) {
 	assert.Equal(t, code, apiErr.ErrorCode())
 }
 
+// eventually steps the synctest bubble's virtual clock until cond holds; call it inside synctest.Test.
 func eventually(t *testing.T, cond func() bool) {
 	t.Helper()
 
-	require.Eventually(t, cond, 5*time.Second, 2*time.Millisecond)
+	for range 5000 {
+		synctest.Wait()
+
+		if cond() {
+			return
+		}
+
+		time.Sleep(fastTransition)
+	}
+
+	require.Fail(t, "condition not met within 5s of virtual time")
 }
 
 func createTestCluster(

@@ -2,6 +2,7 @@ package sagemaker_test
 
 import (
 	"testing"
+	"testing/synctest"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	sagemakersdk "github.com/aws/aws-sdk-go-v2/service/sagemaker"
@@ -122,12 +123,14 @@ func TestUpdateTrainingPlan(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			client := newFastClient(t)
-			plan, err := client.CreateTrainingPlan(t.Context(), &sagemakersdk.CreateTrainingPlanInput{
-				TrainingPlanName: aws.String("plan"), TrainingPlanOfferingId: aws.String("tpo-trn2-48xlarge-14d"),
+			synctest.Test(t, func(t *testing.T) {
+				client := newFastClient(t)
+				plan, err := client.CreateTrainingPlan(t.Context(), &sagemakersdk.CreateTrainingPlanInput{
+					TrainingPlanName: aws.String("plan"), TrainingPlanOfferingId: aws.String("tpo-trn2-48xlarge-14d"),
+				})
+				require.NoError(t, err)
+				tt.run(t, client, aws.ToString(plan.TrainingPlanArn))
 			})
-			require.NoError(t, err)
-			tt.run(t, client, aws.ToString(plan.TrainingPlanArn))
 		})
 	}
 }
