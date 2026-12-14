@@ -19,7 +19,6 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -112,22 +111,19 @@ func issueProxyLeaf(ca *clusterCA, host string) (tls.Certificate, error) {
 }
 
 func (e *clusterEngine) proxyListener(name string) (net.Listener, error) {
-	port := 0
+	host := container.BindHostFor(e.cfg.Host)
 
 	if e.cfg.Ports != nil {
-		p, err := e.cfg.Ports.Acquire("eks-" + name + "-proxy")
+		ln, _, err := e.cfg.Ports.Listen(context.Background(), "eks-"+name+"-proxy", host)
 		if err != nil {
-			return nil, fmt.Errorf("acquire proxy port: %w", err)
+			return nil, fmt.Errorf("listen for proxy: %w", err)
 		}
 
-		port = p
+		return ln, nil
 	}
 
-	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp",
-		net.JoinHostPort(container.BindHostFor(e.cfg.Host), strconv.Itoa(port)))
+	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", net.JoinHostPort(host, "0"))
 	if err != nil {
-		e.releasePort(port)
-
 		return nil, fmt.Errorf("listen for proxy: %w", err)
 	}
 
