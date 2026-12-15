@@ -85,6 +85,14 @@ func (h *Handler) getTags(resourceID string) map[string]string {
 // handleTagsRoute handles GET/POST/DELETE /2015-03-31/tags/{arn}.
 func (h *Handler) handleTagsRoute(c *echo.Context, method string) error {
 	resourceARN := strings.TrimPrefix(c.Request().URL.Path, lambdaTagsPathPrefix+"/")
+	if layerName := layerNameFromARN(resourceARN); layerName != "" {
+		return h.handleLayerTagsRoute(c, method, layerName)
+	}
+
+	return h.handleResourceTagsRoute(c, method, resourceARN)
+}
+
+func (h *Handler) handleResourceTagsRoute(c *echo.Context, method, resourceARN string) error {
 	fnName := functionNameFromARN(resourceARN)
 
 	switch method {
@@ -258,4 +266,58 @@ func (h *Handler) Reset() {
 	}
 
 	h.tags = make(map[string]*tags.Tags)
+}
+
+func (h *Handler) handleLayerTagsRoute(c *echo.Context, method, layerName string) error {
+	bk, ok := h.Backend.(*InMemoryBackend)
+	if !ok {
+		return h.writeError(c, http.StatusInternalServerError, "ServiceException", "backend not available")
+	}
+
+	switch method {
+	case http.MethodGet:
+		kv, err := bk.LayerTags(layerName)
+		if err != nil {
+			return h.writeLayerError(c, err, layerName)
+		}
+
+		if kv == nil {
+			kv = map[string]string{}
+		}
+
+		return c.JSON(http.StatusOK, &getTagsOutput{Tags: kv})
+	case http.MethodPost:
+		body, err := httputils.ReadBody(c.Request())
+		if err != nil {
+			return h.writeError(c, http.StatusBadRequest, "InvalidParameterValueException", "failed to read body")
+		}
+
+		var input lambdaTagsInput
+		if uErr := json.Unmarshal(body, &input, jsonx.V1()); uErr != nil {
+			return h.writeError(c, http.StatusBadRequest, "InvalidParameterValueException", "invalid body")
+		}
+
+		var kv map[string]string
+		if input.Tags != nil {
+			kv = input.Tags.Clone()
+		}
+
+		if err = bk.TagLayer(layerName, kv); err != nil {
+			return h.writeLayerError(c, err, layerName)
+		}
+
+		c.Response().WriteHeader(http.StatusNoContent)
+
+		return nil
+	case http.MethodDelete:
+		if err := bk.UntagLayer(layerName, c.Request().URL.Query()["tagKeys"]); err != nil {
+			return h.writeLayerError(c, err, layerName)
+		}
+
+		c.Response().WriteHeader(http.StatusNoContent)
+
+		return nil
+	}
+
+	return h.writeError(c, http.StatusMethodNotAllowed, "MethodNotAllowedException", "method not allowed")
 }

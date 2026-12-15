@@ -114,7 +114,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Batch](services/batch/README.md) | A | 48 | 3 structural gaps |
 | [EC2](services/ec2/README.md) | A | — | 22 families; 5 gaps; 18 structural gaps; 5 deferred |
 | [Elastic Beanstalk](services/elasticbeanstalk/README.md) | A | 47 | 4 structural gaps |
-| [Lambda](services/lambda/README.md) | A | — | 11 families; 4 gaps; 11 structural gaps |
+| [Lambda](services/lambda/README.md) | A | — | 11 families; 3 gaps; 11 structural gaps |
 
 </details>
 

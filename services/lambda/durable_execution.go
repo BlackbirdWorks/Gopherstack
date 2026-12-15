@@ -1,6 +1,11 @@
 package lambda
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -8,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/awstime"
+	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
 	"github.com/blackbirdworks/gopherstack/pkgs/page"
 	"github.com/blackbirdworks/gopherstack/pkgs/ptrconv"
@@ -30,6 +36,8 @@ const (
 	DurableExecutionStatusFailed    DurableExecutionStatus = "FAILED"
 	DurableExecutionStatusTimedOut  DurableExecutionStatus = "TIMED_OUT"
 	DurableExecutionStatusStopped   DurableExecutionStatus = "STOPPED"
+	DurableExecutionStatusPausing   DurableExecutionStatus = "PAUSING"
+	DurableExecutionStatusPaused    DurableExecutionStatus = "PAUSED"
 )
 
 // DurableOperationStatus mirrors types.OperationStatus. Only the subset this
@@ -79,6 +87,8 @@ const (
 	eventTypeExecutionFailed        = "ExecutionFailed"
 	eventTypeExecutionTimedOut      = "ExecutionTimedOut"
 	eventTypeExecutionStopped       = "ExecutionStopped"
+	eventTypeExecutionPaused        = "ExecutionPaused"
+	eventTypeExecutionResumed       = "ExecutionResumed"
 	eventTypeStepStarted            = "StepStarted"
 	eventTypeStepSucceeded          = "StepSucceeded"
 	eventTypeStepFailed             = "StepFailed"
@@ -203,6 +213,25 @@ type ExecutionTimedOutDetails struct {
 	Error *EventError `json:"Error,omitempty"`
 }
 
+// EventReason mirrors types.EventPauseReason and types.EventResumeReason.
+type EventReason struct {
+	Payload   *string `json:"Payload,omitempty"`
+	Truncated *bool   `json:"Truncated,omitempty"`
+}
+
+// ExecutionPausedDetails mirrors types.ExecutionPausedDetails.
+type ExecutionPausedDetails struct {
+	ExecutionTimeoutPaused *bool        `json:"ExecutionTimeoutPaused,omitempty"`
+	Reason                 *EventReason `json:"Reason,omitempty"`
+	PauseRequestTimestamp  float64      `json:"PauseRequestTimestamp"`
+}
+
+// ExecutionResumedDetails mirrors types.ExecutionResumedDetails.
+type ExecutionResumedDetails struct {
+	Reason                 *EventReason `json:"Reason,omitempty"`
+	ResumeRequestTimestamp float64      `json:"ResumeRequestTimestamp"`
+}
+
 // DurableExecutionEvent mirrors types.Event.
 type DurableExecutionEvent struct {
 	EventID                   *int32                     `json:"EventId,omitempty"`
@@ -215,6 +244,8 @@ type DurableExecutionEvent struct {
 	ExecutionFailedDetails    *ExecutionFailedDetails    `json:"ExecutionFailedDetails,omitempty"`
 	ExecutionStoppedDetails   *ExecutionStoppedDetails   `json:"ExecutionStoppedDetails,omitempty"`
 	ExecutionTimedOutDetails  *ExecutionTimedOutDetails  `json:"ExecutionTimedOutDetails,omitempty"`
+	ExecutionPausedDetails    *ExecutionPausedDetails    `json:"ExecutionPausedDetails,omitempty"`
+	ExecutionResumedDetails   *ExecutionResumedDetails   `json:"ExecutionResumedDetails,omitempty"`
 	EventType                 string                     `json:"EventType"`
 	EventTimestamp            float64                    `json:"EventTimestamp"`
 }
@@ -283,6 +314,13 @@ type CheckpointDurableExecutionOutput struct {
 	CheckpointToken   *string                          `json:"CheckpointToken,omitempty"`
 }
 
+// PauseDetails mirrors types.PauseDetails.
+type PauseDetails struct {
+	Reason                 *string `json:"Reason,omitempty"`
+	PauseRequestTimestamp  float64 `json:"PauseRequestTimestamp"`
+	ExecutionTimeoutPaused bool    `json:"ExecutionTimeoutPaused"`
+}
+
 // GetDurableExecutionOutput mirrors api_op_GetDurableExecution.go's
 // GetDurableExecutionOutput field-for-field (verified against
 // aws-sdk-go-v2/service/lambda@v1.101.2/deserializers.go). Previously
@@ -292,6 +330,7 @@ type CheckpointDurableExecutionOutput struct {
 type GetDurableExecutionOutput struct {
 	DurableConfig         *DurableConfig         `json:"DurableConfig,omitempty"`
 	Error                 *ErrorObject           `json:"Error,omitempty"`
+	PauseDetails          *PauseDetails          `json:"PauseDetails,omitempty"`
 	ExecutionDataIncluded *bool                  `json:"ExecutionDataIncluded,omitempty"`
 	InputPayload          *string                `json:"InputPayload,omitempty"`
 	Result                *string                `json:"Result,omitempty"`
@@ -360,17 +399,69 @@ type DurableExecution struct {
 	Error           *ErrorObject
 	TraceHeader     *TraceHeader
 	opIndex         map[string]int
-	InputPayload    string
-	Version         string
-	FunctionARN     string
-	Result          string
+	resumeReq       *clientRequest
+	pauseReq        *clientRequest
+	Pending         *PendingCompletion
+	Pause           *PauseState
 	CheckpointToken string
 	Status          DurableExecutionStatus
 	Name            string
 	ARN             string
+	Result          string
+	FunctionARN     string
+	Version         string
+	InputPayload    string
 	Events          []DurableExecutionEvent
 	Operations      []*DurableOperation
 	eventSeq        int32
+	inflight        bool
+}
+
+// PauseState records an active PauseDurableExecution request.
+type PauseState struct {
+	RequestedAt            time.Time `json:"RequestedAt"`
+	Reason                 *string   `json:"Reason,omitempty"`
+	ExecutionTimeoutPaused bool      `json:"ExecutionTimeoutPaused"`
+}
+
+// PendingCompletion is an invocation outcome held back while the execution is paused.
+type PendingCompletion struct {
+	Result    string `json:"Result,omitempty"`
+	Succeeded bool   `json:"Succeeded"`
+}
+
+// clientRequest is the idempotency record of the last Pause or Resume request.
+type clientRequest struct {
+	at     time.Time
+	token  string
+	reason string
+	flag   bool
+}
+
+const clientTokenWindow = 15 * time.Minute
+
+func (r *clientRequest) matches(token, reason string, flag bool, now time.Time) bool {
+	return token != "" && r != nil && r.token == token && r.reason == reason && r.flag == flag &&
+		now.Sub(r.at) < clientTokenWindow
+}
+
+func (ex *DurableExecution) open() bool {
+	return slices.Contains(
+		[]DurableExecutionStatus{
+			DurableExecutionStatusRunning, DurableExecutionStatusPausing, DurableExecutionStatusPaused,
+		},
+		ex.Status,
+	)
+}
+
+func (ex *DurableExecution) terminal() bool {
+	return slices.Contains(
+		[]DurableExecutionStatus{
+			DurableExecutionStatusSucceeded, DurableExecutionStatusFailed,
+			DurableExecutionStatusStopped, DurableExecutionStatusTimedOut,
+		},
+		ex.Status,
+	)
 }
 
 // deriveDurableExecutionName returns the DurableExecutionName to use when the
@@ -548,6 +639,16 @@ func (ex *DurableExecution) toGetOutput(includeData bool) *GetDurableExecutionOu
 		ExecutionDataIncluded: &includeData,
 	}
 
+	if ex.Pause != nil {
+		out.PauseDetails = &PauseDetails{
+			PauseRequestTimestamp:  awstime.Epoch(ex.Pause.RequestedAt),
+			ExecutionTimeoutPaused: ex.Pause.ExecutionTimeoutPaused,
+		}
+		if includeData {
+			out.PauseDetails.Reason = ex.Pause.Reason
+		}
+	}
+
 	if includeData {
 		out.InputPayload = ptrconv.NilIfEmpty(ex.InputPayload)
 		out.Result = ptrconv.NilIfEmpty(ex.Result)
@@ -602,6 +703,28 @@ func redactEventData(ev *DurableExecutionEvent) {
 	if ev.ExecutionTimedOutDetails != nil {
 		ev.ExecutionTimedOutDetails = &ExecutionTimedOutDetails{}
 	}
+
+	if ev.ExecutionPausedDetails != nil {
+		d := *ev.ExecutionPausedDetails
+		d.Reason = redactedReason(d.Reason)
+		ev.ExecutionPausedDetails = &d
+	}
+
+	if ev.ExecutionResumedDetails != nil {
+		d := *ev.ExecutionResumedDetails
+		d.Reason = redactedReason(d.Reason)
+		ev.ExecutionResumedDetails = &d
+	}
+}
+
+func redactedReason(r *EventReason) *EventReason {
+	if r == nil {
+		return nil
+	}
+
+	truncated := true
+
+	return &EventReason{Truncated: &truncated}
 }
 
 func reverseEventsInPlace(events []DurableExecutionEvent) {
@@ -824,7 +947,7 @@ func matchesListFilter(
 // not by DurableExecutionArn).
 func (s *durableExecutionStore) checkpoint(
 	arn string, updates []DurableOperationUpdate,
-) *CheckpointDurableExecutionOutput {
+) (*CheckpointDurableExecutionOutput, error) {
 	s.mu.Lock("Checkpoint")
 	defer s.mu.Unlock()
 
@@ -832,6 +955,10 @@ func (s *durableExecutionStore) checkpoint(
 	if !ok {
 		ex = newDurableExecution(arn, "")
 		s.executions[arn] = ex
+	}
+
+	if ex.Status == DurableExecutionStatusPaused {
+		return nil, fmt.Errorf("%w: execution is %s", ErrDurableExecutionState, ex.Status)
 	}
 
 	var touched []*DurableOperation
@@ -856,7 +983,7 @@ func (s *durableExecutionStore) checkpoint(
 	return &CheckpointDurableExecutionOutput{
 		NewExecutionState: &CheckpointUpdatedExecutionState{Operations: touched},
 		CheckpointToken:   &token,
-	}
+	}, nil
 }
 
 // stopOutput stops the running execution identified by arn (idempotent: a
@@ -872,7 +999,7 @@ func (s *durableExecutionStore) stopOutput(arn string, errObj *ErrorObject) (*St
 		return nil, ErrDurableExecutionNotFound
 	}
 
-	if ex.Status != DurableExecutionStatusRunning {
+	if !ex.open() {
 		return &StopDurableExecutionOutput{StopTimestamp: awstime.Epoch(ex.EndTime)}, nil
 	}
 
@@ -880,6 +1007,8 @@ func (s *durableExecutionStore) stopOutput(arn string, errObj *ErrorObject) (*St
 	ex.Status = DurableExecutionStatusStopped
 	ex.EndTime = now
 	ex.Error = errObj
+	ex.Pause = nil
+	ex.Pending = nil
 
 	// ExecutionStoppedDetails.Error is a required member on the real type;
 	// synthesize a default reason when the caller's StopDurableExecutionInput
@@ -1019,6 +1148,7 @@ func (s *durableExecutionStore) startOrReuseExecution(
 	ex.FunctionARN = functionARN
 	ex.Version = version
 	ex.DurableConfig = durableConfig
+	ex.inflight = true
 
 	if name != "" {
 		ex.Name = name
@@ -1043,10 +1173,22 @@ func (s *durableExecutionStore) completeExecution(arn string, succeeded bool, re
 	defer s.mu.Unlock()
 
 	ex, ok := s.executions[arn]
-	if !ok || ex.Status != DurableExecutionStatusRunning {
+	if !ok {
 		return
 	}
 
+	ex.inflight = false
+
+	if ex.Status == DurableExecutionStatusRunning {
+		ex.finish(succeeded, result)
+	} else if ex.open() {
+		ex.Status = DurableExecutionStatusPaused
+		ex.Pending = &PendingCompletion{Succeeded: succeeded, Result: result}
+	}
+}
+
+// finish closes a RUNNING execution with the outcome of its invocation.
+func (ex *DurableExecution) finish(succeeded bool, result string) {
 	now := time.Now().UTC()
 	ex.EndTime = now
 
@@ -1081,4 +1223,190 @@ func (s *durableExecutionStore) completeExecution(arn string, succeeded bool, re
 		ex.Operations[idx].Status = st
 		ex.Operations[idx].EndTimestamp = epochPtr(now)
 	}
+}
+
+// pause moves a RUNNING execution to PAUSING while an invocation is in flight, else to PAUSED.
+// A repeated request with the same ClientToken and parameters within 15 minutes is a no-op.
+func (s *durableExecutionStore) pause(arn, token string, reason *string, timeoutPaused bool) error {
+	s.mu.Lock("Pause")
+	defer s.mu.Unlock()
+
+	ex, ok := s.executions[arn]
+	if !ok {
+		return ErrDurableExecutionNotFound
+	}
+
+	now := time.Now().UTC()
+	reasonText := ptrconv.String(reason)
+
+	if ex.pauseReq.matches(token, reasonText, timeoutPaused, now) {
+		return nil
+	}
+
+	if ex.Status != DurableExecutionStatusRunning {
+		return fmt.Errorf("%w: execution is %s, not RUNNING", ErrDurableExecutionState, ex.Status)
+	}
+
+	ex.pauseReq = &clientRequest{at: now, token: token, reason: reasonText, flag: timeoutPaused}
+	ex.Pause = &PauseState{RequestedAt: now, Reason: reason, ExecutionTimeoutPaused: timeoutPaused}
+	ex.Status = DurableExecutionStatusPaused
+
+	if ex.inflight {
+		ex.Status = DurableExecutionStatusPausing
+	}
+
+	details := &ExecutionPausedDetails{
+		ExecutionTimeoutPaused: &timeoutPaused,
+		PauseRequestTimestamp:  awstime.Epoch(now),
+	}
+	if reason != nil {
+		details.Reason = &EventReason{Payload: reason}
+	}
+
+	ex.appendEvent(DurableExecutionEvent{
+		EventType:              eventTypeExecutionPaused,
+		ID:                     ptrconv.NilIfEmpty(durableExecutionRootOperationID),
+		ExecutionPausedDetails: details,
+	})
+
+	return nil
+}
+
+// resume returns a PAUSING or PAUSED execution to RUNNING and applies any invocation outcome
+// held back while it was paused.
+func (s *durableExecutionStore) resume(arn, token string, reason *string) error {
+	s.mu.Lock("Resume")
+	defer s.mu.Unlock()
+
+	ex, ok := s.executions[arn]
+	if !ok {
+		return ErrDurableExecutionNotFound
+	}
+
+	now := time.Now().UTC()
+	reasonText := ptrconv.String(reason)
+
+	if ex.resumeReq.matches(token, reasonText, false, now) {
+		return nil
+	}
+
+	if ex.Status != DurableExecutionStatusPausing && ex.Status != DurableExecutionStatusPaused {
+		return fmt.Errorf("%w: execution is %s, not paused", ErrDurableExecutionState, ex.Status)
+	}
+
+	ex.resumeReq = &clientRequest{at: now, token: token, reason: reasonText}
+	ex.Pause = nil
+	ex.Status = DurableExecutionStatusRunning
+
+	details := &ExecutionResumedDetails{ResumeRequestTimestamp: awstime.Epoch(now)}
+	if reason != nil {
+		details.Reason = &EventReason{Payload: reason}
+	}
+
+	ex.appendEvent(DurableExecutionEvent{
+		EventType:               eventTypeExecutionResumed,
+		ID:                      ptrconv.NilIfEmpty(durableExecutionRootOperationID),
+		ExecutionResumedDetails: details,
+	})
+
+	if pending := ex.Pending; pending != nil {
+		ex.Pending = nil
+		ex.finish(pending.Succeeded, pending.Result)
+	}
+
+	return nil
+}
+
+// deleteExecution removes a finished execution with its history, operations and callback ids.
+func (s *durableExecutionStore) deleteExecution(arn string) (time.Time, error) {
+	s.mu.Lock("Delete")
+	defer s.mu.Unlock()
+
+	ex, ok := s.executions[arn]
+	if !ok {
+		return time.Time{}, ErrDurableExecutionNotFound
+	}
+
+	if !ex.terminal() {
+		return time.Time{}, fmt.Errorf(
+			"%w: execution is %s, not in a terminal state",
+			ErrDurableExecutionState,
+			ex.Status,
+		)
+	}
+
+	delete(s.executions, arn)
+
+	for name, owner := range s.byName {
+		if owner == arn {
+			delete(s.byName, name)
+		}
+	}
+
+	for id, owner := range s.callbackOwner {
+		if owner == arn {
+			delete(s.callbackOwner, id)
+		}
+	}
+
+	return time.Now().UTC(), nil
+}
+
+type durableSnapshot struct {
+	ByName     map[string]string   `json:"byName,omitempty"`
+	Executions []*DurableExecution `json:"executions"`
+}
+
+// snapshot serialises every execution while holding the store lock.
+func (s *durableExecutionStore) snapshot() (jsontext.Value, error) {
+	s.mu.RLock("Snapshot")
+	defer s.mu.RUnlock()
+
+	snap := durableSnapshot{ByName: maps.Clone(s.byName), Executions: make([]*DurableExecution, 0, len(s.executions))}
+	for _, ex := range s.executions {
+		snap.Executions = append(snap.Executions, ex)
+	}
+
+	slices.SortFunc(snap.Executions, func(a, b *DurableExecution) int { return strings.Compare(a.ARN, b.ARN) })
+
+	return json.Marshal(snap, jsonx.V1())
+}
+
+// restore replaces the store with a serialised snapshot; in-flight invocations do not survive a restore.
+func (s *durableExecutionStore) restore(raw jsontext.Value) error {
+	var snap durableSnapshot
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &snap, jsonx.V1()); err != nil {
+			return fmt.Errorf("lambda: restore durable executions: %w", err)
+		}
+	}
+
+	s.mu.Lock("Restore")
+	defer s.mu.Unlock()
+
+	s.executions = make(map[string]*DurableExecution, len(snap.Executions))
+	s.callbackOwner = make(map[string]string)
+	s.byName = make(map[string]string, len(snap.ByName))
+	maps.Copy(s.byName, snap.ByName)
+
+	for _, ex := range snap.Executions {
+		ex.opIndex = make(map[string]int, len(ex.Operations))
+		for i, op := range ex.Operations {
+			ex.opIndex[op.ID] = i
+
+			if op.Type == DurableOperationTypeCallback {
+				s.callbackOwner[op.ID] = ex.ARN
+			}
+		}
+
+		for _, ev := range ex.Events {
+			if ev.EventID != nil {
+				ex.eventSeq = max(ex.eventSeq, *ev.EventID)
+			}
+		}
+
+		s.executions[ex.ARN] = ex
+	}
+
+	return nil
 }

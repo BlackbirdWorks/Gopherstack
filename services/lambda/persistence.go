@@ -244,6 +244,15 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 
 	tables["functions"] = funcTables["functions"]
 
+	durable, err := b.durableExecs.snapshot()
+	if err != nil {
+		logger.Load(ctx).WarnContext(ctx, "lambda: snapshot durable executions marshal failed", "error", err)
+
+		return nil
+	}
+
+	tables[durableExecutionsTable] = durable
+
 	snap := backendSnapshot{
 		Version:                 lambdaSnapshotVersion,
 		Tables:                  tables,
@@ -303,7 +312,7 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 		b.registry.ResetAll()
 		b.permissions.Reset()
 		b.functions.Reset()
-		b.resourcePolicyOverrides = make(map[string]*ResourcePolicyOverride)
+		b.resetOverridesAndDurable()
 
 		return nil
 	}
@@ -320,7 +329,7 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 		return err
 	}
 
-	if err := b.restorePermissionsFromDTO(snap.Tables); err != nil {
+	if err := b.restorePermissionsAndDurable(&snap); err != nil {
 		return err
 	}
 
@@ -551,4 +560,20 @@ func nonNilCiphertext(m map[string]map[string]string) map[string]map[string]stri
 	}
 
 	return m
+}
+
+// durableExecutionsTable is the Tables key holding the durableExecutionStore snapshot.
+const durableExecutionsTable = "durableExecutions"
+
+func (b *InMemoryBackend) restorePermissionsAndDurable(snap *backendSnapshot) error {
+	if err := b.restorePermissionsFromDTO(snap.Tables); err != nil {
+		return err
+	}
+
+	return b.durableExecs.restore(snap.Tables[durableExecutionsTable])
+}
+
+func (b *InMemoryBackend) resetOverridesAndDurable() {
+	b.resourcePolicyOverrides = make(map[string]*ResourcePolicyOverride)
+	b.durableExecs.reset()
 }

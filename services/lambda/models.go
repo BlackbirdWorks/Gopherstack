@@ -516,6 +516,8 @@ type Layer struct {
 	LatestMatchingVersion *LayerVersion `json:"LatestMatchingVersion,omitempty"`
 	LayerArn              string        `json:"LayerArn"`
 	LayerName             string        `json:"LayerName"`
+	Description           string        `json:"Description,omitempty"`
+	State                 string        `json:"State,omitempty"`
 }
 
 // PublishLayerVersionInput is the request body for PublishLayerVersion.

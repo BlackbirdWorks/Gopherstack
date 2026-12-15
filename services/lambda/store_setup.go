@@ -230,6 +230,7 @@ func registerAllTables(b *InMemoryBackend) {
 
 	b.codeSigningConfigs = store.Register(b.ephemeralRegistry, "codeSigningConfigs", store.New(codeSigningConfigKeyFn))
 	b.capacityProviders = store.Register(b.registry, "capacityProviders", store.New(capacityProviderKeyFn))
+	b.layerResources = store.Register(b.registry, "layerResources", store.New(layerResourceKeyFn))
 
 	b.provisionedConcurrencies = store.Register(
 		b.ephemeralRegistry, "provisionedConcurrencies", store.New(provisionedConcurrencyKeyFn),

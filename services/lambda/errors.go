@@ -76,6 +76,9 @@ var ErrPreconditionFailed = errors.New("PreconditionFailedException")
 // ErrDurableExecutionNotFound is returned when the specified durable execution does not exist.
 var ErrDurableExecutionNotFound = errors.New("ResourceNotFoundException")
 
+// ErrDurableExecutionState is returned when a durable execution is in a state that rejects the request.
+var ErrDurableExecutionState = errors.New("ResourceConflictException")
+
 // ErrCallbackNotFound is returned when the specified durable execution callback ID does not exist.
 var ErrCallbackNotFound = errors.New("ResourceNotFoundException")
 

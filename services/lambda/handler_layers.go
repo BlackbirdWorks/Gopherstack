@@ -36,6 +36,10 @@ func (h *Handler) handleLayersRoute(c *echo.Context, path, method string) error 
 		return h.handleListLayers(c, lambdaBk)
 	}
 
+	if handled, err := h.handleLayerResourceRoute(c, lambdaBk, rest, method); handled {
+		return err
+	}
+
 	// Parse: {layerName}[/versions[/{versionNumber}[/policy[/{statementId}]]]]
 	parts := strings.SplitN(rest, "/", layerPathMaxParts)
 	layerName := parts[0]
@@ -118,7 +122,7 @@ func (h *Handler) handleListLayers(c *echo.Context, bk *InMemoryBackend) error {
 	q := c.Request().URL.Query()
 	compatibleRuntime := q.Get("CompatibleRuntime")
 	marker, maxItems := parsePaginationParams(c.Request())
-	p := bk.ListLayersFiltered(compatibleRuntime, q.Get("CompatibleArchitecture"), marker, maxItems)
+	p := bk.ListLayersByState(compatibleRuntime, q.Get("CompatibleArchitecture"), q["States"], marker, maxItems)
 
 	return c.JSON(http.StatusOK, &ListLayersOutput{Layers: p.Data, NextMarker: p.Next})
 }
