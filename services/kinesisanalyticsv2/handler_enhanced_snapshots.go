@@ -92,6 +92,15 @@ type snapshotInfoWire struct {
 
 type snapshotInfoDetailsWire struct {
 	snapshotInfoWire
+
+	SnapshotSizeInBytes int64 `json:"SnapshotSizeInBytes,omitempty"`
+}
+
+type failureDetailsWire struct {
+	ErrorInfo struct {
+		ErrorCode   string `json:"ErrorCode"`
+		ErrorString string `json:"ErrorString"`
+	} `json:"ErrorInfo"`
 }
 
 type snapshotLocationWire struct {
@@ -112,6 +121,7 @@ type snapshotOperationDetailsWire struct {
 	SourceEncryptionConfigurationDescription      *encryptionWire       `json:"SourceEncryptionConfigurationDescription,omitempty"`      //nolint:lll // SDK member name
 	SnapshotDestinationLocationDescription        *snapshotLocationWire `json:"SnapshotDestinationLocationDescription,omitempty"`        //nolint:lll // SDK member name
 	SnapshotSourceLocationDescription             *snapshotLocationWire `json:"SnapshotSourceLocationDescription,omitempty"`             //nolint:lll // SDK member name
+	SnapshotOperationFailureDetails               *failureDetailsWire   `json:"SnapshotOperationFailureDetails,omitempty"`
 	SnapshotArn                                   string                `json:"SnapshotArn"`
 	snapshotOperationInfoWire
 }
@@ -170,6 +180,7 @@ func toSnapshotDetailsWire(v *SnapshotView) snapshotInfoDetailsWire {
 	w.SnapshotDescription = v.Description
 	w.SnapshotEncryptionConfigurationDescription = toEncWire(v.KeyType, v.KeyID)
 	w.SourceApplicationName = ""
+	w.SnapshotSizeInBytes = v.SizeBytes
 
 	src := &snapshotSourceWire{}
 
@@ -211,6 +222,12 @@ func toOperationDetailsWire(v *SnapshotOperationView) snapshotOperationDetailsWi
 		SnapshotArn:               v.SnapshotARN,
 		DestinationEncryptionConfigurationDescription: toEncWire(v.DstKeyType, v.DstKeyID),
 		SourceEncryptionConfigurationDescription:      toEncWire(v.SrcKeyType, v.SrcKeyID),
+	}
+
+	if v.FailureCode != "" && v.Status == operationFailed {
+		fd := &failureDetailsWire{}
+		fd.ErrorInfo.ErrorCode, fd.ErrorInfo.ErrorString = v.FailureCode, v.FailureMessage
+		w.SnapshotOperationFailureDetails = fd
 	}
 
 	if v.DstBucketARN != "" {

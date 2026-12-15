@@ -33,14 +33,21 @@ func newEnhancedClient(
 	backend := kinesisanalyticsv2.NewInMemoryBackend(kav2RTAccountID, kav2RTRegion)
 	backend.SetLifecycleDelay(delay)
 
-	client := kinesisanalyticsv2sdk.NewFromConfig(aws.Config{
+	store := wireEnhancedS3(t, backend)
+	putSnapshotArtifact(t, store, "in/")
+
+	return backend, newEnhancedSDK(t, backend)
+}
+
+func newEnhancedSDK(t *testing.T, backend *kinesisanalyticsv2.InMemoryBackend) *kinesisanalyticsv2sdk.Client {
+	t.Helper()
+
+	return kinesisanalyticsv2sdk.NewFromConfig(aws.Config{
 		Region:       kav2RTRegion,
 		Credentials:  credentials.NewStaticCredentialsProvider("test", "test", ""),
 		HTTPClient:   sdktest.ServeInMemory(t, kinesisanalyticsv2.NewHandler(backend)),
 		BaseEndpoint: aws.String(sdktest.InMemoryEndpoint),
 	})
-
-	return backend, client
 }
 
 func startEnhancedApp(

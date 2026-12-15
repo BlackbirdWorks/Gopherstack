@@ -18,9 +18,8 @@ type SnapshotView struct {
 
 // SnapshotOperationView is a snapshot operation with its derived status.
 type SnapshotOperationView struct {
-	SnapshotOperation
-
 	Status string
+	SnapshotOperation
 }
 
 // SnapshotListFilter holds the mutually exclusive ListSnapshots filters.
@@ -56,6 +55,8 @@ func (b *InMemoryBackend) DescribeSnapshot(ctx context.Context, name string) (Sn
 	region := getRegion(ctx, b.defaultRegion)
 	now := time.Now().UTC()
 
+	b.settleSnapshotOps(ctx)
+
 	b.mu.RLock("DescribeSnapshot")
 	defer b.mu.RUnlock()
 
@@ -73,6 +74,8 @@ func (b *InMemoryBackend) DescribeSnapshotOperation(
 ) (SnapshotOperationView, error) {
 	region := getRegion(ctx, b.defaultRegion)
 	now := time.Now().UTC()
+
+	b.settleSnapshotOps(ctx)
 
 	b.mu.RLock("DescribeSnapshotOperation")
 	defer b.mu.RUnlock()
@@ -148,6 +151,8 @@ func (b *InMemoryBackend) ListSnapshots(
 	region := getRegion(ctx, b.defaultRegion)
 	now := time.Now().UTC()
 
+	b.settleSnapshotOps(ctx)
+
 	b.mu.RLock("ListSnapshots")
 	defer b.mu.RUnlock()
 
@@ -213,6 +218,8 @@ func (b *InMemoryBackend) ListSnapshotOperations(
 
 	region := getRegion(ctx, b.defaultRegion)
 	now := time.Now().UTC()
+
+	b.settleSnapshotOps(ctx)
 
 	b.mu.RLock("ListSnapshotOperations")
 	defer b.mu.RUnlock()

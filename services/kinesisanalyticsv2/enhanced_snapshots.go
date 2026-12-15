@@ -47,21 +47,24 @@ type EnhancedSnapshot struct {
 	SettleAt                  time.Time `json:"SettleAt"`
 	DeleteAt                  time.Time `json:"DeleteAt"`
 	SourceApplicationCreation time.Time `json:"SourceApplicationCreation"`
-	Region                    string    `json:"Region"`
-	Name                      string    `json:"Name"`
+	InitiatorOperation        string    `json:"InitiatorOperation"`
+	SourceBucketARN           string    `json:"SourceBucketARN,omitempty"`
 	ARN                       string    `json:"ARN"`
 	Description               string    `json:"Description,omitempty"`
 	Format                    string    `json:"Format"`
 	Initiator                 string    `json:"Initiator"`
-	InitiatorOperation        string    `json:"InitiatorOperation"`
+	Region                    string    `json:"Region"`
 	RuntimeEnvironment        string    `json:"RuntimeEnvironment,omitempty"`
 	SourceApplicationName     string    `json:"SourceApplicationName,omitempty"`
-	SourceBucketARN           string    `json:"SourceBucketARN,omitempty"`
+	Name                      string    `json:"Name"`
 	SourceKeyPrefix           string    `json:"SourceKeyPrefix,omitempty"`
 	KeyType                   string    `json:"KeyType"`
 	KeyID                     string    `json:"KeyId,omitempty"`
+	SourceApplicationARN      string    `json:"SourceApplicationARN,omitempty"`
 	Tags                      []Tag     `json:"Tags,omitempty"`
 	SourceApplicationVersion  int64     `json:"SourceApplicationVersion,omitempty"`
+	SizeBytes                 int64     `json:"SizeBytes,omitempty"`
+	Failed                    bool      `json:"Failed,omitempty"`
 }
 
 // SnapshotOperation records one operation performed on an enhanced snapshot.
@@ -83,6 +86,10 @@ type SnapshotOperation struct {
 	SrcKeyID        string    `json:"SrcKeyId,omitempty"`
 	DstKeyType      string    `json:"DstKeyType,omitempty"`
 	DstKeyID        string    `json:"DstKeyId,omitempty"`
+	FailureCode     string    `json:"FailureCode,omitempty"`
+	FailureMessage  string    `json:"FailureMessage,omitempty"`
+	SizeBytes       int64     `json:"SizeBytes,omitempty"`
+	Settled         bool      `json:"Settled,omitempty"`
 }
 
 // EncryptionSpec is a snapshot encryption configuration.
@@ -144,6 +151,8 @@ func (s *EnhancedSnapshot) StatusAt(now time.Time) string {
 	switch {
 	case !s.DeleteAt.IsZero():
 		return snapshotStatusDeleting
+	case s.Failed && !now.Before(s.SettleAt):
+		return operationFailed
 	case now.Before(s.SettleAt):
 		return snapshotStatusCreating
 	default:
@@ -159,6 +168,10 @@ func (s *EnhancedSnapshot) goneAt(now time.Time) bool {
 func (o *SnapshotOperation) StatusAt(now time.Time) string {
 	if now.Before(o.SettleAt) {
 		return snapOpStatusInProgress
+	}
+
+	if o.FailureCode != "" {
+		return operationFailed
 	}
 
 	return snapOpStatusSuccessful
@@ -315,6 +328,8 @@ func (b *InMemoryBackend) CreateSnapshot(
 	region := getRegion(ctx, b.defaultRegion)
 	now := time.Now().UTC()
 
+	b.settleSnapshotOps(ctx)
+
 	b.mu.Lock("CreateSnapshot")
 	defer b.mu.Unlock()
 
@@ -361,6 +376,7 @@ func (b *InMemoryBackend) CreateSnapshot(
 		SourceApplicationName:     appName,
 		SourceApplicationCreation: app.CreatedAt,
 		SourceApplicationVersion:  app.ApplicationVersionID,
+		SourceApplicationARN:      app.ApplicationARN,
 		KeyType:                   enc.KeyType,
 		KeyID:                     enc.KeyID,
 		Tags:                      cloneTags(tags),
@@ -406,6 +422,8 @@ func (b *InMemoryBackend) ImportSnapshot(
 
 	region := getRegion(ctx, b.defaultRegion)
 	now := time.Now().UTC()
+
+	b.settleSnapshotOps(ctx)
 
 	b.mu.Lock("ImportSnapshot")
 	defer b.mu.Unlock()
@@ -499,6 +517,8 @@ func (b *InMemoryBackend) ExportSnapshot(
 	region := getRegion(ctx, b.defaultRegion)
 	now := time.Now().UTC()
 
+	b.settleSnapshotOps(ctx)
+
 	b.mu.Lock("ExportSnapshot")
 	defer b.mu.Unlock()
 
@@ -544,6 +564,8 @@ func (b *InMemoryBackend) DeleteSnapshot(
 	region := getRegion(ctx, b.defaultRegion)
 	now := time.Now().UTC()
 
+	b.settleSnapshotOps(ctx)
+
 	b.mu.Lock("DeleteSnapshot")
 	defer b.mu.Unlock()
 
@@ -558,7 +580,7 @@ func (b *InMemoryBackend) DeleteSnapshot(
 		return nil, fmt.Errorf("%w: SnapshotCreationTimestamp does not match snapshot %s", ErrValidation, snapshotName)
 	}
 
-	if st := s.StatusAt(now); st != snapshotStatusReady {
+	if st := s.StatusAt(now); st != snapshotStatusReady && st != operationFailed {
 		return nil, fmt.Errorf("%w: snapshot %s is %s", ErrAlreadyExists, snapshotName, st)
 	}
 
