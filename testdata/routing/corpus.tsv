@@ -1080,7 +1080,7 @@ POST	localhost:4566	/service/PhotonAdminProxyService/operation/UpdateApplication
 POST	localhost:4566	/service/PhotonAdminProxyService/operation/UpdateDirectoryConfig	appstream	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/appstream#1.0.0	AppStream	AppStream
 POST	localhost:4566	/service/PhotonAdminProxyService/operation/UpdateEntitlement	appstream	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/appstream#1.0.0	AppStream	AppStream
 POST	localhost:4566	/service/PhotonAdminProxyService/operation/UpdateFleet	appstream	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/appstream#1.0.0	AppStream	AppStream
-POST	localhost:4566	/service/PhotonAdminProxyService/operation/UpdateImageBuilder	appstream	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/appstream#1.0.0	S3	S3
+POST	localhost:4566	/service/PhotonAdminProxyService/operation/UpdateImageBuilder	appstream	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/appstream#1.0.0	AppStream	AppStream
 POST	localhost:4566	/service/PhotonAdminProxyService/operation/UpdateImagePermissions	appstream	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/appstream#1.0.0	AppStream	AppStream
 POST	localhost:4566	/service/PhotonAdminProxyService/operation/UpdateStack	appstream	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/appstream#1.0.0	AppStream	AppStream
 POST	localhost:4566	/service/PhotonAdminProxyService/operation/UpdateThemeForStack	appstream	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/appstream#1.0.0	AppStream	AppStream
@@ -7133,7 +7133,7 @@ POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=Modi
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=ModifyServerlessCache&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=ModifyUser&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=ModifyUserGroup&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
-POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=PrepareMigration&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	S3	S3
+POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=PrepareMigration&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=PurchaseReservedCacheNodesOffering&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=RebalanceSlotsInGlobalReplicationGroup&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=RebootCacheCluster&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
@@ -7141,7 +7141,7 @@ POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=Remo
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=ResetCacheParameterGroup&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=RevokeCacheSecurityGroupIngress&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=StartMigration&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
-POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=StopMigration&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	S3	S3
+POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=StopMigration&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=TestFailover&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
 POST	localhost:4566	/	elasticache	application/x-www-form-urlencoded		Action=TestMigration&Version=2015-02-02	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticache#1.0.0	ElastiCache	ElastiCache
 POST	localhost:4566	/	elasticbeanstalk	application/x-www-form-urlencoded		Action=AbortEnvironmentUpdate&Version=2010-12-01	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/elasticbeanstalk#1.0.0	Elasticbeanstalk	Elasticbeanstalk
@@ -13339,7 +13339,7 @@ POST	localhost:4566	/replacepermissionassociations	ram				User-Agent:aws-sdk-go-
 POST	localhost:4566	/setdefaultpermissionversion	ram				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/ram#1.0.0	RAM	RAM
 POST	localhost:4566	/tagresource	ram				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/ram#1.0.0	RAM	RAM
 POST	localhost:4566	/untagresource	ram				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/ram#1.0.0	RAM	RAM
-POST	localhost:4566	/updatepermission	ram				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/ram#1.0.0	S3	S3
+POST	localhost:4566	/updatepermission	ram				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/ram#1.0.0	RAM	RAM
 POST	localhost:4566	/updateresourceshare	ram				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/ram#1.0.0	RAM	RAM
 POST	localhost:4566	/	rds	application/x-www-form-urlencoded		Action=AddDBClusterToDBClusterGroup&Version=2014-10-31	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/rds#1.0.0	RDS	RDS
 POST	localhost:4566	/		application/x-www-form-urlencoded		Action=AddDBClusterToDBClusterGroup&Version=2014-10-31		RDS	RDS
@@ -15086,10 +15086,10 @@ PUT	localhost:4566	/file-systems	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 
 PUT	s3files.us-east-1.amazonaws.com	/file-systems	s3files				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3Files	S3Files
 PUT	localhost:4566	/file-systems?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Fs3files%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3Files	S3Files
 PUT	localhost:4566	/file-systems						S3	S3
-POST	localhost:4566	/file-systems/xfilesy/mount-sessions	s3files				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3	S3
+POST	localhost:4566	/file-systems/xfilesy/mount-sessions	s3files				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3Files	S3Files
 POST	localhost:4566	/file-systems/xfilesy/mount-sessions	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3	S3
-POST	s3files.us-east-1.amazonaws.com	/file-systems/xfilesy/mount-sessions	s3files				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3	S3
-POST	localhost:4566	/file-systems/xfilesy/mount-sessions?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Fs3files%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3	S3
+POST	s3files.us-east-1.amazonaws.com	/file-systems/xfilesy/mount-sessions	s3files				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3Files	S3Files
+POST	localhost:4566	/file-systems/xfilesy/mount-sessions?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Fs3files%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3Files	S3Files
 POST	localhost:4566	/file-systems/xfilesy/mount-sessions						S3	S3
 PUT	localhost:4566	/mount-targets	s3files				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3Files	S3Files
 PUT	localhost:4566	/mount-targets	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3	S3
@@ -21407,6 +21407,10 @@ GET	localhost:4566	/updateStream/key.txt	s3					S3	S3
 PUT	localhost:4566	/updateStream/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/updateStream/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/updateStream	s3					KinesisVideo	KinesisVideo
+GET	localhost:4566	/updatepermission/key.txt	s3					S3	S3
+PUT	localhost:4566	/updatepermission/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/updatepermission/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
+HEAD	localhost:4566	/updatepermission	s3					S3	S3
 GET	localhost:4566	/updateresourceshare/key.txt	s3					S3	S3
 PUT	localhost:4566	/updateresourceshare/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/updateresourceshare/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3

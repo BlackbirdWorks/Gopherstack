@@ -430,6 +430,14 @@ type StorageBackend interface {
 		ctx context.Context,
 		input *GetServiceSettingInput,
 	) (*GetServiceSettingOutputFull, error)
+	RegisterDefaultHostManagementConfiguration(
+		ctx context.Context,
+		input *RegisterDefaultHostManagementConfigurationInput,
+	) (*RegisterDefaultHostManagementConfigurationOutput, error)
+	DeregisterDefaultHostManagementConfiguration(
+		ctx context.Context,
+		input *DeregisterDefaultHostManagementConfigurationInput,
+	) (*DeregisterDefaultHostManagementConfigurationOutput, error)
 	LabelParameterVersion(
 		ctx context.Context,
 		input *LabelParameterVersionInput,

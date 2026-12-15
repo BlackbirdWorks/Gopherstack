@@ -7,6 +7,7 @@ overall: B            # all 21 SDK operations are real and driven through the SD
 ops:
   CreateAccessPoint: {wire: ok, errors: ok, state: ok, persist: ok, note: "idempotent on ClientToken; uid/gid, path and octal permissions validated; Name taken from the Name tag"}
   CreateFileSystem: {wire: ok, errors: ok, state: ok, persist: ok, note: "Bucket must be an arn:aws:s3:::name ARN naming a bucket that exists in the S3 emulator (when wired); RoleArn must be an IAM role ARN naming an existing role and KmsKeyId an existing enabled KMS key (when wired); ClientToken replays, a changed parameter set is ConflictException"}
+  CreateMountSession: {wire: ok, errors: ok, state: ok, persist: n/a, note: "one endpoint per available mount target (with an IPv4 or IPv6 address) of an available file system, port 2049, a fresh random mount token per endpoint, preferred AZ endpoints first; ConflictException when the file system is not available (SDK silent, mirrors EFS); tokens are not stored and nothing validates them because there is no NFS data plane; EXTERNAL_NETWORK is ValidationException (the SDK says it is unsupported)"}
   CreateMountTarget: {wire: ok, errors: ok, state: ok, persist: ok, note: "file system must be available; subnet resolved against EC2 when wired (VPC, AZ id, CIDR); when wired a real EC2 network interface is created (described as the mount target's, IPv4 from EC2) and deleted with the mount target; omitted SecurityGroups use the VPC default group, supplied ones must exist (ResourceNotFoundException) and be in the subnet VPC (ValidationException); one mount target per file system and subnet"}
   DeleteAccessPoint: {wire: ok, errors: ok, state: ok, persist: ok}
   DeleteFileSystem: {wire: ok, errors: ok, state: ok, persist: ok, note: "ConflictException while mount targets or access points remain, unless ForceDelete deletes them and their network interfaces first"}
@@ -27,8 +28,7 @@ ops:
   UntagResource: {wire: ok, errors: ok, state: ok, persist: ok, note: "absent keys ignored"}
   UpdateMountTarget: {wire: ok, errors: ok, state: ok, persist: ok, note: "replaces security groups, 1 to 5 sg- IDs, also on the EC2 network interface"}
 gaps: []
-items_still_open:
-  - "service/s3files@v1.12.0 added 1 operation that is not implemented: CreateMountSession. New SDK surface, not yet modelled."
+items_still_open: []
 structural_gaps:
   - "No NFS/file data plane: files are not served from or exported to the S3 bucket, and no import or expiration rule is ever evaluated."
 deferred: []

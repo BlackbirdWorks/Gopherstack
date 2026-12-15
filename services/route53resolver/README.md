@@ -16,7 +16,7 @@
 
 ### Known gaps
 
-- service/route53resolver@v1.56.1 added 1 operation that is not implemented: ListFirewallRuleDomains. New SDK surface, not yet modelled.
+- ListFirewallRuleDomains (not routed) lists the domains of an AutoAllowlist firewall rule (observed domains with status and request counts, or the rule's managed domain list); CreateFirewallRule has no AutoAllowlist rule type (no AutoAllowlistConfig, managed domain list or look-back state), so no such rule can exist. Needs the AutoAllowlist rule type plus per-domain observation fed from the embedded DNS firewall.
 - Embedded DNS forwarding: the query source is the emulator process, not the outbound endpoint ENIs (the host cannot bind the ENI private IPs; dns_forward.go exchange/exchangeDoH dial from the host address).
 - Docker-launched resources are not auto-pointed at the embedded DNS; a query maps to a VPC only when its source address is an EC2 ENI/instance private IP or inside a subnet CIDR.
 

@@ -119,5 +119,5 @@ func TestSupportedOperations(t *testing.T) {
 	t.Parallel()
 
 	h := s3files.NewHandler(s3files.NewInMemoryBackend(testAccount, testRegion))
-	assert.Len(t, h.GetSupportedOperations(), 21)
+	assert.Len(t, h.GetSupportedOperations(), 22)
 }

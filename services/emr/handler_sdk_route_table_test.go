@@ -88,6 +88,8 @@ func sdkRouteCases() []struct{ op, target string } {
 		{"ModifyInstanceGroups", "ElasticMapReduce.ModifyInstanceGroups"},
 		{"PutAutoScalingPolicy", "ElasticMapReduce.PutAutoScalingPolicy"},
 		{"PutAutoTerminationPolicy", "ElasticMapReduce.PutAutoTerminationPolicy"},
+		{"GetSystemTablesConfiguration", "ElasticMapReduce.GetSystemTablesConfiguration"},
+		{"PutSystemTablesConfiguration", "ElasticMapReduce.PutSystemTablesConfiguration"},
 		{"PutBlockPublicAccessConfiguration", "ElasticMapReduce.PutBlockPublicAccessConfiguration"},
 		{"PutManagedScalingPolicy", "ElasticMapReduce.PutManagedScalingPolicy"},
 		{"RemoveAutoScalingPolicy", "ElasticMapReduce.RemoveAutoScalingPolicy"},

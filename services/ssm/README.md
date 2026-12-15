@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 105 (104 ok, 1 gap) |
+| PARITY entries audited | 107 (106 ok, 1 gap) |
 | Feature families | 21 (21 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 14 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/ssm@v1.85.1 added 2 operations that are not implemented: DeregisterDefaultHostManagementConfiguration, RegisterDefaultHostManagementConfiguration. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

@@ -89,11 +89,14 @@ func (h *Handler) ops() map[string]restroute.OpFunc {
 		"GetTokenVault": func(sc scope, op string, _ args) (*reply, error) {
 			return b.getTokenVault(sc, op), nil
 		},
-		"SetTokenVaultCMK":     b.setTokenVaultCMK,
-		"PutResourcePolicy":    plain(b.putResourcePolicy),
-		"GetResourcePolicy":    plain(b.getResourcePolicy),
-		"DeleteResourcePolicy": plain(b.deleteResourcePolicy),
-		"TagResource":          plain(b.tagResource),
+		"SetTokenVaultCMK":        b.setTokenVaultCMK,
+		"GetAgentInsightStore":    b.getAgentInsightStore,
+		"ListAgentInsightStores":  b.listAgentInsightStores,
+		"UpdateAgentInsightStore": b.updateAgentInsightStore,
+		"PutResourcePolicy":       plain(b.putResourcePolicy),
+		"GetResourcePolicy":       plain(b.getResourcePolicy),
+		"DeleteResourcePolicy":    plain(b.deleteResourcePolicy),
+		"TagResource":             plain(b.tagResource),
 		"ListTagsForResource": func(sc scope, _ string, in args) (*reply, error) {
 			return b.listTags(sc, in.str("resourceArn"))
 		},

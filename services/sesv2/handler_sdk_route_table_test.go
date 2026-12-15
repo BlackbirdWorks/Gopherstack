@@ -128,6 +128,7 @@ func sdkRouteCases() []struct{ op, method, path string } {
 		{"ListTenantResources", "POST", "/v2/email/tenants/resources/list"},
 		{"ListTenants", "POST", "/v2/email/tenants/list"},
 		{"PutAccountDedicatedIpWarmupAttributes", "PUT", "/v2/email/account/dedicated-ips/warmup"},
+		{"PutAccountDeliveryAttributes", "POST", "/v2/email/account/delivery"},
 		{"PutAccountDetails", "POST", "/v2/email/account/details"},
 		{"PutAccountPricingAttributes", "PUT", "/v2/email/account/pricing-attributes"},
 		{"PutAccountSendingAttributes", "PUT", "/v2/email/account/sending"},

@@ -33,6 +33,40 @@ func (b *InMemoryBackend) CreatePermissionVersion(
 	return clonePermission(p), nil
 }
 
+// UpdatePermission sets a customer managed permission ATTACHABLE or DEPRECATED.
+func (b *InMemoryBackend) UpdatePermission(permissionARN, status string) (string, error) {
+	var deprecated bool
+
+	switch status {
+	case permissionStatusAttachable:
+	case permissionStatusDeprecated:
+		deprecated = true
+	default:
+		return "", fmt.Errorf("%w: status must be ATTACHABLE or DEPRECATED", ErrInvalidParameter)
+	}
+
+	b.mu.Lock("UpdatePermission")
+	defer b.mu.Unlock()
+
+	p, ok := b.permissions.Get(permissionARN)
+	if !ok || p.Deleted {
+		return "", fmt.Errorf("%w: permission %s not found", ErrPermissionNotFound, permissionARN)
+	}
+
+	if p.PermissionType == permissionTypeAWSManaged {
+		return "", fmt.Errorf(
+			"%w: permission %s is AWS managed and can't be updated", ErrOperationNotPermitted, permissionARN,
+		)
+	}
+
+	if p.Deprecated != deprecated {
+		p.Deprecated = deprecated
+		p.LastUpdatedTime = time.Now()
+	}
+
+	return status, nil
+}
+
 // DeletePermissionVersion deletes a specific version of a customer-managed RAM permission.
 // The default version cannot be deleted. If the latest version is deleted, LatestVersion
 // is updated to the next-highest remaining version.

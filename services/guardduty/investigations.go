@@ -16,6 +16,8 @@ const (
 	// enabled on your detector.
 	featureAIAnalyst = "AI_ANALYST"
 
+	maxInvestigationRecords = 50
+
 	// investigationStatusRunning is the only status this backend ever
 	// assigns an investigation -- see the Investigation type doc for why.
 	investigationStatusRunning = "RUNNING"

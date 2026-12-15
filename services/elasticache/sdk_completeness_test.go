@@ -18,8 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := elasticache.NewInMemoryBackend("redis", "000000000000", "us-east-1", nil)
 	h := elasticache.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &elasticachesdk.Client{}, h.GetSupportedOperations(), []string{
-		"PrepareMigration",
-		"StopMigration",
-	})
+	sdkcheck.CheckCompleteness(t, &elasticachesdk.Client{}, h.GetSupportedOperations(), []string{})
 }

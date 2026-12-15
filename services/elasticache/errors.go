@@ -45,6 +45,10 @@ var (
 	// ErrCustomerNodeEndpointsRequired guards StartMigration/TestMigration's
 	// required CustomerNodeEndpointList member.
 	ErrCustomerNodeEndpointsRequired = errors.New("CustomerNodeEndpointList must contain at least one endpoint")
+	// ErrInvalidMigrationConfig guards PrepareMigration's source endpoint, auth and TLS members.
+	ErrInvalidMigrationConfig = errors.New("invalid migration configuration")
+	// ErrServerlessMigrationState guards PrepareMigration/StopMigration against a migration in the wrong state.
+	ErrServerlessMigrationState = errors.New("serverless cache migration is not in a valid state for this operation")
 )
 
 // State-transition guard sentinels: a resource must be "available" before it
@@ -88,9 +92,7 @@ var (
 	ErrServerlessCacheQuotaExceeded  = errors.New("ServerlessCacheQuotaForCustomerExceededFault")
 )
 
-var (
-	ErrGroupUserNotFound = errors.New("one or more specified user IDs do not exist")
-)
+var ErrGroupUserNotFound = errors.New("one or more specified user IDs do not exist")
 
 // ----------------------------------------
 // ServerlessCreateOpts holds all fields for full serverless cache creation.

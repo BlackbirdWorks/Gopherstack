@@ -43,6 +43,22 @@ func (h *Handler) handleGetBlacklistReports(c *echo.Context) (any, error) {
 	return map[string]any{"BlacklistReport": reports}, nil
 }
 
+func (h *Handler) handlePutAccountDeliveryAttributes(c *echo.Context) (any, error) {
+	var in struct {
+		SharedPoolDeliveryMode string `json:"SharedPoolDeliveryMode"`
+	}
+
+	if err := json.UnmarshalDecode(jsontext.NewDecoder(c.Request().Body), &in, jsonx.V1()); err != nil {
+		return nil, fmt.Errorf("%w: invalid request body: %s", ErrInvalidInput, err.Error())
+	}
+
+	if err := h.Backend.PutAccountDeliveryAttributes(in.SharedPoolDeliveryMode); err != nil {
+		return nil, err
+	}
+
+	return &emptyDeleteOutput{}, nil
+}
+
 func (h *Handler) handlePutAccountDedicatedIPWarmupAttributes(c *echo.Context) (any, error) {
 	var in struct {
 		AutoWarmupEnabled bool `json:"AutoWarmupEnabled"`

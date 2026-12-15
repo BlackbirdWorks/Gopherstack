@@ -80,7 +80,7 @@ ops:
   PurchaseReservedElasticsearchInstanceOffering: {wire: ok, errors: fixed, state: fixed, persist: ok, note: "FIXED (2026-09-04 pass) -- never validated ReservedElasticsearchInstanceOfferingId against the known offering; an unknown offering ID silently created a reservation with zero-value InstanceType/FixedPrice/UsagePrice/Duration and 200 OK instead of the modelled ResourceNotFoundException. See Notes."}
 gaps: []
 items_still_open:
-  - "service/elasticsearchservice@v1.54.1 added 1 operation that is not implemented: UpdateClone. New SDK surface, not yet modelled."
+  - "UpdateClone (not routed) manages a cloned blue/green upgrade in progress (traffic split, cutover, retention); UpgradeElasticsearchDomain has no cloned deployment strategy, so no domain can be in that state to update."
 structural_gaps:
   - "DescribeDomainAutoTunes MaxResults: auto-tune actions are produced by analysis of live cluster metrics; with no cluster there is no action history to page."
 deferred: []              # this pass's target deferred item (DescribeElasticsearchDomainConfig per-field OptionStatus) is now implemented; remaining edges tracked under gaps above

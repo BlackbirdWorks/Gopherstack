@@ -18,7 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 	backend := guardduty.NewInMemoryBackend("000000000000", "us-east-1")
 	h := guardduty.NewHandler(backend)
 
-	sdkcheck.CheckCompleteness(t, &guarddutysdk.Client{}, h.GetSupportedOperations(), []string{
-		"ListInvestigationRecords",
-	})
+	sdkcheck.CheckCompleteness(t, &guarddutysdk.Client{}, h.GetSupportedOperations(), []string{})
 }

@@ -557,8 +557,13 @@ type accountOutput struct {
 	SuppressionAttributes        *accountSuppressionAttributesOutput `json:"SuppressionAttributes,omitempty"`
 	PricingAttributes            *accountPricingAttributesOutput     `json:"PricingAttributes,omitempty"`
 	VdmAttributes                map[string]any                      `json:"VdmAttributes,omitempty"`
+	DeliveryAttributes           *accountDeliveryAttributesOutput    `json:"DeliveryAttributes,omitempty"`
 	SendingEnabled               bool                                `json:"SendingEnabled"`
 	DedicatedIPAutoWarmupEnabled bool                                `json:"DedicatedIpAutoWarmupEnabled"`
+}
+
+type accountDeliveryAttributesOutput struct {
+	SharedPoolDeliveryMode string `json:"SharedPoolDeliveryMode"`
 }
 
 // toAccountOutput builds the AWS-shaped GetAccount response from the internal
@@ -568,6 +573,11 @@ func toAccountOutput(d *AccountDetails) *accountOutput {
 		SendingEnabled:               d.SendingEnabled,
 		DedicatedIPAutoWarmupEnabled: d.AutoWarmupEnabled,
 		VdmAttributes:                d.VdmAttributes,
+		DeliveryAttributes:           &accountDeliveryAttributesOutput{SharedPoolDeliveryMode: sharedPoolGlobal},
+	}
+
+	if d.SharedPoolDeliveryMode != "" {
+		out.DeliveryAttributes.SharedPoolDeliveryMode = d.SharedPoolDeliveryMode
 	}
 
 	if d.MailType != "" || d.WebsiteURL != "" || d.ContactLanguage != "" || d.UseCaseName != "" {

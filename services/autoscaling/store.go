@@ -91,6 +91,7 @@ type InMemoryBackend struct {
 	scalingPoliciesByGroup  *store.Index[ScalingPolicy]
 	launchConfigurations    *store.Table[LaunchConfiguration]
 	warmPools               *store.Table[WarmPool]
+	accountSettings         *store.Table[AccountSetting]
 	pendingHookTokens       *store.Table[pendingHookAction]
 	pendingRefreshActions   *store.Table[pendingRefreshAction]
 	registry                *store.Registry

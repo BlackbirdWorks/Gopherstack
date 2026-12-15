@@ -33,6 +33,7 @@ func operationTable() map[string]dispatchFunc {
 		opTagResource:                     (*Handler).tagResource,
 		opUntagResource:                   (*Handler).untagResource,
 		opListTagsForResource:             (*Handler).listTagsForResource,
+		opCreateMountSession:              (*Handler).createMountSession,
 	}
 }
 

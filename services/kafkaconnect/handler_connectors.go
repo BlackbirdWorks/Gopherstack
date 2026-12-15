@@ -27,6 +27,12 @@ func (h *Handler) buildConnectorOps() map[string]opFunc {
 		opRestartConnector: func(c *echo.Context, resource string, _ []byte) error {
 			return h.handleRestartConnector(c, resource)
 		},
+		opPauseConnector: func(c *echo.Context, resource string, _ []byte) error {
+			return h.handlePauseResumeConnector(c, resource, true)
+		},
+		opResumeConnector: func(c *echo.Context, resource string, _ []byte) error {
+			return h.handlePauseResumeConnector(c, resource, false)
+		},
 		opDescribeConnectorOperation: func(c *echo.Context, resource string, _ []byte) error {
 			return h.handleDescribeConnectorOperation(c, resource)
 		},
@@ -161,6 +167,20 @@ func (h *Handler) handleRestartConnector(c *echo.Context, connectorArn string) e
 	onlyFailedTasks := c.Request().URL.Query().Get("onlyFailedTasks") == "true"
 
 	_, op, err := h.Backend.RestartConnector(connectorArn, onlyFailedTasks)
+	if err != nil {
+		return h.writeBackendError(c, err)
+	}
+
+	return h.writeJSON(c, restartConnectorResponse{ConnectorArn: op.ConnectorArn, ConnectorOperationArn: op.ARN})
+}
+
+func (h *Handler) handlePauseResumeConnector(c *echo.Context, connectorArn string, pause bool) error {
+	pauseResume := h.Backend.ResumeConnector
+	if pause {
+		pauseResume = h.Backend.PauseConnector
+	}
+
+	_, op, err := pauseResume(connectorArn)
 	if err != nil {
 		return h.writeBackendError(c, err)
 	}

@@ -37,6 +37,8 @@ type StorageBackend interface {
 	) (*Connector, *ConnectorOperation, error)
 	DeleteConnector(connectorArn, currentVersion string) (*Connector, error)
 	RestartConnector(connectorArn string, onlyFailedTasks bool) (*Connector, *ConnectorOperation, error)
+	PauseConnector(connectorArn string) (*Connector, *ConnectorOperation, error)
+	ResumeConnector(connectorArn string) (*Connector, *ConnectorOperation, error)
 	DescribeConnectorOperation(operationArn string) (*ConnectorOperation, error)
 	ListConnectorOperations(connectorArn, nextToken string, maxResults int) ([]*ConnectorOperation, string, error)
 

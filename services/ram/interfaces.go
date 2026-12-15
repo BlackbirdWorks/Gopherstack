@@ -58,6 +58,7 @@ type StorageBackend interface {
 		permissionARN string, permissionVersion *int32, defaultVersion *bool,
 	) []SharePermissionAssociation
 	SetDefaultPermissionVersion(permissionARN string, version int32) (*Permission, error)
+	UpdatePermission(permissionARN, status string) (string, error)
 	PromotePermissionCreatedFromPolicy(permissionARN, name string) (*Permission, error)
 	PromoteResourceShareCreatedFromPolicy(shareARN string) (*ResourceShare, error)
 	ReplacePermissionAssociations(

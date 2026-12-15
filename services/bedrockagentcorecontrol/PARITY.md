@@ -99,6 +99,9 @@ ops:
   GetRegistry: {wire: ok, errors: ok, state: ok, persist: ok}
   GetRegistryRecord: {wire: ok, errors: ok, state: ok, persist: ok}
   GetResourcePolicy: {wire: ok, errors: ok, state: ok, persist: ok}
+  GetAgentInsightStore: {wire: ok, errors: ok, state: ok, persist: ok, note: "the service-defined default store (id default) exists for every account and Region and is created on first access; any other id is ResourceNotFoundException"}
+  ListAgentInsightStores: {wire: ok, errors: ok, state: ok, persist: ok, note: "always the one default store, so there is no nextToken"}
+  UpdateAgentInsightStore: {wire: ok, errors: ok, state: ok, persist: ok, note: "enablement and encryption apply at once (status ACTIVE when ENABLED, INACTIVE when DISABLED; UPDATING is never observed); a repeated clientToken returns the current state unchanged; CUSTOMER_MANAGED_KMS needs a KMS key ARN, AWS_OWNED_KMS_KEY must not carry one"}
   GetTokenVault: {wire: ok, errors: ok, state: ok, persist: ok, note: "one vault per account and Region, ServiceManagedKey until SetTokenVaultCMK"}
   GetWorkloadIdentity: {wire: ok, errors: ok, state: ok, persist: ok}
   ListAgentRuntimeEndpoints: {wire: ok, errors: ok, state: ok, persist: ok}
@@ -194,7 +197,6 @@ families:
   Wire: {status: ok, note: "Operation routes, member sets, required members, enums and per-shape timestamp formats (epoch seconds or date-time) are extracted from the pinned SDK serializers, deserializers and validators into ops.json; outputs are projected onto exactly the SDK output members."}
 gaps: []
 items_still_open:
-  - "service/bedrockagentcorecontrol@v1.87.0 added 3 operations that are not implemented: GetAgentInsightStore, ListAgentInsightStores, UpdateAgentInsightStore (the SDK has no operation that creates an agent insight store, so there is nothing for them to read or change)"
   - "Gateway MCP endpoint: Smithy model and connector targets expose no tools (mcp_tools.go:168 returns errUnsupportedTarget). A Smithy tool call needs a per-protocol (restJson1, awsJson1_0/1_1, restXml, query) request builder and signer against the AWS service endpoint, and the connector catalogue (bedrock-knowledge-bases and others) is vendor-internal with no retrieval service behind it (no services/bedrockagentruntime)"
   - Gateway targets: CreateGatewayTarget does not auto-synchronize MCP server targets (tools are discovered at tools/list or on SynchronizeGatewayTargets)
   - Authorizers: AWS_IAM verifies the SigV4 signature (secret from --sigv4-secret) but evaluates no IAM or resource policy, so every valid signature is authorized; IAM roles named in requests are checked for existence only, never for trust or permissions

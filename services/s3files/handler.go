@@ -28,6 +28,7 @@ const (
 	segResTags     = "resource-tags"
 	segPolicy      = "policy"
 	segSync        = "synchronization-configuration"
+	segMountSess   = "mount-sessions"
 	minDeleteSegs  = 2
 )
 
@@ -53,6 +54,7 @@ const (
 	opTagResource                     = "TagResource"
 	opUntagResource                   = "UntagResource"
 	opListTagsForResource             = "ListTagsForResource"
+	opCreateMountSession              = "CreateMountSession"
 )
 
 type route struct {
@@ -146,6 +148,8 @@ func fileSystemSubOp(sub, method string) string {
 		return pick(method, opGetFileSystemPolicy, opPutFileSystemPolicy, "", opDeleteFileSystemPolicy)
 	case segSync:
 		return pick(method, opGetSynchronizationConfiguration, opPutSynchronizationConfiguration, "", "")
+	case segMountSess:
+		return pick(method, "", "", opCreateMountSession, "")
 	}
 
 	return ""

@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 44 (44 ok) |
+| PARITY entries audited | 45 (45 ok) |
 | Feature families | 14 (14 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 5 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/appstream@v1.77.0 added 1 operation that is not implemented: UpdateImageBuilder. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

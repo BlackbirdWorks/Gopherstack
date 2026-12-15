@@ -18,8 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := emr.NewInMemoryBackend("000000000000", "us-east-1")
 	h := emr.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &emrsdk.Client{}, h.GetSupportedOperations(), []string{
-		"GetSystemTablesConfiguration",
-		"PutSystemTablesConfiguration",
-	})
+	sdkcheck.CheckCompleteness(t, &emrsdk.Client{}, h.GetSupportedOperations(), []string{})
 }

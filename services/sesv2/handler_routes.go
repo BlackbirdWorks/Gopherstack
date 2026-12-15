@@ -324,6 +324,7 @@ func parseResourceTenantsPath(method string, segments []string) (string, string)
 //
 //	GET  /v2/email/account                       -> GetAccount
 //	PUT  /v2/email/account/dedicated-ips/warmup  -> PutAccountDedicatedIpWarmupAttributes
+//	POST /v2/email/account/delivery               -> PutAccountDeliveryAttributes
 //	POST /v2/email/account/details                -> PutAccountDetails
 //	PUT  /v2/email/account/pricing-attributes      -> PutAccountPricingAttributes
 //	PUT  /v2/email/account/sending                -> PutAccountSendingAttributes
@@ -349,6 +350,10 @@ func parseAccountPath(method string, segments []string) (string, string) {
 // parseAccountAttrPath routes account attribute sub-paths.
 func parseAccountAttrPath(method, sub string) (string, string) {
 	switch sub {
+	case "delivery":
+		if method == http.MethodPost {
+			return opPutAccountDeliveryAttributes, ""
+		}
 	case "details":
 		if method == http.MethodPost {
 			return opPutAccountDetails, ""

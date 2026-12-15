@@ -140,9 +140,10 @@ const (
 	opDeleteTrustedEntitySet = "DeleteTrustedEntitySet"
 
 	// Appendix A ops — investigations (GuardDuty Extended Threat Detection).
-	opCreateInvestigation = "CreateInvestigation"
-	opGetInvestigation    = "GetInvestigation"
-	opListInvestigations  = "ListInvestigations"
+	opCreateInvestigation      = "CreateInvestigation"
+	opGetInvestigation         = "GetInvestigation"
+	opListInvestigations       = "ListInvestigations"
+	opListInvestigationRecords = "ListInvestigationRecords"
 
 	// URL depth constants for path parsing.
 	depthRoot       = 1 // /detector
@@ -168,6 +169,7 @@ const (
 	pathThreatEntitySet       = "threatentityset"
 	pathTrustedEntitySet      = "trustedentityset"
 	pathInvestigation         = "investigation"
+	pathRecords               = "records"
 	actionList                = "list"
 	pathCoverage              = "coverage"
 	pathFreeTrial             = "freeTrial"
@@ -284,6 +286,7 @@ func (h *Handler) coreSupportedOperations() []string {
 		opInviteMembers,
 		opListCoverage,
 		opListInvestigations,
+		opListInvestigationRecords,
 		opListInvitations,
 		opListMalwareProtectionPlans,
 		opListMalwareScans,
@@ -760,8 +763,11 @@ func parseInvestigationItem(method, detectorID, item string) (string, string) {
 	case http.MethodGet:
 		return opGetInvestigation, detectorID + "/" + item
 	case http.MethodPost:
-		if item == actionList {
+		switch item {
+		case actionList:
 			return opListInvestigations, detectorID
+		case pathRecords:
+			return opListInvestigationRecords, detectorID
 		}
 	}
 

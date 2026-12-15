@@ -203,6 +203,7 @@ type StorageBackend interface {
 	PutAccountDetails(details *AccountDetails) error
 	PutAccountPricingAttributes(plan string) error
 	PutAccountSendingAttributes(sendingEnabled bool) error
+	PutAccountDeliveryAttributes(mode string) error
 	PutAccountSuppressionAttributes(suppressedReasons []string) error
 	PutAccountVdmAttributes(vdmAttributes map[string]any) error
 	PutAccountDedicatedIPWarmupAttributes(autoWarmupEnabled bool) error

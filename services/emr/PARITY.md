@@ -148,6 +148,8 @@ ops:
   PutAutoScalingPolicy: {wire: ok, errors: ok, state: ok, persist: ok}
   RemoveAutoScalingPolicy: {wire: ok, errors: ok, state: ok, persist: ok}
   PutManagedScalingPolicy: {wire: ok, errors: ok, state: ok, persist: ok}
+  PutSystemTablesConfiguration: {wire: ok, errors: ok, state: ok, persist: ok, note: "per region and platform; ALL tables are PROVISIONING for 2 seconds then ACTIVE (SDK gives no duration); KmsKeyArn must be a full KMS key ARN, only with ALL, one key per request, and the key of existing tables (any platform still ALL) cannot change; ConflictException for storage still transitioning after deletion is never raised because no operation deletes system table storage; no S3 Tables resources are created"}
+  GetSystemTablesConfiguration: {wire: ok, errors: ok, state: ok, persist: ok, note: "never-configured platforms report Mode NONE with four DISABLED tables; platforms are returned in EMR_EC2, EMR_SERVERLESS, EMR_EKS order"}
   GetManagedScalingPolicy: {wire: ok, errors: ok, state: ok, persist: ok, note: "2026-07-24: fixed nil-vs-zero-value bug -- ManagedScalingPolicy field is now a pointer with omitempty, so it is omitted from the wire (matching real GetManagedScalingPolicyOutput.ManagedScalingPolicy *T) when no policy is attached, instead of a zero-valued object that would deserialize as a non-nil struct on a real client"}
   RemoveManagedScalingPolicy: {wire: ok, errors: ok, state: ok, persist: ok}
   PutAutoTerminationPolicy: {wire: ok, errors: ok, state: fixed, persist: ok, note: "2026-10-07: IdleTimeout now enforced by the janitor (idle_termination.go): WAITING + no pending step + no live session for IdleTimeout seconds terminates with ALL_STEPS_COMPLETED. Idle = approximation, AWS publishes no finer definition; test TestJanitor_IdleTimeoutSweep."}
@@ -214,8 +216,7 @@ ops:
 families:
   error-mapping: {status: ok, note: "EMR's real error model has exactly two exception types (InvalidRequestException 400, InternalServerException 500) per aws-sdk-go-v2/service/emr/types/errors.go; the deserializeError switch matches __type against these two strings verbatim. Fixed handleError, which returned the non-existent 'ValidationException' for ErrInvalidParameter and 'InternalFailure' for the default/500 case -- neither would deserialize into a typed exception a real client checks with errors.As."}
 gaps: []
-items_still_open:
-  - "service/emr@v1.73.1 added 2 operations that are not implemented: GetSystemTablesConfiguration, PutSystemTablesConfiguration. New SDK surface, not yet modelled."
+items_still_open: []
 structural_gaps:
   - "CancelSteps.StepCancellationOption (reqfieldiff tier-1, 2026-09-18) is not read: it
     chooses SEND_INTERRUPT vs TERMINATE_PROCESS semantics for cancelling a RUNNING step, but

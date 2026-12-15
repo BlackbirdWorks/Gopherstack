@@ -14,7 +14,7 @@ func usesClientToken(op string) bool {
 	switch op {
 	case opAcceptResourceShareInvitation, opRejectResourceShareInvitation,
 		opUpdateResourceShare, opDeleteResourceShare,
-		opDeletePermission, opDeletePermissionVersion, opSetDefaultPermissionVersion,
+		opDeletePermission, opDeletePermissionVersion, opSetDefaultPermissionVersion, opUpdatePermission,
 		opPromotePermissionCreatedFromPolicy, opReplacePermissionAssociations,
 		opAssociateResourceShare, opDisassociateResourceShare,
 		opAssociateResourceSharePermission, opDisassociateResourceSharePermission:

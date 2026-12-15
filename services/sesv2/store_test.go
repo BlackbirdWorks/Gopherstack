@@ -154,7 +154,7 @@ func TestHandlerOpsLen(t *testing.T) {
 	_, backend := newSESv2TestHandler(t)
 	h := sesv2.NewHandler(backend)
 
-	assert.Equal(t, 116, sesv2.HandlerOpsLen(h))
+	assert.Equal(t, 117, sesv2.HandlerOpsLen(h))
 }
 
 // TestBackendAccountID verifies AccountID returns a non-empty value.

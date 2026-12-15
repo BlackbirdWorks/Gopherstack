@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 116 (114 ok, 2 partial) |
+| PARITY entries audited | 117 (115 ok, 2 partial) |
 | Feature families | 1 (1 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 2 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/sesv2@v1.81.0 added 1 operation that is not implemented: PutAccountDeliveryAttributes. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

@@ -120,6 +120,7 @@ func sdkRouteOps() []string {
 		"UpdateDirectoryConfig",
 		"UpdateEntitlement",
 		"UpdateFleet",
+		"UpdateImageBuilder",
 		"UpdateImagePermissions",
 		"UpdateStack",
 		"UpdateThemeForStack",

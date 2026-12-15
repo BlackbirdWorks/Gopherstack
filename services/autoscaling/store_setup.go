@@ -122,6 +122,7 @@ func registerAllTables(b *InMemoryBackend) {
 		b.registry, "launchConfigurations", store.New(launchConfigurationsKeyFn),
 	)
 	b.warmPools = store.Register(b.registry, "warmPools", store.New(warmPoolsKeyFn))
+	b.accountSettings = store.Register(b.registry, "accountSettings", store.New(accountSettingKeyFn))
 
 	b.scheduledActions = store.Register(b.registry, "scheduledActions", store.New(scheduledActionsKeyFn))
 	b.scheduledActionsByGroup = b.scheduledActions.AddIndex("byGroup", scheduledActionsGroupIndexKeyFn)

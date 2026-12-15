@@ -42,26 +42,27 @@ type SecretStore interface {
 
 // InMemoryBackend is the AgentCore control-plane state; one coarse lock guards every table.
 type InMemoryBackend struct {
-	resources    *store.Table[Resource]
-	policies     *store.Table[ResourcePolicy]
-	vaults       *store.Table[TokenVault]
-	sessions     *store.Table[AuthSession]
-	jwksCache    map[string]jwksEntry
-	jwksNegative map[string]time.Time
-	registry     *store.Registry
-	mu           *lockmetrics.RWMutex
-	idem         *idempotency.Memo
-	now          func() time.Time
-	refs         References
-	keys         cmek.KeyChecker
-	jwks         JWKSProvider
-	outbound     *http.Client
-	kinds        map[string]*kindSpec
-	accountID    string
-	region       string
-	sigSecret    string
-	dwell        time.Duration
-	external     bool
+	resources     *store.Table[Resource]
+	policies      *store.Table[ResourcePolicy]
+	vaults        *store.Table[TokenVault]
+	insightStores *store.Table[AgentInsightStore]
+	sessions      *store.Table[AuthSession]
+	jwksCache     map[string]jwksEntry
+	jwksNegative  map[string]time.Time
+	registry      *store.Registry
+	mu            *lockmetrics.RWMutex
+	idem          *idempotency.Memo
+	now           func() time.Time
+	refs          References
+	keys          cmek.KeyChecker
+	jwks          JWKSProvider
+	outbound      *http.Client
+	kinds         map[string]*kindSpec
+	accountID     string
+	region        string
+	sigSecret     string
+	dwell         time.Duration
+	external      bool
 }
 
 // NewInMemoryBackend creates an empty backend.
@@ -93,6 +94,9 @@ func NewInMemoryBackend(accountID, region string) *InMemoryBackend {
 		store.New(func(v *ResourcePolicy) string { return v.ARN }),
 	)
 	b.vaults = store.Register(b.registry, "tokenVaults", store.New(func(v *TokenVault) string { return v.Key }))
+	b.insightStores = store.Register(
+		b.registry, "agentInsightStores", store.New(func(v *AgentInsightStore) string { return v.Key }),
+	)
 	b.sessions = store.Register(b.registry, "authSessions", store.New(func(v *AuthSession) string { return v.ID }))
 
 	return b
