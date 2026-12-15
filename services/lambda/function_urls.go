@@ -153,22 +153,12 @@ func (b *InMemoryBackend) doAllocateAndStart(
 	if b.portAlloc != nil {
 		key := urlConfigKey(functionName, qualifier)
 
-		port, allocErr := b.portAlloc.Acquire("lambda-url:" + key)
+		ln, port, allocErr := b.portAlloc.Listen(ctx, "lambda-url:"+key, "127.0.0.1")
 		if allocErr != nil {
 			return "", nil, fmt.Errorf("%w: port allocation failed: %w", ErrLambdaUnavailable, allocErr)
 		}
 
-		ls, listenErr := b.startFunctionURLServer(ctx, functionName, qualifier, port)
-		if listenErr != nil {
-			_ = b.portAlloc.Release(port)
-
-			return "", nil, fmt.Errorf(
-				"%w: failed to start URL listener: %w",
-				ErrLambdaUnavailable,
-				listenErr,
-			)
-		}
-
+		ls := b.startFunctionURLServer(ctx, functionName, qualifier, ln, port)
 		ls.hostname = host
 		srv = ls
 	}
@@ -293,19 +283,15 @@ func (b *InMemoryBackend) FunctionURLListenAddr(functionName, qualifier string) 
 // functionURLReadHeaderTimeout is the timeout for reading HTTP request headers on the function URL listener.
 const functionURLReadHeaderTimeout = 30 * time.Second
 
-// startFunctionURLServer starts an HTTP server on the given port that converts HTTP requests
+// startFunctionURLServer serves the already-bound ln with an HTTP server that converts HTTP requests
 // to Lambda invocation events and returns the function's response.
 func (b *InMemoryBackend) startFunctionURLServer(
 	ctx context.Context,
 	functionName, qualifier string,
+	ln net.Listener,
 	port int,
-) (*functionURLServer, error) {
+) *functionURLServer {
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-	lc := &net.ListenConfig{}
-	ln, err := lc.Listen(ctx, "tcp", addr)
-	if err != nil {
-		return nil, err
-	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", b.buildFunctionURLHandler(functionName, qualifier))
@@ -331,7 +317,7 @@ func (b *InMemoryBackend) startFunctionURLServer(
 		}
 	}()
 
-	return &functionURLServer{listener: ln, server: srv, port: port, addr: addr}, nil
+	return &functionURLServer{listener: ln, server: srv, port: port, addr: addr}
 }
 
 // buildURLARN constructs an ARN for a Lambda function URL.
