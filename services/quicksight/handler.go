@@ -628,7 +628,8 @@ func (h *Handler) RouteMatcher() service.Matcher {
 		if strings.HasPrefix(path, quicksightPathPrefix) || strings.HasPrefix(path, quicksightTagPrefix) ||
 			strings.HasPrefix(path, quicksightV1PathPrefix) ||
 			strings.HasPrefix(path, quicksightAccountSubscriptionPrefix) ||
-			strings.HasPrefix(path, quicksightGovernancePathPrefix) {
+			strings.HasPrefix(path, quicksightGovernancePathPrefix) ||
+			strings.HasPrefix(path, quicksightPolicyMgmtPathPrefix) {
 			return isQuickSightRequest(c)
 		}
 
@@ -694,6 +695,11 @@ func (h *Handler) GetSupportedOperations() []string {
 		selfUpgradeOps(),
 		agentOps(),
 		knowledgeBaseOps(),
+		kbRefreshScheduleOps(),
+		accessControlOps(),
+		inboundConnectorOps(),
+		policyAssignmentOps(),
+		resourcePermissionsOps(),
 		spaceOps(),
 		userIndexCapacityOps(),
 		approvalPolicyOps(),

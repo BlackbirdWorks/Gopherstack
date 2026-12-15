@@ -7,16 +7,17 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 81 (81 ok) |
+| PARITY entries audited | 109 (109 ok) |
 | Feature families | 25 (25 ok) |
-| Known gaps | 1 |
+| Known gaps | 2 |
 | Structural gaps (can't be emulated) | 7 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- SDK-bump ops not routed (sdk_completeness_test.go notImplemented): BatchDeletePolicyAssignmentByPolicy, BatchPutPolicyAssignmentByPolicy, CreateAccessControlApplication, CreateAccessControlApplicationSecret, CreateInboundConnector, CreateKnowledgeBaseRefreshSchedule, DeleteAccessControlApplication, DeleteAccessControlApplicationSecret, DeleteInboundConnector, DeleteKnowledgeBaseRefreshSchedule, DeletePolicyAssignment, DescribeAccessControlApplication, DescribeInboundConnector, DescribeKnowledgeBaseRefreshSchedule, DescribeResourcePermissions, GetPolicyAssignment, ListAccessControlApplications, ListInboundConnectorApplicationAssociations, ListInboundConnectors, ListKnowledgeBaseRefreshSchedules, ListPrincipalsForPolicy, PutPolicyAssignment, UpdateAccessControlApplication, UpdateAccessControlApplicationSecret, UpdateInboundConnector, UpdateInboundConnectorApplicationAssociations, UpdateKnowledgeBaseRefreshSchedule, UpdateResourcePermissions. Not implemented; no handler exists.
+- Assignments made by PutPolicyAssignment/BatchPutPolicyAssignmentByPolicy are stored and listed but not applied: BatchDescribeUserLimits and capability checks do not read them.
+- DeleteAccessControlApplication.IdcApplicationArn, Create/UpdateAccessControlApplication IdcTrustedTokenIssuerArn and RegionalSecretManagerArns are stored but not checked against IAM Identity Center or Secrets Manager (no such backend is wired).
 
 ### Structural gaps
 

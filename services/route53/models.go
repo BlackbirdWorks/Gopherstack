@@ -25,6 +25,7 @@ type AlarmIdentifier struct {
 // HealthCheckConfig holds the configuration for a health check.
 type HealthCheckConfig struct {
 	AlarmIdentifier              *AlarmIdentifier `json:"alarmIdentifier,omitempty"`
+	EndpointType                 string           `json:"endpointType,omitempty"`
 	IPAddress                    string           `json:"ipAddress,omitempty"`
 	FullyQualifiedDomainName     string           `json:"fullyQualifiedDomainName,omitempty"`
 	ResourcePath                 string           `json:"resourcePath,omitempty"`
@@ -32,12 +33,13 @@ type HealthCheckConfig struct {
 	InsufficientDataHealthStatus string           `json:"insufficientDataHealthStatus,omitempty"`
 	RoutingControlArn            string           `json:"routingControlArn,omitempty"`
 	Type                         HealthCheckType  `json:"type"`
+	HealthCheckSourceID          string           `json:"healthCheckSourceId,omitempty"`
 	Regions                      []string         `json:"regions,omitempty"`
 	ChildHealthChecks            []string         `json:"childHealthChecks,omitempty"`
 	Port                         int              `json:"port,omitempty"`
-	RequestInterval              int              `json:"requestInterval,omitempty"`
-	FailureThreshold             int              `json:"failureThreshold,omitempty"`
 	HealthThreshold              int              `json:"healthThreshold,omitempty"`
+	FailureThreshold             int              `json:"failureThreshold,omitempty"`
+	RequestInterval              int              `json:"requestInterval,omitempty"`
 	EnableSNI                    bool             `json:"enableSNI,omitempty"`
 	MeasureLatency               bool             `json:"measureLatency,omitempty"`
 	Disabled                     bool             `json:"disabled,omitempty"`
@@ -60,11 +62,8 @@ type HealthCheck struct {
 	Status          string                   `json:"status"`
 	Observations    []HealthCheckObservation `json:"observations"`
 	Config          HealthCheckConfig        `json:"config"`
-	// Version is a sequential counter AWS sets to 1 at creation and
-	// increments by 1 on every UpdateHealthCheck. Wire field
-	// HealthCheckVersion; UpdateHealthCheck's optional request-side
-	// HealthCheckVersion is checked against this for optimistic
-	// concurrency (see ErrHealthCheckVersionMismatch).
+	// Version is 1 at creation and increments on every UpdateHealthCheck; the
+	// request's HealthCheckVersion is checked against it (ErrHealthCheckVersionMismatch).
 	Version int64 `json:"version"`
 }
 
@@ -114,31 +113,23 @@ type DNSRegistrar interface {
 
 // HostedZone represents a Route 53 hosted zone.
 type HostedZone struct {
-	CreatedAt       time.Time `json:"createdAt"`
-	Name            string    `json:"name"`
-	ID              string    `json:"id"`
-	CallerReference string    `json:"callerReference"`
-	Comment         string    `json:"comment"`
-	// AcceleratedRecoveryStatus is "" until UpdateHostedZoneFeatures sets it to ENABLED or DISABLED.
-	AcceleratedRecoveryStatus string `json:"acceleratedRecoveryStatus,omitempty"`
-	// DelegationSetID is the ID of the reusable delegation set this zone
-	// was created with, or "" if the zone uses a system-assigned (non
-	// reusable) delegation set. Not part of the wire "HostedZone" element
-	// itself — real AWS only surfaces it via the separate DelegationSet
-	// element on CreateHostedZone/GetHostedZone responses.
+	CreatedAt              time.Time  `json:"createdAt"`
+	ChangeHistoryEnabledAt *time.Time `json:"changeHistoryEnabledAt,omitempty"`
+	// DelegationSetID is the reusable delegation set the zone was created with; "" for a system-assigned one.
 	DelegationSetID string `json:"delegationSetId,omitempty"`
-	// NameServers are the authoritative name servers for this zone, fixed
-	// at creation time: either the reusable delegation set's servers (when
-	// DelegationSetID is set) or the default pair otherwise.
+	CallerReference string `json:"callerReference"`
+	Comment         string `json:"comment"`
+	// AcceleratedRecoveryStatus is "" until UpdateHostedZoneFeatures sets ENABLED or DISABLED.
+	AcceleratedRecoveryStatus string `json:"acceleratedRecoveryStatus,omitempty"`
+	ID                        string `json:"id"`
+	Name                      string `json:"name"`
+	Tier                      string `json:"tier,omitempty"`
+	// NameServers are fixed at creation: the delegation set's servers, or the default pair.
 	NameServers            []string `json:"nameServers,omitempty"`
 	ResourceRecordSetCount int      `json:"resourceRecordSetCount"`
 	PrivateZone            bool     `json:"privateZone"`
-	// DelegationSetSourceUsed marks that this zone's own name servers have
-	// already been extracted into a reusable delegation set via
-	// CreateReusableDelegationSet's HostedZoneId parameter. Backend-internal
-	// bookkeeping only — not part of the wire "HostedZone" element — mirrors
-	// the real AWS rule that a zone's delegation set can only be marked
-	// reusable once; a second attempt returns DelegationSetAlreadyReusable.
+	// DelegationSetSourceUsed marks that this zone's name servers were already extracted into a reusable
+	// delegation set; backend-internal, not a wire field.
 	DelegationSetSourceUsed bool `json:"delegationSetSourceUsed,omitempty"`
 }
 

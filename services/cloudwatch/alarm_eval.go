@@ -39,6 +39,10 @@ func (b *InMemoryBackend) EvaluateAlarms(ctx context.Context, now time.Time) {
 	}()
 
 	for _, snap := range snaps {
+		if snap.alarm.manualStateHeld(now) {
+			continue
+		}
+
 		warming := snap.alarm.warmingUp(now)
 		if warming && snap.alarm.WarmUp.OnlyAfterEnd {
 			continue
@@ -53,7 +57,7 @@ func (b *InMemoryBackend) EvaluateAlarms(ctx context.Context, now time.Time) {
 		reason, reasonData := buildAlarmStateReason(snap.alarm, newState, detail, evalAt)
 
 		// SetAlarmState acquires its own lock and fires SNS/Lambda actions.
-		_ = b.SetAlarmState(ctx, snap.alarm.AlarmName, newState, reason, reasonData)
+		_ = b.setAlarmState(ctx, snap.alarm.AlarmName, newState, reason, reasonData, false)
 	}
 }
 
@@ -427,4 +431,10 @@ func (a MetricAlarm) warmingUp(now time.Time) bool {
 	}
 
 	return now.Before(a.AlarmConfigurationUpdatedTimestamp.Add(time.Duration(a.WarmUp.PeriodMinutes) * time.Minute))
+}
+
+// manualStateHeld reports whether a SetAlarmState value is still inside the
+// alarm's current period, so the evaluator must not overwrite it yet.
+func (a MetricAlarm) manualStateHeld(now time.Time) bool {
+	return !a.ManualStateSetAt.IsZero() && now.Before(a.ManualStateSetAt.Add(alarmPeriodDuration(a)))
 }

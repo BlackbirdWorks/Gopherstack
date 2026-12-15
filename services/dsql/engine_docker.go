@@ -167,16 +167,8 @@ func (l *dockerLauncher) assemble(
 		return nil, fmt.Errorf("dsql engine: %w", err)
 	}
 
-	port, err := portalloc.AcquireFrom(l.cfg.Ports, enginePrefix)
+	ln, port, err := portalloc.ListenFrom(ctx, l.cfg.Ports, enginePrefix, container.BindHostFor(l.cfg.Host))
 	if err != nil {
-		return nil, fmt.Errorf("dsql engine: proxy port: %w", err)
-	}
-
-	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp",
-		net.JoinHostPort(container.BindHostFor(l.cfg.Host), strconv.Itoa(port)))
-	if err != nil {
-		portalloc.ReleaseTo(l.cfg.Ports, port)
-
 		return nil, fmt.Errorf("dsql engine: proxy listen: %w", err)
 	}
 

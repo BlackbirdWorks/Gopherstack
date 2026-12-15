@@ -90,6 +90,7 @@ type InMemoryBackend struct {
 	groupsByStore            *store.Index[Group]
 	groupsByDisplayName      *store.Index[Group]
 	memberships              *store.Table[GroupMembership]
+	identityStores           *store.Table[StoreConfig]
 	membershipsByGroup       *store.Index[GroupMembership]
 	membershipsByMember      *store.Index[GroupMembership]
 	membershipsByGroupMember *store.Index[GroupMembership]

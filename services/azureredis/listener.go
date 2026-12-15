@@ -4,8 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
-	"net"
-	"strconv"
 	"sync/atomic"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/portalloc"
@@ -27,21 +25,14 @@ func openFront(
 	cfg *tls.Config,
 	admit sgfilter.Admitter,
 ) (*front, error) {
-	port, err := portalloc.AcquireFrom(alloc, label)
+	host := "127.0.0.1"
+	if alloc != nil {
+		host = "0.0.0.0"
+	}
+
+	ln, port, err := portalloc.ListenFrom(context.Background(), alloc, label, host)
 	if err != nil {
 		return nil, fmt.Errorf("allocate redis port: %w", err)
-	}
-
-	bind := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-	if alloc != nil {
-		bind = net.JoinHostPort("0.0.0.0", strconv.Itoa(port))
-	}
-
-	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", bind)
-	if err != nil {
-		portalloc.ReleaseTo(alloc, port)
-
-		return nil, fmt.Errorf("listen on %s: %w", bind, err)
 	}
 
 	if cfg != nil {

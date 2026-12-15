@@ -111,4 +111,15 @@ var (
 	// KeyManagementServiceArn is not a well-formed KMS customer managed key
 	// ARN (AWS: InvalidKMSArn, 400).
 	ErrInvalidKMSArn = errors.New("InvalidKMSArn")
+	// ErrFeatureNotEnabled is returned by the change-history reads when the
+	// hosted zone is not in a tier that includes Change History.
+	ErrFeatureNotEnabled = errors.New("FeatureNotEnabled")
+	// ErrHealthCheckSourceNotFound maps to NoSuchHealthCheckSource.
+	ErrHealthCheckSourceNotFound = errors.New("NoSuchHealthCheckSource")
+	// ErrHealthCheckSourceAlreadyExists maps to HealthCheckSourceAlreadyExists.
+	ErrHealthCheckSourceAlreadyExists = errors.New("HealthCheckSourceAlreadyExists")
+	// ErrProtectionAlreadyExists maps to ProtectionAlreadyExists.
+	ErrProtectionAlreadyExists = errors.New("ProtectionAlreadyExists")
+	// ErrInvalidPaginationToken maps to InvalidPaginationToken.
+	ErrInvalidPaginationToken = errors.New("InvalidPaginationToken")
 )

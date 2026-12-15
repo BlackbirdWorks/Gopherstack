@@ -31,6 +31,30 @@ func schemasRESTLimit(q url.Values) int {
 // on every op that has a body).
 const schemasRESTContentType = "application/json"
 
+// schemasTagsPathPrefix precedes the ARN label of TagResource, ListTagsForResource and UntagResource.
+const schemasTagsPathPrefix = "/tags/"
+
+// schemasTagsARN extracts the resource ARN from a /tags/{ResourceArn} path, accepting only schemas ARNs.
+func schemasTagsARN(path string) (string, bool) {
+	rest, ok := strings.CutPrefix(path, schemasTagsPathPrefix)
+	if !ok {
+		return "", false
+	}
+
+	parts := strings.SplitN(rest, ":", schemasARNFields)
+	if len(parts) != schemasARNFields || parts[0] != arnToken || parts[2] != schemasServiceToken {
+		return "", false
+	}
+
+	return rest, true
+}
+
+const (
+	schemasARNFields    = 6
+	arnToken            = "arn"
+	schemasServiceToken = "schemas"
+)
+
 // Real Schemas operation names (schemas@v1.37.4), factored into constants so
 // each name is a single source-level literal shared between the fabricated
 // JSON-RPC dispatch table (handler_dispatch.go's GetSupportedOperations,
@@ -68,6 +92,9 @@ const (
 	opStartDiscoverer    = "StartDiscoverer"
 	opStopDiscoverer     = "StopDiscoverer"
 
+	opTagResource          = "TagResource"
+	opUntagResource        = "UntagResource"
+	opListTagsForResource  = "ListTagsForResource"
 	opExportSchema         = "ExportSchema"
 	opGetResourcePolicy    = "GetResourcePolicy"
 	opPutResourcePolicy    = "PutResourcePolicy"
@@ -97,6 +124,7 @@ const (
 	schemasRouteDiscovererStop
 	schemasRoutePolicy
 	schemasRouteSchemaExport
+	schemasRouteTags
 )
 
 // schemasPathMatch is the result of matching a request path against the real
@@ -104,6 +132,7 @@ const (
 // template declares (schemas@v1.37.4 serializers.go's encoder.SetURI calls).
 type schemasPathMatch struct {
 	registryName  string
+	resourceArn   string
 	schemaName    string
 	schemaVersion string
 	language      string
@@ -148,6 +177,10 @@ const (
 // against serializers.go). It does not itself consider HTTP method --
 // schemasOpForRoute combines the returned kind with the method.
 func parseSchemasPath(path string) (schemasPathMatch, bool) {
+	if arn, ok := schemasTagsARN(path); ok {
+		return schemasPathMatch{kind: schemasRouteTags, resourceArn: arn}, true
+	}
+
 	if !strings.HasPrefix(strings.TrimLeft(path, "/"), "v1") {
 		return schemasPathMatch{}, false
 	}
@@ -327,6 +360,7 @@ var schemasOpForRouteFuncs = map[schemasRouteKind]func(string) string{
 	schemasRouteDiscovererStop:  schemasOpForDiscovererStop,
 	schemasRoutePolicy:          schemasOpForPolicy,
 	schemasRouteSchemaExport:    schemasOpForSchemaExport,
+	schemasRouteTags:            schemasOpForTags,
 }
 
 func schemasOpForRoute(kind schemasRouteKind, method string) string {
@@ -483,6 +517,19 @@ func schemasOpForPolicy(method string) string {
 		return opPutResourcePolicy
 	case http.MethodDelete:
 		return opDeleteResourcePolicy
+	default:
+		return ""
+	}
+}
+
+func schemasOpForTags(method string) string {
+	switch method {
+	case http.MethodPost:
+		return opTagResource
+	case http.MethodGet:
+		return opListTagsForResource
+	case http.MethodDelete:
+		return opUntagResource
 	default:
 		return ""
 	}
@@ -815,6 +862,9 @@ func (h *Handler) schemasRESTOps() map[string]schemasRESTOpFunc {
 			return h.schemasRESTGetDiscoveredSchema(c)
 		},
 		opExportSchema:         h.schemasRESTExportSchema,
+		opTagResource:          h.schemasRESTTagResource,
+		opUntagResource:        h.schemasRESTUntagResource,
+		opListTagsForResource:  h.schemasRESTListTagsForResource,
 		opCreateDiscoverer:     h.schemasRESTCreateDiscoverer,
 		opListDiscoverers:      h.schemasRESTListDiscoverers,
 		opDescribeDiscoverer:   h.schemasRESTDescribeDiscoverer,
@@ -1414,4 +1464,49 @@ func (h *Handler) schemasRESTDeleteResourcePolicy(c *echo.Context, _ schemasPath
 	}
 
 	return h.writeSchemasREST(c, map[string]any{})
+}
+
+// --- Tag ops ---
+
+func (h *Handler) schemasRESTTagResource(c *echo.Context, m schemasPathMatch) error {
+	var in struct {
+		Tags map[string]string `json:"tags"`
+	}
+	if err := schemasRESTDecodeBody(c.Request(), &in); err != nil {
+		return h.writeSchemasRESTError(c, err)
+	}
+
+	if len(in.Tags) == 0 {
+		return h.writeSchemasRESTError(c, fmt.Errorf("%w: tags is required", ErrInvalidParameter))
+	}
+
+	if err := h.Backend.TagSchemasResource(m.resourceArn, in.Tags); err != nil {
+		return h.writeSchemasRESTError(c, err)
+	}
+
+	return c.NoContent(http.StatusNoContent)
+}
+
+func (h *Handler) schemasRESTUntagResource(c *echo.Context, m schemasPathMatch) error {
+	keys := c.Request().URL.Query()["tagKeys"]
+	if len(keys) == 0 {
+		return h.writeSchemasRESTError(c, fmt.Errorf("%w: tagKeys is required", ErrInvalidParameter))
+	}
+
+	if err := h.Backend.UntagSchemasResource(m.resourceArn, keys); err != nil {
+		return h.writeSchemasRESTError(c, err)
+	}
+
+	return c.NoContent(http.StatusNoContent)
+}
+
+func (h *Handler) schemasRESTListTagsForResource(c *echo.Context, m schemasPathMatch) error {
+	tags, err := h.Backend.ListSchemasResourceTags(m.resourceArn)
+	if err != nil {
+		return h.writeSchemasRESTError(c, err)
+	}
+
+	return h.writeSchemasREST(c, struct {
+		Tags map[string]string `json:"tags"`
+	}{Tags: tags})
 }

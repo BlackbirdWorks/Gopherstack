@@ -156,6 +156,7 @@ type xmlAlarmIdentifier struct {
 
 type xmlHealthCheckConfig struct {
 	AlarmIdentifier              *xmlAlarmIdentifier `xml:"AlarmIdentifier,omitempty"`
+	EndpointType                 string              `xml:"EndpointType,omitempty"`
 	IPAddress                    string              `xml:"IPAddress,omitempty"`
 	FullyQualifiedDomainName     string              `xml:"FullyQualifiedDomainName,omitempty"`
 	ResourcePath                 string              `xml:"ResourcePath,omitempty"`
@@ -163,12 +164,13 @@ type xmlHealthCheckConfig struct {
 	InsufficientDataHealthStatus string              `xml:"InsufficientDataHealthStatus,omitempty"`
 	RoutingControlArn            string              `xml:"RoutingControlArn,omitempty"`
 	Type                         string              `xml:"Type"`
+	HealthCheckSourceID          string              `xml:"HealthCheckSourceId,omitempty"`
 	Regions                      []string            `xml:"Regions>Region,omitempty"`
 	ChildHealthChecks            []string            `xml:"ChildHealthChecks>ChildHealthCheck,omitempty"`
 	Port                         int                 `xml:"Port,omitempty"`
-	RequestInterval              int                 `xml:"RequestInterval,omitempty"`
-	FailureThreshold             int                 `xml:"FailureThreshold,omitempty"`
 	HealthThreshold              int                 `xml:"HealthThreshold,omitempty"`
+	FailureThreshold             int                 `xml:"FailureThreshold,omitempty"`
+	RequestInterval              int                 `xml:"RequestInterval,omitempty"`
 	EnableSNI                    bool                `xml:"EnableSNI,omitempty"`
 	MeasureLatency               bool                `xml:"MeasureLatency,omitempty"`
 	Disabled                     bool                `xml:"Disabled,omitempty"`
@@ -190,10 +192,11 @@ type xmlCreateHealthCheckRequest struct {
 }
 
 type xmlUpdateHealthCheckRequest struct {
-	AlarmIdentifier              *xmlAlarmIdentifier `xml:"AlarmIdentifier"`
 	Inverted                     *bool               `xml:"Inverted"`
 	HealthCheckVersion           *int64              `xml:"HealthCheckVersion"`
+	AlarmIdentifier              *xmlAlarmIdentifier `xml:"AlarmIdentifier"`
 	XMLName                      xml.Name            `xml:"UpdateHealthCheckRequest"`
+	HealthCheckSourceID          string              `xml:"HealthCheckSourceId,omitempty"`
 	IPAddress                    string              `xml:"IPAddress,omitempty"`
 	FullyQualifiedDomainName     string              `xml:"FullyQualifiedDomainName,omitempty"`
 	ResourcePath                 string              `xml:"ResourcePath,omitempty"`
@@ -201,8 +204,8 @@ type xmlUpdateHealthCheckRequest struct {
 	InsufficientDataHealthStatus string              `xml:"InsufficientDataHealthStatus,omitempty"`
 	RoutingControlArn            string              `xml:"RoutingControlArn,omitempty"`
 	Regions                      []string            `xml:"Regions>Region,omitempty"`
-	ChildHealthChecks            []string            `xml:"ChildHealthChecks>ChildHealthCheck,omitempty"`
 	ResetElements                []string            `xml:"ResetElements>ResettableElementName,omitempty"`
+	ChildHealthChecks            []string            `xml:"ChildHealthChecks>ChildHealthCheck,omitempty"`
 	Port                         int                 `xml:"Port,omitempty"`
 	RequestInterval              int                 `xml:"RequestInterval,omitempty"`
 	FailureThreshold             int                 `xml:"FailureThreshold,omitempty"`
@@ -280,6 +283,8 @@ func toXMLHealthCheck(hc *HealthCheck) xmlHealthCheck {
 		Inverted:                     hc.Config.Inverted,
 		ChildHealthChecks:            hc.Config.ChildHealthChecks,
 		Regions:                      hc.Config.Regions,
+		EndpointType:                 hc.Config.EndpointType,
+		HealthCheckSourceID:          hc.Config.HealthCheckSourceID,
 	}
 
 	if hc.Config.AlarmIdentifier != nil {
@@ -344,6 +349,8 @@ func (h *Handler) createHealthCheck(c *echo.Context) error {
 		Inverted:                     req.Config.Inverted,
 		ChildHealthChecks:            req.Config.ChildHealthChecks,
 		Regions:                      req.Config.Regions,
+		EndpointType:                 req.Config.EndpointType,
+		HealthCheckSourceID:          req.Config.HealthCheckSourceID,
 	}
 
 	if req.Config.AlarmIdentifier != nil {
@@ -462,6 +469,10 @@ func mergeHealthCheckUpdateStrings(cfg HealthCheckConfig, req xmlUpdateHealthChe
 
 	if req.RoutingControlArn != "" {
 		cfg.RoutingControlArn = req.RoutingControlArn
+	}
+
+	if req.HealthCheckSourceID != "" {
+		cfg.HealthCheckSourceID = req.HealthCheckSourceID
 	}
 
 	return cfg

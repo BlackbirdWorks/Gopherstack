@@ -152,6 +152,12 @@ var arnCollectorFuncs = []func(*InMemoryBackend) []string{
 	func(b *InMemoryBackend) []string {
 		return arnsOf(b.spaces.All(), func(v *storedSpace) string { return v.Arn })
 	},
+	func(b *InMemoryBackend) []string {
+		return arnsOf(b.accessControlApps.All(), func(v *storedAccessControlApplication) string { return v.Arn })
+	},
+	func(b *InMemoryBackend) []string {
+		return arnsOf(b.inboundConnectors.All(), func(v *storedInboundConnector) string { return v.Arn })
+	},
 }
 
 // arnsOf projects a slice of stored values down to their Arn field via get,

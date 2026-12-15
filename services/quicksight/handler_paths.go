@@ -88,28 +88,32 @@ var resourceTypeDispatchTable = sync.OnceValue(func() map[string]resourceTypeCla
 		pathSegAutomationGroups:    classifyAutomationPaths,
 		pathSegFlows:               classifyFlowPaths,
 		pathSegAgents:              classifyAgentPaths,
-		pathSegKnowledgeBases:      classifyKnowledgeBasePaths,
-		pathSegSpaces:              classifySpacePaths,
-		pathSegQuickIndex:          classifyQuickIndexPaths,
-		pathSegApps:                classifyAppPaths,
-		pathSegResource2:           classifyResourceFoldersPaths,
-		pathSegCustomizations:      classifyCustomizationPaths,
-		pathSegCustomPermission:    classifyAccountCustomPermissionPaths,
-		pathSegSettings:            classifyAccountSettingsPaths,
-		pathSegDashboardsQACfg:     classifyDashboardsQAPaths,
-		pathSegDefaultQBiz:         classifyDefaultQBizPaths,
-		pathSegIPRestriction:       classifyIPRestrictionPaths,
-		pathSegKeyRegistration:     classifyKeyRegistrationPaths,
-		pathSegQPersonalization:    classifyQPersonalizationPaths,
-		pathSegQSearchConfig:       classifyQSearchConfigPaths,
-		pathSegEmbedUrl:            classifyEmbedURLPaths,
-		pathSegPublicSharing:       classifySingleOpPut(opUpdatePublicSharingSettings),
-		pathSegSPICECapacity:       classifySingleOpPost(opUpdateSPICECapacity),
-		pathSegSessionEmbedUrl:     classifySingleOpGet(opGetSessionEmbedUrl),
-		pathSegIdentityContext:     classifySingleOpPost(opGetIdentityContext),
-		pathSegAppTokenGrant:       classifySingleOpPut(opUpdateAppTokenGrant),
-		pathSegQA:                  classifyQAPaths,
-		pathSegDataLossPrevention:  classifyDlpSettingPaths,
+		pathSegKnowledgeBases:      classifyKnowledgeBaseRequest,
+		pathSegAccessControlApps:   classifyAccessControlPaths,
+		pathSegInboundConnectors:   classifyInboundConnectorPaths,
+
+		pathSegAccountResourcePermissions: classifyResourcePermissionsPaths,
+		pathSegSpaces:                     classifySpacePaths,
+		pathSegQuickIndex:                 classifyQuickIndexPaths,
+		pathSegApps:                       classifyAppPaths,
+		pathSegResource2:                  classifyResourceFoldersPaths,
+		pathSegCustomizations:             classifyCustomizationPaths,
+		pathSegCustomPermission:           classifyAccountCustomPermissionPaths,
+		pathSegSettings:                   classifyAccountSettingsPaths,
+		pathSegDashboardsQACfg:            classifyDashboardsQAPaths,
+		pathSegDefaultQBiz:                classifyDefaultQBizPaths,
+		pathSegIPRestriction:              classifyIPRestrictionPaths,
+		pathSegKeyRegistration:            classifyKeyRegistrationPaths,
+		pathSegQPersonalization:           classifyQPersonalizationPaths,
+		pathSegQSearchConfig:              classifyQSearchConfigPaths,
+		pathSegEmbedUrl:                   classifyEmbedURLPaths,
+		pathSegPublicSharing:              classifySingleOpPut(opUpdatePublicSharingSettings),
+		pathSegSPICECapacity:              classifySingleOpPost(opUpdateSPICECapacity),
+		pathSegSessionEmbedUrl:            classifySingleOpGet(opGetSessionEmbedUrl),
+		pathSegIdentityContext:            classifySingleOpPost(opGetIdentityContext),
+		pathSegAppTokenGrant:              classifySingleOpPut(opUpdateAppTokenGrant),
+		pathSegQA:                         classifyQAPaths,
+		pathSegDataLossPrevention:         classifyDlpSettingPaths,
 	}
 })
 
@@ -194,6 +198,11 @@ func classifyRequest(method, path string) (string, string) {
 	// doc comment in handler.go)
 	if n >= 1 && segs[0] == pathSegGovernance {
 		return classifyGovernancePaths(method, segs, n)
+	}
+
+	// /governance-policy-mgmt/accounts/{id}/policy-assignments/... -- policy assignments
+	if n >= 1 && segs[0] == pathSegPolicyMgmt {
+		return classifyPolicyAssignmentPaths(method, segs)
 	}
 
 	// All remaining paths start with /accounts/{accountId}

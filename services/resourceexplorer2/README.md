@@ -9,13 +9,14 @@
 | --- | --- |
 | PARITY entries audited | 29 (29 ok) |
 | Feature families | 5 (5 ok) |
-| Known gaps | 1 |
+| Known gaps | 2 |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
+- Not implemented, no operation or service creates the resource they read: GetServiceView, ListServiceViews and ListStreamingAccessForServices (service views and streaming access are provisioned by other AWS services, not through this API).
 - Search: ECS daemons do not appear tagged or untagged; their creation tags live on the Daemon record, not in the ECS resource tag store the tagging aggregation and InventoryResources read
 
 ### Structural gaps

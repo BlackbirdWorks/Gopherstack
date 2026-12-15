@@ -76,6 +76,7 @@ type MetricAlarm struct {
 	CreatedAt                          time.Time              `json:"AlarmCreatedAt"`
 	StateTransitionedTimestamp         time.Time              `json:"StateTransitionedTimestamp"`
 	StateUpdatedTimestamp              time.Time              `json:"StateUpdatedTimestamp"`
+	ManualStateSetAt                   time.Time              `json:"ManualStateSetAt,omitzero"`
 	AlarmConfigurationUpdatedTimestamp time.Time              `json:"AlarmConfigurationUpdatedTimestamp"`
 	AlarmDescription                   string                 `json:"AlarmDescription,omitempty"`
 	AlarmArn                           string                 `json:"AlarmArn"`
