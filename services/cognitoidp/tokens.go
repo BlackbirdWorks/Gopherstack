@@ -184,6 +184,7 @@ type TokenResult struct {
 // TokenParams holds the inputs for token issuance.
 type TokenParams struct {
 	Overrides             *preTokenOverride `json:"-"`
+	Actor                 map[string]any    `json:"-"`
 	Attributes            map[string]string `json:"attributes,omitempty"`
 	ClaimsToAddOrOverride map[string]string `json:"claimsToAddOrOverride,omitempty"`
 	ClientID              string            `json:"clientID,omitempty"`
@@ -196,6 +197,7 @@ type TokenParams struct {
 	Groups                []string          `json:"groups,omitempty"`
 	ClaimsToSuppress      []string          `json:"claimsToSuppress,omitempty"`
 	Roles                 []string          `json:"roles,omitempty"`
+	Audiences             []string          `json:"-"`
 	AuthTime              int64             `json:"authTime,omitempty"`
 	// AuthSeq is a monotonic per-mint sequence number (InMemoryBackend.tokenSeq),
 	// distinct from AuthTime: AuthTime is real-AWS-shaped (JWT NumericDate,
@@ -342,6 +344,8 @@ func (t *tokenIssuer) signIDToken(p TokenParams, now time.Time, idExpiry time.Du
 		idClaims[claimCognitoGroups] = p.Groups
 	}
 
+	p.applyExchange(idClaims)
+
 	if len(p.Roles) > 0 {
 		idClaims[claimCognitoRoles] = p.Roles
 	}
@@ -452,6 +456,8 @@ func (t *tokenIssuer) signAccessToken(
 		accessClaims[claimCognitoGroups] = p.Groups
 	}
 
+	p.applyExchange(accessClaims)
+
 	if p.OriginJTI != "" {
 		accessClaims[claimOriginJTI] = p.OriginJTI
 	}
@@ -520,6 +526,13 @@ func (t *tokenIssuer) Issue(p TokenParams) (*TokenResult, error) {
 
 // ParseAccessToken validates and parses an access token, returning its claims.
 func (t *tokenIssuer) ParseAccessToken(tokenString string) (jwt.MapClaims, error) {
+	return t.parseToken(tokenString, tokenUseAccess)
+}
+
+// parseToken validates a signed token and requires its token_use claim to equal use.
+// AWS Cognito stamps every token with "access" or "id"; operations that take one kind
+// must reject the other.
+func (t *tokenIssuer) parseToken(tokenString, use string) (jwt.MapClaims, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
 			return nil, fmt.Errorf("%w: unexpected signing method", ErrInvalidToken)
@@ -536,12 +549,8 @@ func (t *tokenIssuer) ParseAccessToken(tokenString string) (jwt.MapClaims, error
 		return nil, fmt.Errorf("%w: token claims are not valid", ErrInvalidToken)
 	}
 
-	// AWS Cognito stamps every token with a "token_use" claim ("access" or
-	// "id"). Access-token operations (GetUser, GlobalSignOut, etc.) must reject
-	// an ID token presented in place of an access token, otherwise an ID token
-	// is silently accepted where an access token is required.
-	if tu, _ := claims[claimTokenUse].(string); tu != tokenUseAccess {
-		return nil, fmt.Errorf("%w: token is not an access token", ErrInvalidToken)
+	if tu, _ := claims[claimTokenUse].(string); tu != use {
+		return nil, fmt.Errorf("%w: token is not an %s token", ErrInvalidToken, use)
 	}
 
 	return claims, nil
@@ -550,4 +559,16 @@ func (t *tokenIssuer) ParseAccessToken(tokenString string) (jwt.MapClaims, error
 // jwksResponseJSON serializes JWKSResponse as JSON bytes.
 func jwksResponseJSON(r JWKSResponse) ([]byte, error) {
 	return json.Marshal(r, jsonx.V1())
+}
+
+const claimAct = "act"
+
+func (p TokenParams) applyExchange(claims jwt.MapClaims) {
+	if p.Actor != nil {
+		claims[claimAct] = p.Actor
+	}
+
+	if len(p.Audiences) > 0 {
+		claims[claimAud] = p.Audiences
+	}
 }

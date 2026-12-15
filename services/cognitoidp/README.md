@@ -7,15 +7,17 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 71 (71 ok) |
-| Known gaps | 3 |
+| PARITY entries audited | 74 (74 ok) |
+| Known gaps | 5 |
 | Structural gaps (can't be emulated) | 3 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- service/cognitoidentityprovider@v1.81.0 ops still not implemented: CancelPointInTimeRecovery, DescribePointInTimeRecovery, InitiatePointInTimeRecovery, ListPointInTimeRecoveries, StartPointInTimeRecovery (need historical user-data versioning / time travel); ListClientMetadataURLs, UpdateClientMetadataURLState (need hosted-UI fetching of client-ID metadata documents, not modelled); GetDerivedToken (RFC 8693 token exchange with act claims, not modelled).
+- service/cognitoidentityprovider@v1.81.0 ops still not implemented: CancelPointInTimeRecovery, DescribePointInTimeRecovery, InitiatePointInTimeRecovery, ListPointInTimeRecoveries, StartPointInTimeRecovery. They need a time-indexed history of user data (users, groups, memberships, MFA, passkeys) to compute the preview and restore state, plus write pausing across every pool-mutating operation; user rows are mutated in place at about 40 call sites under the backend lock, so no change journal exists to replay, and a state-sampling journal was not built in this pass.
+- GetDerivedToken: only Amazon Cognito access and ID tokens of the app client's own pool are exchanged; SAML2 subject/actor tokens and SubjectTokenProviderName/ActorTokenProviderName (third-party issuers validated against the pool's registered SAML or OIDC providers) are rejected with InvalidParameterException.
+- ListClientMetadataURLs/UpdateClientMetadataURLState: the URL cache is filled and dropped only through UpdateClientMetadataURLState (REFRESH fetches the document over HTTPS through pkgs/httpclient); the hosted-UI /oauth2/authorize endpoint does not accept a URL client_id, so it never reads or populates this cache.
 - Federation (gopherstack-49qct.35 follow-up): SAML SHA-1 signatures and digests are rejected, encrypted NameID (EncryptedID) in LogoutRequest is rejected, SLO is single-session per IdP (no cross-IdP fan-out), RSA-1.5 key transport is refused by design. Social providers (Google, Facebook, LoginWithAmazon, SignInWithApple) share the OIDC code path with built-in endpoint defaults; DescribeIdentityProvider does not echo those defaults, Google people-API attributes and Apple's first-login `user` form field are not read, and no live provider is exercised in tests.
 - Passkeys / ESDK: the userpool-id encryption context in custom-sender messages is not published (checked user-pool-lambda-custom-sender-triggers, custom-sms-sender and custom-email-sender pages); attestation verification covers formats go-webauthn supports with no FIDO MDS trust anchors
 

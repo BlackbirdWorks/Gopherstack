@@ -21,11 +21,8 @@ func TestSDKCompleteness(t *testing.T) {
 	sdkcheck.CheckCompleteness(t, &cognitoidpsdk.Client{}, h.GetSupportedOperations(), []string{
 		"CancelPointInTimeRecovery",
 		"DescribePointInTimeRecovery",
-		"GetDerivedToken",
 		"InitiatePointInTimeRecovery",
-		"ListClientMetadataURLs",
 		"ListPointInTimeRecoveries",
 		"StartPointInTimeRecovery",
-		"UpdateClientMetadataURLState",
 	})
 }

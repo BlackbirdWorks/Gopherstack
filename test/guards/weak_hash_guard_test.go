@@ -19,6 +19,8 @@ import (
 // credential. See gopherstack-ziv9.
 func allowedWeakHashFiles() map[string]string {
 	return map[string]string{
+		// S3 Tables PutRows accepts a SHA1 payload checksum (x-amz-checksum-sha1); integrity check, never a credential.
+		"services/s3tables/put_rows.go": "S3 Tables PutRows SHA1 payload checksum parity",
 		// SAM's LogicalIdGenerator suffixes generated logical ids with a SHA-1 prefix; stable ids, never a credential.
 		"services/cloudformation/sam_hash.go": "SAM LogicalIdGenerator SHA-1 logical id suffix parity",
 		// SPARQL 1.1 defines MD5() and SHA1() as query builtins over caller-supplied literals; never credentials.

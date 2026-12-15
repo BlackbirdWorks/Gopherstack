@@ -15122,11 +15122,11 @@ PUT	localhost:4566	/file-systems/xfilesy/synchronization-configuration	s3files		
 POST	localhost:4566	/resource-tags/xresour	s3files				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3Files	S3Files
 DELETE	localhost:4566	/resource-tags/xresour	s3files				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3Files	S3Files
 PUT	localhost:4566	/mount-targets/xmountt	s3files				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3files#1.0.0	S3Files	S3Files
-POST	localhost:4566	/complete-table-migration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
-POST	localhost:4566	/complete-table-migration	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
-POST	s3tables.us-east-1.amazonaws.com	/complete-table-migration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
-POST	localhost:4566	/complete-table-migration?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Fs3tables%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
-POST	localhost:4566	/complete-table-migration						S3	S3
+POST	localhost:4566	/complete-table-migration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
+POST	localhost:4566	/complete-table-migration	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
+POST	s3tables.us-east-1.amazonaws.com	/complete-table-migration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
+POST	localhost:4566	/complete-table-migration?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Fs3tables%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
+POST	localhost:4566	/complete-table-migration						S3tables	S3tables
 PUT	localhost:4566	/namespaces/xtableb	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 PUT	localhost:4566	/namespaces/xtableb	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 PUT	s3tables.us-east-1.amazonaws.com	/namespaces/xtableb	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
@@ -15187,7 +15187,7 @@ GET	localhost:4566	/tables/xtableb/xnamesp/xname/storage-class	s3tables				User-
 GET	localhost:4566	/namespaces/xtableb	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/storagelens	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/buckets	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
-GET	localhost:4566	/list-table-migrations	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
+GET	localhost:4566	/list-table-migrations	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/tables/xtableb	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 GET	localhost:4566	/tag/xresour	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 POST	localhost:4566	/tables/rows	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
@@ -15204,12 +15204,12 @@ PUT	localhost:4566	/tables/xtableb/xnamesp/xname/policy	s3tables				User-Agent:a
 PUT	localhost:4566	/table-record-expiration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 PUT	localhost:4566	/table-replication	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 PUT	localhost:4566	/tables/xtableb/xnamesp/xname/rename	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
-POST	localhost:4566	/start-table-migration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
-POST	localhost:4566	/sync-table-migration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
+POST	localhost:4566	/start-table-migration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
+POST	localhost:4566	/sync-table-migration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 POST	localhost:4566	/tag/xresour	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 DELETE	localhost:4566	/tag/xresour	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 PUT	localhost:4566	/tables/xtableb/xnamesp/xname/metadata-location	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
-POST	localhost:4566	/update-table-migration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3	S3
+POST	localhost:4566	/update-table-migration	s3tables				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3tables#1.0.0	S3tables	S3tables
 POST	localhost:4566	/CreateIndex	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/CreateIndex	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	s3vectors.us-east-1.amazonaws.com	/CreateIndex	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
@@ -19775,6 +19775,10 @@ GET	localhost:4566	/commands/key.txt	s3					IoT	IoT
 PUT	localhost:4566	/commands/key.txt	s3	application/octet-stream		body		IoT	IoT
 GET	localhost:4566	/commands/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	IoT	IoT
 HEAD	localhost:4566	/commands	s3					IoT	IoT
+GET	localhost:4566	/complete-table-migration/key.txt	s3					S3tables	S3tables
+PUT	localhost:4566	/complete-table-migration/key.txt	s3	application/octet-stream		body		S3tables	S3tables
+GET	localhost:4566	/complete-table-migration/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3tables	S3tables
+HEAD	localhost:4566	/complete-table-migration	s3					S3tables	S3tables
 GET	localhost:4566	/configuration/key.txt	s3					Omics	Omics
 PUT	localhost:4566	/configuration/key.txt	s3	application/octet-stream		body		Omics	Omics
 GET	localhost:4566	/configuration/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	Omics	Omics
@@ -20451,6 +20455,10 @@ GET	localhost:4566	/list-orders/key.txt	s3					S3	S3
 PUT	localhost:4566	/list-orders/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/list-orders/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/list-orders	s3					S3	S3
+GET	localhost:4566	/list-table-migrations/key.txt	s3					S3tables	S3tables
+PUT	localhost:4566	/list-table-migrations/key.txt	s3	application/octet-stream		body		S3tables	S3tables
+GET	localhost:4566	/list-table-migrations/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3tables	S3tables
+HEAD	localhost:4566	/list-table-migrations	s3					S3tables	S3tables
 GET	localhost:4566	/listEdgeAgentConfigurations/key.txt	s3					S3	S3
 PUT	localhost:4566	/listEdgeAgentConfigurations/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/listEdgeAgentConfigurations/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
@@ -21219,6 +21227,10 @@ GET	localhost:4566	/start-/key.txt	s3					S3	S3
 PUT	localhost:4566	/start-/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/start-/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/start-	s3					S3	S3
+GET	localhost:4566	/start-table-migration/key.txt	s3					S3tables	S3tables
+PUT	localhost:4566	/start-table-migration/key.txt	s3	application/octet-stream		body		S3tables	S3tables
+GET	localhost:4566	/start-table-migration/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3tables	S3tables
+HEAD	localhost:4566	/start-table-migration	s3					S3tables	S3tables
 GET	localhost:4566	/startEdgeConfigurationUpdate/key.txt	s3					S3	S3
 PUT	localhost:4566	/startEdgeConfigurationUpdate/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/startEdgeConfigurationUpdate/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
@@ -21251,6 +21263,10 @@ GET	localhost:4566	/supported-resource-types/key.txt	s3					S3	S3
 PUT	localhost:4566	/supported-resource-types/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/supported-resource-types/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/supported-resource-types	s3					S3	S3
+GET	localhost:4566	/sync-table-migration/key.txt	s3					S3tables	S3tables
+PUT	localhost:4566	/sync-table-migration/key.txt	s3	application/octet-stream		body		S3tables	S3tables
+GET	localhost:4566	/sync-table-migration/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3tables	S3tables
+HEAD	localhost:4566	/sync-table-migration	s3					S3tables	S3tables
 GET	localhost:4566	/table-bucket-replication/key.txt	s3					S3tables	S3tables
 PUT	localhost:4566	/table-bucket-replication/key.txt	s3	application/octet-stream		body		S3tables	S3tables
 GET	localhost:4566	/table-bucket-replication/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3tables	S3tables
@@ -21383,6 +21399,10 @@ GET	localhost:4566	/update-/key.txt	s3					S3	S3
 PUT	localhost:4566	/update-/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/update-/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/update-	s3					S3	S3
+GET	localhost:4566	/update-table-migration/key.txt	s3					S3tables	S3tables
+PUT	localhost:4566	/update-table-migration/key.txt	s3	application/octet-stream		body		S3tables	S3tables
+GET	localhost:4566	/update-table-migration/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3tables	S3tables
+HEAD	localhost:4566	/update-table-migration	s3					S3tables	S3tables
 GET	localhost:4566	/updateDataRetention/key.txt	s3					S3	S3
 PUT	localhost:4566	/updateDataRetention/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/updateDataRetention/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3

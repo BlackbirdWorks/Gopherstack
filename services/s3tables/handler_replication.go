@@ -127,30 +127,52 @@ func (h *Handler) handleGetTableReplicationStatus(ctx context.Context, r *http.R
 		return nil, fmt.Errorf("%w: tableArn is required", errInvalidRequest)
 	}
 
-	if err := h.Backend.ValidateTableExists(tableArn); err != nil {
+	statuses, err := h.Backend.TableReplicationDestinations(tableArn)
+	if err != nil {
 		return nil, err
 	}
 
 	log := logger.Load(ctx)
 	log.InfoContext(ctx, "s3tables: got table replication status", "tableArn", tableArn)
 
-	destinations := []map[string]any{}
+	destinations := make([]map[string]any, 0, len(statuses))
 
-	if cfg, err := h.Backend.GetTableReplicationConfig(tableArn); err == nil {
-		for _, rule := range cfg.Rules {
-			for _, dest := range rule.Destinations {
-				destinations = append(destinations, map[string]any{
-					"destinationTableBucketArn": dest.DestinationTableBucketARN,
-					"replicationStatus":         replicationStatusCompletedLower,
-				})
-			}
+	for _, st := range statuses {
+		d := map[string]any{
+			"destinationTableBucketArn": st.DestinationTableBucketARN,
+			"replicationStatus":         st.Status,
 		}
+
+		if st.DestinationTableARN != "" {
+			d["destinationTableArn"] = st.DestinationTableARN
+		}
+
+		if st.FailureMessage != "" {
+			d["failureMessage"] = st.FailureMessage
+		}
+
+		destinations = append(destinations, d)
 	}
 
 	return json.Marshal(map[string]any{
 		"sourceTableArn": tableArn,
 		"destinations":   destinations,
 	}, jsonx.V1())
+}
+
+func (h *Handler) handleDisassociateTableReplication(ctx context.Context, r *http.Request, _ []byte) ([]byte, error) {
+	tableArn := r.URL.Query().Get(keyTableArnLower)
+	if tableArn == "" {
+		return nil, fmt.Errorf("%w: tableArn is required", errInvalidRequest)
+	}
+
+	if err := h.Backend.DisassociateTableReplication(tableArn); err != nil {
+		return nil, err
+	}
+
+	logger.Load(ctx).InfoContext(ctx, "s3tables: disassociated table replication", "tableArn", tableArn)
+
+	return []byte("{}"), nil
 }
 
 // putTableRecordExpirationRequest is the request body for PutTableRecordExpirationConfiguration.

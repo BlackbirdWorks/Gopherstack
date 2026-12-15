@@ -21,22 +21,29 @@ import (
 )
 
 const (
-	keyArn               = "arn"
-	keyName              = "name"
-	keyOwnerAccountID    = "ownerAccountId"
-	keyCreatedAt         = "createdAt"
-	keyTableBucketARN    = "tableBucketARN"
-	keyTableBucketID     = "tableBucketId"
-	keyConfiguration     = "configuration"
-	keyTableARN          = "tableARN"
-	keyStatusField       = "status"
-	keyVersionToken      = "versionToken"
-	keyMetadataLocation  = "metadataLocation"
-	keyNamespace         = "namespace"
-	keyCreatedBy         = "createdBy"
-	keyNamespaceID       = "namespaceId"
-	keyContinuationToken = "continuationToken"
-	keyTableArnLower     = "tableArn"
+	keyArn                = "arn"
+	opStartTableMigration = "StartTableMigration"
+	opSyncTableMigration  = "SyncTableMigration"
+	keySourceID           = "source-id"
+	keyTransform          = "transform"
+	keyName               = "name"
+	keyOwnerAccountID     = "ownerAccountId"
+	keyCreatedAt          = "createdAt"
+	keyTableBucketARN     = "tableBucketARN"
+	keyTableBucketID      = "tableBucketId"
+	keyConfiguration      = "configuration"
+	keyTableARN           = "tableARN"
+	keyStatusField        = "status"
+	keyVersionToken       = "versionToken"
+	keyMetadataLocation   = "metadataLocation"
+	keyNamespace          = "namespace"
+	keyCreatedBy          = "createdBy"
+	keyNamespaceID        = "namespaceId"
+	keyContinuationToken  = "continuationToken"
+	keyTableArnLower      = "tableArn"
+	segDisassociate       = "disassociate"
+	segRows               = "rows"
+	segChannel            = "channel"
 )
 
 const (
@@ -73,6 +80,7 @@ const (
 	// no actual cross-bucket data copy, every configured destination is
 	// reported as already "completed".
 	replicationStatusCompletedLower = "completed"
+	replicationStatusFailedLower    = "failed"
 )
 
 const maxListLimit = 1000
@@ -84,11 +92,12 @@ var (
 
 // Handler is the HTTP handler for the AWS S3 Tables API.
 type Handler struct {
-	peers          *regionpeers.Set[Handler]
-	metadataWriter MetadataWriter
-	Backend        *InMemoryBackend
-	AccountID      string
-	Region         string
+	peers           *regionpeers.Set[Handler]
+	metadataWriter  MetadataWriter
+	migrationSource MigrationSource
+	Backend         *InMemoryBackend
+	AccountID       string
+	Region          string
 }
 
 // NewHandler creates a new S3 Tables handler.
@@ -106,6 +115,7 @@ func (h *Handler) Name() string { return "S3tables" }
 // GetSupportedOperations returns the list of supported S3 Tables operations.
 func (h *Handler) GetSupportedOperations() []string {
 	return []string{
+		"CompleteTableMigration",
 		"CreateNamespace",
 		"CreateTable",
 		"CreateTableBucket",
@@ -119,6 +129,8 @@ func (h *Handler) GetSupportedOperations() []string {
 		"DeleteTableBucketReplication",
 		"DeleteTablePolicy",
 		"DeleteTableReplication",
+		"DisassociateTableReplication",
+		"GetChannel",
 		"GetNamespace",
 		"GetStorageLensConfiguration",
 		"GetTable",
@@ -134,6 +146,7 @@ func (h *Handler) GetSupportedOperations() []string {
 		"GetTableMaintenanceConfiguration",
 		"GetTableMaintenanceJobStatus",
 		"GetTableMetadataLocation",
+		"GetTableMigration",
 		"GetTablePolicy",
 		"GetTableRecordExpirationConfiguration",
 		"GetTableRecordExpirationJobStatus",
@@ -143,8 +156,10 @@ func (h *Handler) GetSupportedOperations() []string {
 		"ListNamespaces",
 		"ListStorageLensConfigurations",
 		"ListTableBuckets",
+		"ListTableMigrations",
 		"ListTables",
 		"ListTagsForResource",
+		"PutRows",
 		"PutStorageLensConfiguration",
 		"PutTableBucketEncryption",
 		"PutTableBucketLogging",
@@ -158,9 +173,12 @@ func (h *Handler) GetSupportedOperations() []string {
 		"PutTableRecordExpirationConfiguration",
 		"PutTableReplication",
 		"RenameTable",
+		opStartTableMigration,
+		opSyncTableMigration,
 		"TagResource",
 		"UntagResource",
 		"UpdateTableMetadataLocation",
+		"UpdateTableMigration",
 	}
 }
 
@@ -190,6 +208,7 @@ func (h *Handler) RouteMatcher() service.Matcher {
 			strings.HasPrefix(path, "/table-replication") ||
 			strings.HasPrefix(path, "/table-record-expiration") ||
 			strings.HasPrefix(path, "/replication-status") ||
+			isMigrationPath(path) ||
 			strings.HasPrefix(path, "/table-record-expiration-job-status") ||
 			strings.HasPrefix(path, "/tag/")
 	}
@@ -266,7 +285,12 @@ func (h *Handler) homeHandler() echo.HandlerFunc {
 			return c.NoContent(http.StatusNoContent)
 		}
 
-		return c.JSONBlob(http.StatusOK, result)
+		status := http.StatusOK
+		if op == opStartTableMigration || op == opSyncTableMigration {
+			status = http.StatusAccepted
+		}
+
+		return c.JSONBlob(status, result)
 	}
 }
 
@@ -295,11 +319,19 @@ func (h *Handler) routeRequest(r *http.Request) (string, dispatchFunc) {
 	case "table-bucket-replication":
 		return h.routeTableBucketReplication(method, r)
 	case "table-replication":
+		if len(segs) == 2 && segs[1] == segDisassociate && method == http.MethodPut {
+			return "DisassociateTableReplication", h.handleDisassociateTableReplication
+		}
+
 		return h.routeTableReplication(method, r)
 	case "table-record-expiration":
 		return h.routeTableRecordExpiration(method, r)
 	case "tag":
 		return h.routeTag(segs, method)
+	}
+
+	if op, fn := h.routeMigrations(segs[0], method); op != "" {
+		return op, fn
 	}
 
 	return h.routeGetOnly(segs[0], method)
@@ -443,7 +475,26 @@ func (h *Handler) routeNamespaces(segs []string, method string) (string, dispatc
 	return "", nil
 }
 
+func (h *Handler) routeTableDataPlane(segs []string, method string) (string, dispatchFunc) {
+	if len(segs) != 2 { //nolint:mnd // bucket ARN prefix + sub-path
+		return "", nil
+	}
+
+	switch {
+	case segs[1] == segRows && method == http.MethodPost:
+		return "PutRows", h.handlePutRows
+	case segs[1] == segChannel && method == http.MethodGet:
+		return "GetChannel", h.handleGetChannel
+	}
+
+	return "", nil
+}
+
 func (h *Handler) routeTables(segs []string, method string, r *http.Request) (string, dispatchFunc) {
+	if op, fn := h.routeTableDataPlane(segs, method); op != "" {
+		return op, fn
+	}
+
 	switch len(segs) {
 	case 2: //nolint:mnd // bucket ARN prefix (list tables)
 		if method == http.MethodGet {

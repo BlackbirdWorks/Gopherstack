@@ -29,6 +29,8 @@ var (
 	ErrTableVersionConflict = awserr.New("ConflictException", awserr.ErrConflict)
 	// ErrInvalidTableMetadataLocation is returned when an Iceberg metadata URI is invalid.
 	ErrInvalidTableMetadataLocation = awserr.New("BadRequestException", awserr.ErrInvalidParameter)
+	// ErrTableNotReplica is returned when a replica-only operation targets a standalone table.
+	ErrTableNotReplica = awserr.New("ConflictException", awserr.ErrConflict)
 	// ErrNilAppContext is returned when a nil AppContext is passed to Init.
 	ErrNilAppContext = errors.New("AppContext is required")
 	// ErrInvalidContinuationToken is returned when a list operation's

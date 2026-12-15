@@ -24,14 +24,25 @@ func (b *InMemoryBackend) PutTableReplication(
 	rules []ReplicationRule,
 	expectedVersionToken string,
 ) (*TableReplicationConfig, error) {
-	b.muTables.RLock("PutTableReplication")
-	defer b.muTables.RUnlock()
+	b.muBuckets.RLock("PutTableReplication")
+	defer b.muBuckets.RUnlock()
+
+	b.muNamespaces.Lock("PutTableReplication")
+	defer b.muNamespaces.Unlock()
+
+	b.muTables.Lock("PutTableReplication")
+	defer b.muTables.Unlock()
 
 	b.muState.Lock("PutTableReplication")
 	defer b.muState.Unlock()
 
-	if !b.tables.Has(tableArn) {
+	src, ok := b.tables.Get(tableArn)
+	if !ok {
 		return nil, fmt.Errorf("%w: table %q not found", ErrTableNotFound, tableArn)
+	}
+
+	if src.ReplicaOf != "" {
+		return nil, fmt.Errorf("%w: table %q is a replica table", ErrTableNotReplica, tableArn)
 	}
 
 	existing, hasExisting := b.tableReplication.Get(tableArn)
@@ -50,6 +61,7 @@ func (b *InMemoryBackend) PutTableReplication(
 		VersionToken: uuid.NewString(),
 	}
 	b.tableReplication.Put(cfg)
+	b.replicateLocked(src, rules)
 
 	return cfg, nil
 }
@@ -212,15 +224,50 @@ func (b *InMemoryBackend) CreateTable(
 		return nil, err
 	}
 
+	table, err := b.createTableUnderLocks(tableBucketARN, namespace, name, format, opts)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(opts.Tags) > 0 {
+		_ = b.TagResource(table.ARN, opts.Tags)
+	}
+
+	b.replicateNewTable(table)
+
+	return table, nil
+}
+
+func (b *InMemoryBackend) createTableUnderLocks(
+	tableBucketARN string,
+	namespace []string,
+	name, format string,
+	opts CreateTableOptions,
+) (*Table, error) {
 	b.muBuckets.RLock("CreateTable")
 	defer b.muBuckets.RUnlock()
 
-	b.muNamespaces.RLock("CreateTable")
-	defer b.muNamespaces.RUnlock()
+	b.muNamespaces.Lock("CreateTable")
+	defer b.muNamespaces.Unlock()
 
 	b.muTables.Lock("CreateTable")
 	defer b.muTables.Unlock()
 
+	t, err := b.createTableLocked(tableBucketARN, namespace, name, format, opts)
+	if err != nil {
+		return nil, err
+	}
+
+	return cloneTable(t), nil
+}
+
+// createTableLocked builds and stores a table; callers hold muBuckets (R), muNamespaces and muTables (W).
+func (b *InMemoryBackend) createTableLocked(
+	tableBucketARN string,
+	namespace []string,
+	name, format string,
+	opts CreateTableOptions,
+) (*Table, error) {
 	tb, ok := b.tableBuckets.Get(tableBucketARN)
 	if !ok {
 		return nil, fmt.Errorf(
@@ -251,8 +298,6 @@ func (b *InMemoryBackend) CreateTable(
 		)
 	}
 
-	tableARN := b.TableARN(tb.Name, nsStr, name)
-
 	storageClass := opts.StorageClass
 	if storageClass == "" {
 		storageClass = tb.StorageClass
@@ -260,7 +305,7 @@ func (b *InMemoryBackend) CreateTable(
 
 	now := time.Now().UTC()
 	table := &Table{
-		ARN:                      tableARN,
+		ARN:                      b.TableARN(tb.Name, nsStr, name),
 		Name:                     name,
 		Namespace:                cloneStringSlice(namespace),
 		TableBucketARN:           tableBucketARN,
@@ -285,15 +330,7 @@ func (b *InMemoryBackend) CreateTable(
 	table.MetadataLocation = metadataLocation
 	b.tables.Put(table)
 
-	// TagResource only takes muState, which sits after muTables in the
-	// documented lock order (muBuckets -> muNamespaces -> muTables ->
-	// muState), so acquiring it here while muBuckets/muNamespaces/muTables
-	// are already held is safe.
-	if len(opts.Tags) > 0 {
-		_ = b.TagResource(tableARN, opts.Tags)
-	}
-
-	return cloneTable(table), nil
+	return table, nil
 }
 
 // GetTableByARN returns a table by its ARN directly, without needing the
@@ -389,6 +426,9 @@ func (b *InMemoryBackend) DeleteTable(
 	b.muTables.Lock("DeleteTable")
 	defer b.muTables.Unlock()
 
+	b.muState.Lock("DeleteTable")
+	defer b.muState.Unlock()
+
 	nsStr := joinNamespace(namespace)
 
 	t, ok := b.tableByComposite(tableBucketARN, nsStr, name)
@@ -401,6 +441,7 @@ func (b *InMemoryBackend) DeleteTable(
 	}
 
 	b.tables.Delete(t.ARN)
+	b.tableChannels.Delete(t.ARN)
 
 	return nil
 }
@@ -468,6 +509,9 @@ func (b *InMemoryBackend) RenameTable(
 	b.muTables.Lock("RenameTable")
 	defer b.muTables.Unlock()
 
+	b.muState.Lock("RenameTable")
+	defer b.muState.Unlock()
+
 	nsStr := joinNamespace(namespace)
 
 	found, ok := b.tableByComposite(tableBucketARN, nsStr, name)
@@ -515,6 +559,11 @@ func (b *InMemoryBackend) RenameTable(
 	// replace whatever is already stored at the NEW key it derives.
 	b.tables.Delete(found.ARN)
 
+	ch, hasChannel := b.tableChannels.Get(found.ARN)
+	if hasChannel {
+		b.tableChannels.Delete(found.ARN)
+	}
+
 	found.Name = newName
 	found.Namespace = splitNamespace(newNamespace)
 	found.ARN = newARN
@@ -522,6 +571,11 @@ func (b *InMemoryBackend) RenameTable(
 	found.VersionToken = uuid.NewString()
 
 	b.tables.Put(found)
+
+	if hasChannel {
+		ch.TableARN = newARN
+		b.tableChannels.Put(ch)
+	}
 
 	return nil
 }
@@ -729,5 +783,14 @@ func defaultMaintenanceConfiguration() map[string]any {
 				},
 			},
 		},
+	}
+}
+
+func (b *InMemoryBackend) replicateNewTable(t *Table) {
+	b.muState.Lock("replicateNewTable")
+	defer b.muState.Unlock()
+
+	if rules := b.bucketReplicationRulesLocked(t.TableBucketARN); len(rules) > 0 {
+		b.replicateLocked(t, rules)
 	}
 }
