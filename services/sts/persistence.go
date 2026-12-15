@@ -11,13 +11,14 @@ import (
 )
 
 type backendSnapshot struct {
-	Sessions             map[string]*SessionInfo `json:"sessions"`
-	TotalSessionsCreated int64                   `json:"total_sessions_created"`
-	OpsAssumeRole        int64                   `json:"ops_assume_role"`
-	OpsAssumeRoleWithWI  int64                   `json:"ops_assume_role_with_wi"`
-	OpsGetCallerIdentity int64                   `json:"ops_get_caller_identity"`
-	OpsGetSessionToken   int64                   `json:"ops_get_session_token"`
-	OpsGetFedToken       int64                   `json:"ops_get_fed_token"`
+	Sessions             map[string]*SessionInfo     `json:"sessions"`
+	WorkloadContexts     map[string]*WorkloadContext `json:"workload_contexts,omitempty"`
+	TotalSessionsCreated int64                       `json:"total_sessions_created"`
+	OpsAssumeRole        int64                       `json:"ops_assume_role"`
+	OpsAssumeRoleWithWI  int64                       `json:"ops_assume_role_with_wi"`
+	OpsGetCallerIdentity int64                       `json:"ops_get_caller_identity"`
+	OpsGetSessionToken   int64                       `json:"ops_get_session_token"`
+	OpsGetFedToken       int64                       `json:"ops_get_fed_token"`
 }
 
 // Snapshot serialises the backend state to JSON.
@@ -36,7 +37,16 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 		return true
 	})
 
+	contexts := make(map[string]*WorkloadContext, b.workloadContexts.Len())
+	b.workloadContexts.Range(func(v *WorkloadContext) bool {
+		cp := *v
+		contexts[cp.Assertion] = &cp
+
+		return true
+	})
+
 	snap := backendSnapshot{
+		WorkloadContexts:     contexts,
 		Sessions:             sessions,
 		TotalSessionsCreated: b.totalSessionsCreated.Load(),
 		OpsAssumeRole:        b.cntAssumeRole.Load(),
@@ -89,6 +99,14 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 			}
 
 			b.sessions.Put(s)
+		}
+
+		b.workloadContexts.Reset()
+
+		for _, c := range snap.WorkloadContexts {
+			if c != nil && now.Before(c.Expiration) {
+				b.workloadContexts.Put(c)
+			}
 		}
 	}()
 

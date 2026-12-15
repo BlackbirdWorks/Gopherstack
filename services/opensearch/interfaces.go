@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/clonedupgrade"
 	"github.com/blackbirdworks/gopherstack/pkgs/page"
 )
 
@@ -197,6 +198,8 @@ type StorageBackend interface {
 
 	// Upgrade operations
 	UpgradeDomain(domainName, upgradeName string) error
+	UpgradeDomainCloned(domainName, target string, retentionHours *int32) (string, error)
+	UpdateClone(domainName string, req *clonedupgrade.Request) (*CloneUpdateResult, error)
 	CheckUpgradeDomain(domainName, target string) error
 	GetUpgradeHistory(domainName string) ([]*UpgradeHistory, error)
 	GetUpgradeStatus(domainName string) (upgradeName, upgradeStatus, upgradeStep string, err error)

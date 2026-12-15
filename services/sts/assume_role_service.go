@@ -30,7 +30,13 @@ func (b *InMemoryBackend) AssumeRoleForServiceWith(
 		return nil, err
 	}
 
-	return b.issueCredentials(input, min(int32(serviceSessionDurationDefault), maxDuration))
+	input.ServicePrincipal = servicePrincipal
+
+	if err = b.prepareWorkloadRedemption(input); err != nil {
+		return nil, err
+	}
+
+	return b.issueCredentials(input, capSessionDuration(input, min(int32(serviceSessionDurationDefault), maxDuration)))
 }
 
 // CheckServiceRoleTrust verifies servicePrincipal may assume roleArn without issuing credentials.

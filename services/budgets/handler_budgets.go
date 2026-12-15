@@ -48,6 +48,35 @@ type (
 		Budgets   []Budget `json:"Budgets"`
 	}
 
+	describeBudgetSpendReq struct {
+		pageReq
+		FilterExpression *Expression       `json:"FilterExpression"`
+		AccountID        string            `json:"AccountId"`
+		BudgetName       string            `json:"BudgetName"`
+		GroupBy          []GroupDefinition `json:"GroupBy"`
+	}
+
+	describeBudgetSpendResp struct {
+		BudgetLimit           *Spend                 `json:"BudgetLimit,omitempty"`
+		LastUpdatedTime       *Timestamp             `json:"LastUpdatedTime,omitempty"`
+		TimePeriod            *TimePeriod            `json:"TimePeriod,omitempty"`
+		NextToken             string                 `json:"NextToken,omitempty"`
+		BudgetLimitDimensions []BudgetLimitDimension `json:"BudgetLimitDimensions,omitempty"`
+		GroupDefinitions      []GroupDefinition      `json:"GroupDefinitions"`
+		SpendByGroup          []SpendGroup           `json:"SpendByGroup"`
+	}
+
+	describeSpendForPrincipalReq struct {
+		pageReq
+		Principal *SpendPrincipal `json:"Principal"`
+		AccountID string          `json:"AccountId"`
+	}
+
+	describeSpendForPrincipalResp struct {
+		NextToken     string               `json:"NextToken,omitempty"`
+		SpendByBudget []PerBudgetSpendItem `json:"SpendByBudget"`
+	}
+
 	performanceReq struct {
 		pageReq
 		TimePeriod *TimePeriod `json:"TimePeriod"`
@@ -67,6 +96,8 @@ func registerBudgetOps(ops map[string]opFunc) {
 	ops["DeleteBudget"] = bind((*Handler).deleteBudget)
 	ops["DescribeBudget"] = bind((*Handler).describeBudget)
 	ops["DescribeBudgets"] = bind((*Handler).describeBudgets)
+	ops["DescribeBudgetSpend"] = bind((*Handler).describeBudgetSpend)
+	ops["DescribeBudgetSpendForPrincipal"] = bind((*Handler).describeSpendForPrincipal)
 	ops["DescribeBudgetPerformanceHistory"] = bind((*Handler).describePerformance)
 }
 
@@ -114,4 +145,41 @@ func (h *Handler) describePerformance(_ context.Context, in *performanceReq) (*p
 	}
 
 	return &performanceResp{BudgetPerformanceHistory: ph, NextToken: next}, nil
+}
+
+func (h *Handler) describeBudgetSpend(_ context.Context, in *describeBudgetSpendReq) (*describeBudgetSpendResp, error) {
+	sp, err := h.Backend.DescribeBudgetSpend(
+		in.AccountID, in.BudgetName, in.FilterExpression, in.GroupBy, in.NextToken, in.MaxResults)
+	if err != nil {
+		return nil, err
+	}
+
+	return &describeBudgetSpendResp{
+		BudgetLimit: sp.BudgetLimit, BudgetLimitDimensions: sp.BudgetLimitDimensions,
+		GroupDefinitions: orEmpty(sp.GroupDefinitions), LastUpdatedTime: sp.LastUpdatedTime,
+		NextToken: sp.NextToken, SpendByGroup: orEmpty(sp.SpendByGroup), TimePeriod: sp.TimePeriod,
+	}, nil
+}
+
+func (h *Handler) describeSpendForPrincipal(
+	_ context.Context, in *describeSpendForPrincipalReq,
+) (*describeSpendForPrincipalResp, error) {
+	if in.Principal == nil {
+		return nil, fail(ErrInvalidParameter, "Principal is required")
+	}
+
+	pg, err := h.Backend.DescribeBudgetSpendForPrincipal(in.AccountID, *in.Principal, in.NextToken, in.MaxResults)
+	if err != nil {
+		return nil, err
+	}
+
+	return &describeSpendForPrincipalResp{SpendByBudget: orEmpty(pg.Data), NextToken: pg.Next}, nil
+}
+
+func orEmpty[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+
+	return s
 }

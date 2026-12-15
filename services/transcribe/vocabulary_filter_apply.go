@@ -31,7 +31,7 @@ func (b *InMemoryBackend) withFilterLocked(spec jobSpec) jobSpec {
 }
 
 func (s jobSpec) filterSet(ctx context.Context, deps pipelineDeps) map[string]struct{} {
-	if s.FilterName == "" {
+	if s.FilterName == "" && len(s.FilterWords) == 0 && s.FilterURI == "" {
 		return nil
 	}
 

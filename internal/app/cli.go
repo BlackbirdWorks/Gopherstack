@@ -5258,6 +5258,7 @@ func wireGovernanceIntegrations(byName map[string]service.Registerable, services
 
 	// Wire IAM → STS for ExternalId validation and MaxSessionDuration enforcement.
 	wireIAMToSTS(byName["IAM"], byName["STS"])
+	wireWorkloadIdentity(byName)
 	wireEKSIRSAToSTS(byName["EKS"], byName["STS"])
 	wireEKSTokenAuth(byName)
 	wireEKSPodIdentity(byName)

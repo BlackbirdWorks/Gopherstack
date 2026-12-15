@@ -18,10 +18,10 @@ import (
 // any {DomainName}/{PackageID}/{ElasticsearchVersion}/{...} URI label --
 // ExtractOperation and ServeHTTP's own routing (handler.go/
 // handler_routing.go) do not validate ID shape, so the literal value
-// doesn't matter here, only that the path matches Op. 51 real ops here,
+// doesn't matter here, only that the path matches Op. 52 real ops here,
 // matching elasticsearchservice's real op count exactly.
 //
-// A systematic check for a shared method+path across all 51 ops found zero
+// A systematic check for a shared method+path across all 52 ops found zero
 // collisions, so no *required dynamic* (non-template) member -- the
 // s3/glacier vacuity-trap class -- was needed to disambiguate any route in
 // this table.
@@ -78,6 +78,7 @@ func sdkRouteCases() []struct{ op, method, path string } {
 		{"RemoveTags", "POST", "/2015-01-01/tags-removal"},
 		{"RevokeVpcEndpointAccess", "POST", "/2015-01-01/es/domain/PLACEHOLDER/revokeVpcEndpointAccess"},
 		{"StartElasticsearchServiceSoftwareUpdate", "POST", "/2015-01-01/es/serviceSoftwareUpdate/start"},
+		{"UpdateClone", "POST", "/2015-01-01/es/domain/PLACEHOLDER/clone"},
 		{"UpdateElasticsearchDomainConfig", "POST", "/2015-01-01/es/domain/PLACEHOLDER/config"},
 		{"UpdatePackage", "POST", "/2015-01-01/packages/update"},
 		{"UpdateVpcEndpoint", "POST", "/2015-01-01/es/vpcEndpoints/update"},
@@ -87,7 +88,7 @@ func sdkRouteCases() []struct{ op, method, path string } {
 
 // TestExtractOperation_SDKRouteTable drives every real Elasticsearch op's
 // authoritative method+path (see sdkRouteCases) through ExtractOperation and
-// asserts it resolves to the right op, all 51 ops against
+// asserts it resolves to the right op, all 52 ops against
 // elasticsearchservice's real op count. It then drives the same request
 // through the real Handler() (which wraps ServeHTTP -- handler.go's Handle
 // method) and asserts the response did not fall through to the literal

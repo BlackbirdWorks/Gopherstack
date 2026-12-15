@@ -51,6 +51,28 @@ func (s budgetsCESpend) SpendExpression(
 	), true
 }
 
+func (s budgetsCESpend) PrincipalSpend(
+	start, end time.Time,
+	principalType string,
+	expr *budgetsbackend.Expression,
+	filters map[string][]string,
+	metric string,
+) []budgetsbackend.PrincipalSpend {
+	rows := s.ce.LedgerPrincipalSpend(
+		start.Format(dateLayout), end.Format(dateLayout), principalType, budgetsSpendFilter(expr), filters, metric,
+	)
+
+	out := make([]budgetsbackend.PrincipalSpend, 0, len(rows))
+	for _, r := range rows {
+		out = append(
+			out,
+			budgetsbackend.PrincipalSpend{Type: r.Type, ID: r.ID, Amount: r.Amount, LastUsage: r.LastUsage},
+		)
+	}
+
+	return out
+}
+
 func budgetsSpendFilter(e *budgetsbackend.Expression) *cebackend.SpendFilter {
 	if e == nil {
 		return nil

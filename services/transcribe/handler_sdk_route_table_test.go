@@ -29,7 +29,7 @@ import (
 // that doesn't exactly match the real op name (typo, wrong case), not a
 // route-template or splitting mismatch.
 //
-// This table covers all 43 real Transcribe ops (transcribe@v1.58.4) --
+// This table covers all 45 real Transcribe ops (transcribe@v1.69.0) --
 // confirmed by diffing both allSupportedOps() (returned by
 // GetSupportedOperations(), a hand-written literal) and buildOps()'s h.ops
 // map keys against this exact list: zero mismatches in either direction,
@@ -80,6 +80,7 @@ func sdkRouteCases() []string {
 		"StartMedicalTranscriptionJob",
 		"StartTranscriptionJob",
 		"TagResource",
+		"TranscribeAudio",
 		"UntagResource",
 		"UpdateCallAnalyticsCategory",
 		"UpdateLanguageModel",

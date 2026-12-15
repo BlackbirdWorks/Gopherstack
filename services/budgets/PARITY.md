@@ -3,7 +3,7 @@ service: budgets
 sdk_module: aws-sdk-go-v2/service/budgets@v1.55.0
 last_audit_commit: 4ae40e79e
 last_audit_date: 2026-10-18
-overall: B            # all 26 SDK operations are backed by real state and exercised through the real SDK client; B until the open items below close.
+overall: B            # all 28 SDK operations are backed by real state and exercised through the real SDK client; B until the open items below close.
 ops:
   CreateBudget: {wire: ok, errors: ok, state: ok, persist: ok, note: "validates type/unit/limit/filters/auto-adjust; default TimePeriod is the current period start to 2087-06-15; CostTypes defaults filled; notifications, subscribers and tags created atomically"}
   CreateBudgetAction: {wire: ok, errors: ok, state: ok, persist: ok, note: "STANDBY on create; definition must match ActionType; role must be an IAM role ARN in the same account; max 10 per budget"}
@@ -20,6 +20,8 @@ ops:
   DescribeBudgetActionsForBudget: {wire: ok, errors: ok, state: ok, persist: ok}
   DescribeBudgetNotificationsForAccount: {wire: ok, errors: ok, state: ok, persist: ok}
   DescribeBudgetPerformanceHistory: {wire: ok, errors: ok, state: ok, persist: ok, note: "one entry per period (monthly 13, daily 60, quarterly 4, annual 2) clipped to the budget start; actual from the ledger"}
+  DescribeBudgetSpend: {wire: ok, errors: ok, state: ok, persist: ok, note: "spend of the current period for PublicOnDemandCost/EstimatedContractedCost cost budgets; per-principal rows (GroupBy or BudgetLimitDimensions) sorted by spend descending, LimitStatus against the limit, FilterExpression one Dimensions EQUALS clause of 1-20 principal IDs"}
+  DescribeBudgetSpendForPrincipal: {wire: ok, errors: ok, state: ok, persist: ok, note: "one item per attributing budget of the principal's type, name-ordered; Keys is the principal for a per-principal limit, empty for a shared one"}
   DescribeBudgets: {wire: ok, errors: ok, state: ok, persist: ok, note: "name-ordered pages, NextToken validated, MaxResults 1-1000"}
   DescribeNotificationsForBudget: {wire: ok, errors: ok, state: ok, persist: ok, note: "NotificationState OK/ALARM reflects the last evaluation"}
   DescribeSubscribersForNotification: {wire: ok, errors: ok, state: ok, persist: ok}
@@ -39,7 +41,7 @@ families:
   Tags: {status: ok, note: "Budgets and budget actions are taggable; unknown ARNs return NotFoundException."}
 gaps: []
 items_still_open:
-  - "DescribeBudgetSpend and DescribeBudgetSpendForPrincipal (not routed) return spend per principal grouped by the budget's SpendAttributions key; the budget model has no SpendAttributions or BudgetLimitDimensions (CreateBudget drops them) and the ce ledger (LedgerSpend) records no per-principal usage attribution, so a per-principal row could only be invented."
+  - "SpendAttributions: only ledger rows that carry a principal (ce RecordCharge/RecordUsage with PrincipalID and PrincipalType) count toward a principal-attributed budget; no emulated service stamps its metered usage with the calling principal yet, so DescribeBudgetSpend rows stay empty until a feed sets it"
   - CalculatedSpend: metering other services means editing their backends and ce Accrue (services/ce/spend.go:60), out of scope for this pass; spend is metered from emulated resources only for EC2 instances, EBS volumes, S3 storage and requests, Lambda and DynamoDB on-demand units; every other service contributes the 90-day synthetic seed catalogue
   - CalculatedSpend: RI_UTILIZATION and RI_COVERAGE are computed from EC2 reservations, but nothing seeds EC2 ReservedInstancesOfferings (services/ec2/reserved_instances.go:112) so no reservation can be purchased through the API (seeding the catalogue is an EC2 backend change); SAVINGS_PLANS_UTILIZATION and SAVINGS_PLANS_COVERAGE report 0 PERCENTAGE because no Savings Plans service exists
   - Alerting: topic policies granting budgets.amazonaws.com are not checked (evaluating a resource policy is IAM policy evaluation, out of scope); evaluator cadence is 1 minute versus the documented up to three updates a day 8 to 12 hours apart (cost-management userguide budgets-managing-costs), kept so alarms fire inside a test run
@@ -56,6 +58,9 @@ leaks: {status: clean, note: "one worker.Group ticker bound to the janitor conte
 - ServiceQuotaExceededException: no per-account budget quota appears in the Cost Management user guide (budgets-managing-costs.html) or the pinned SDK operation docs, so none is enforced. ThrottlingException and InternalErrorException are never raised because the emulator has no rate limiter or internal fault source and a synthetic one would fabricate failures; chaos fault rules can inject them.
 - FilterExpression nesting deeper than 32 levels is rejected with InvalidParameterException; the API reference states no depth limit, the bound only keeps validation and evaluation recursion finite. ProductAttributes keys and MatchOptions combinations, and a CostCategories Key, are validated as the SDK doc comments for ProductAttributeValues and CostCategoryValues describe them; a CostFilters CostCategory value with an empty name or value matches nothing.
 - A NextToken is stamped with its issue time and expires after 24 hours with ExpiredNextTokenException; the API reference documents the exception (types/errors.go) but no lifetime.
+
+## Spend attribution
+Budget.SpendAttributions (one of IDENTITY_CENTER_USER, IAM_PRINCIPAL), BudgetLimitDimensions (same key, type DIMENSION) and the read-only SpendSummary are modelled; SpendAttributions needs a COST budget with the PublicOnDemandCost or EstimatedContractedCost metric. Such a budget's spend counts only ledger rows attributed to a principal of that type (ce CostEntry PrincipalID/PrincipalType, LastUsage), and both metrics read the ledger's unblended cost, the On Demand list price metered usage is costed at. The SDK is silent on LimitStatus for a shared limit, so a row reports the whole budget's spend against the limit; a budget outside the current TimePeriod reports zero spend and its own TimePeriod.
 
 ## Notes
 Protocol awsjson1.1, X-Amz-Target prefix AWSBudgetServiceGateway. Budgets is a global service homed in us-east-1: ARNs are arn:aws:budgets::acct:budget/name and .../action/id.

@@ -509,6 +509,11 @@ func (h *Handler) handleDescribeDomainChangeProgress(w http.ResponseWriter, r *h
 		status["LastUpdatedTime"] = awstime.Epoch(change.StartTime)
 	}
 
+	if change.Cloned != nil {
+		status["ClonedBlueGreenUpgradeDetails"] = change.Cloned
+		status["ConfigChangeStatus"], status["Status"] = "ApplyingChanges", "PROCESSING"
+	}
+
 	h.writeJSON(r, w, map[string]any{"ChangeProgressStatus": status})
 }
 

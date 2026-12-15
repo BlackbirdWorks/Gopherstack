@@ -58,6 +58,12 @@ const (
 	maxHistoricalMonthly    = 60
 	maxHistoricalQuarter    = 20
 	maxHistoricalAnnually   = 5
+
+	metricPublicOnDemand      = "PublicOnDemandCost"
+	metricEstimatedContracted = "EstimatedContractedCost"
+	dimensionType             = "DIMENSION"
+	attrIdentityCenterUser    = "IDENTITY_CENTER_USER"
+	attrIAMPrincipal          = "IAM_PRINCIPAL"
 )
 
 var (
@@ -136,6 +142,10 @@ func validateBudget(bg *Budget) error {
 		if !validMetric(m) {
 			return fail(ErrInvalidParameter, "Metric %q is not valid", m)
 		}
+	}
+
+	if err := validateSpendAttribution(bg); err != nil {
+		return err
 	}
 
 	return validateAutoAdjust(bg)
@@ -456,5 +466,5 @@ func validCostKey(v string) bool {
 
 func validMetric(v string) bool {
 	return oneOf(v, "BlendedCost", "UnblendedCost", "AmortizedCost", "NetUnblendedCost", "NetAmortizedCost",
-		"UsageQuantity", "NormalizedUsageAmount", "Hours")
+		"UsageQuantity", "NormalizedUsageAmount", "Hours", metricPublicOnDemand, metricEstimatedContracted)
 }

@@ -52,6 +52,7 @@ func domainOperations() []string {
 		"ListDomainNames",
 		"StartDomainMaintenance",
 		"StartServiceSoftwareUpdate",
+		"UpdateClone",
 		"UpdateDomainConfig",
 		opUpdateIndex,
 		"UpgradeDomain",
@@ -834,6 +835,8 @@ func extractDomainPostOp(rest string) string {
 	trimmed := strings.TrimPrefix(rest, "/")
 
 	switch {
+	case strings.HasSuffix(trimmed, "/clone"):
+		return "UpdateClone"
 	case strings.HasSuffix(trimmed, "/dataSource"):
 		return "AddDataSource"
 	case strings.HasSuffix(trimmed, "/authorizeVpcEndpointAccess"):

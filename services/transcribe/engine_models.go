@@ -83,7 +83,7 @@ func voskLanguageModels() map[string]VoskModel {
 		"de-DE": m["de"], "es-ES": m["es"], "es-US": m["es"],
 		"fr-FR": m["fr"], "fr-CA": m["fr"], "it-IT": m["it"],
 		"pt-BR": m["pt"], "pt-PT": m["pt"], "ru-RU": m["ru"],
-		"zh-CN": m["cn"], "ja-JP": m["ja"], "hi-IN": m["hi"],
+		localeZhCN: m["cn"], "ja-JP": m["ja"], "hi-IN": m["hi"],
 		"ko-KR": m["ko"], "nl-NL": m["nl"], "tr-TR": m["tr"],
 	}
 }

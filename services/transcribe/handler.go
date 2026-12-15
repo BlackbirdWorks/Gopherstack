@@ -158,6 +158,7 @@ func (h *Handler) homeHandler() echo.HandlerFunc {
 
 func (h *Handler) buildOps() map[string]service.JSONOpFunc {
 	return map[string]service.JSONOpFunc{
+		"TranscribeAudio": service.WrapOp(h.handleTranscribeAudio),
 		// Transcription jobs
 		"StartTranscriptionJob":  service.WrapOp(h.handleStartTranscriptionJob),
 		"GetTranscriptionJob":    service.WrapOp(h.handleGetTranscriptionJob),
@@ -301,7 +302,7 @@ type transcriptOutput struct {
 	TranscriptFileURI         string  `json:"TranscriptFileUri,omitempty"`
 }
 
-// allSupportedOps returns all 43 supported operations in sorted order.
+// allSupportedOps returns all 45 supported operations in sorted order.
 func allSupportedOps() []string {
 	return []string{
 		"CreateCallAnalyticsCategory",
@@ -342,6 +343,7 @@ func allSupportedOps() []string {
 		"StartMedicalTranscriptionJob",
 		"StartTranscriptionJob",
 		"TagResource",
+		"TranscribeAudio",
 		"UntagResource",
 		"UpdateCallAnalyticsCategory",
 		"UpdateLanguageModel",

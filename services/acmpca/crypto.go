@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"math/big"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -143,11 +144,7 @@ func signCSR(ca *CertificateAuthority, csrPEM string, validityDays int, o issueC
 
 	applyCSRPassthrough(tmpl, csr, o.resolvedTemplate)
 
-	if applyErr := applyAPIPassthrough(tmpl, o.apiPassthrough, o.resolvedTemplate.profile); applyErr != nil {
-		return "", "", applyErr
-	}
-
-	if applyErr := applyTemplateFixedExtensions(tmpl, o.resolvedTemplate.profile); applyErr != nil {
+	if applyErr := applyIssueOverrides(tmpl, o); applyErr != nil {
 		return "", "", applyErr
 	}
 
@@ -436,6 +433,37 @@ func checkIssuerPathLen(issuer *x509.Certificate, profile templateProfile) error
 			ErrInvalidArgs, profile.pathLen, issuer.MaxPathLen,
 		)
 	}
+
+	return nil
+}
+
+// applyIssueOverrides applies API passthrough, the template's fixed extensions and the service profile in order.
+func applyIssueOverrides(tmpl *x509.Certificate, o issueCertOptions) error {
+	if err := applyAPIPassthrough(tmpl, o.apiPassthrough, o.resolvedTemplate.profile); err != nil {
+		return err
+	}
+
+	if err := applyTemplateFixedExtensions(tmpl, o.resolvedTemplate.profile); err != nil {
+		return err
+	}
+
+	return applyServiceProfile(tmpl, o.service)
+}
+
+func applyServiceProfile(tmpl *x509.Certificate, sc *ServiceCertificate) error {
+	if sc == nil {
+		return nil
+	}
+
+	u, err := url.Parse(sc.URI)
+	if err != nil {
+		return fmt.Errorf("%w: service certificate URI: %w", ErrInvalidArgs, err)
+	}
+
+	tmpl.Subject = pkix.Name{}
+	tmpl.NotBefore, tmpl.NotAfter = sc.NotBefore, sc.NotAfter
+	tmpl.DNSNames, tmpl.EmailAddresses, tmpl.IPAddresses = nil, nil, nil
+	tmpl.URIs = []*url.URL{u}
 
 	return nil
 }

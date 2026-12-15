@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/clonedupgrade"
 	"github.com/blackbirdworks/gopherstack/pkgs/tags"
 )
 
@@ -619,6 +620,7 @@ type Domain struct {
 	EBSOptions                  *EBSOptions                     `json:"ebsOptions,omitempty"`
 	EncryptionAtRestOptions     *EncryptionAtRestOptions        `json:"encryptionAtRestOptions,omitempty"`
 	ServiceSoftware             *ServiceSoftwareOptions         `json:"serviceSoftware,omitempty"`
+	ClonedUpgrade               *clonedupgrade.State            `json:"clonedUpgrade,omitempty"`
 	Name                        string                          `json:"name"`
 	ARN                         string                          `json:"arn"`
 	// DomainID is the AWS-format unique domain identifier ("{accountId}/{name}"),

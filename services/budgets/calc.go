@@ -194,6 +194,12 @@ func (b *InMemoryBackend) periodSpendLocked(bg *Budget, start, end time.Time) (f
 		return 0, false
 	}
 
+	if attribution(bg) != "" {
+		if _, ok := b.spend.(PrincipalSpendSource); ok {
+			return sumPrincipals(b.principalSpendLocked(bg, start, end)), true
+		}
+	}
+
 	if src, ok := b.spend.(ExpressionSpendSource); ok && bg.FilterExpression != nil {
 		return src.SpendExpression(start, end, bg.FilterExpression, spendFilters(bg, false), metricFor(bg))
 	}

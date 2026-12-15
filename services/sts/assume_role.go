@@ -75,6 +75,10 @@ func (b *InMemoryBackend) AssumeRole(input *AssumeRoleInput) (*AssumeRoleRespons
 		return nil, err
 	}
 
+	if err = b.prepareWorkloadRedemption(input); err != nil {
+		return nil, err
+	}
+
 	duration := input.DurationSeconds
 	if duration == 0 {
 		// Clamp default to the role's MaxSessionDuration when it's less than the standard default.
@@ -95,7 +99,7 @@ func (b *InMemoryBackend) AssumeRole(input *AssumeRoleInput) (*AssumeRoleRespons
 		)
 	}
 
-	return b.issueCredentials(input, duration)
+	return b.issueCredentials(input, capSessionDuration(input, duration))
 }
 
 // validateAndGetMaxDuration validates ExternalId against the trust policy (when a RoleLookup
@@ -264,6 +268,9 @@ func (b *InMemoryBackend) issueCredentials(
 		TransitiveTagKeys: input.TransitiveTagKeys,
 		Expiration:        expiration,
 		IsAssumedRole:     true,
+	}
+	if input.redeemed != nil {
+		session.WorkloadIdentity = input.redeemed.identity
 	}
 
 	b.storeSession(session)

@@ -114,9 +114,7 @@ func TestSDKCompleteness(t *testing.T) {
 		}
 	}
 
-	sdkcheck.CheckCompleteness(t, &opensearchsdk.Client{}, domainOps, []string{
-		"UpdateClone",
-	})
+	sdkcheck.CheckCompleteness(t, &opensearchsdk.Client{}, domainOps, []string{})
 	// This Handler implements the full AOSS surface it advertises: the
 	// collection/access-policy/security-config/security-policy/tagging slice,
 	// lifecycle policies, collection groups, GetAccountSettings/

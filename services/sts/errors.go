@@ -175,4 +175,39 @@ var (
 	ErrOutboundWebIdentityFederationDisabled = errors.New(
 		"the outbound web identity federation feature is not enabled for this account",
 	)
+
+	// ErrInvalidAttestationDocument is returned when the attestation document or its template rendering is rejected.
+	ErrInvalidAttestationDocument = errors.New("InvalidAttestationDocument")
+
+	// ErrInvalidWorkloadIdentityConfiguration is returned when a template cannot render a valid identifier.
+	ErrInvalidWorkloadIdentityConfiguration = errors.New("InvalidWorkloadIdentityConfiguration")
+
+	// ErrInvalidContextAssertion is returned when a provided workload identity context cannot be redeemed.
+	ErrInvalidContextAssertion = errors.New("InvalidContextAssertion")
+
+	// ErrMalformedCertificateSigningRequest is returned when the CSR is blank, unparsable, unsigned or unsupported.
+	ErrMalformedCertificateSigningRequest = errors.New("MalformedCertificateSigningRequestException")
+
+	// ErrSignerNotConfigured is returned when the provider has no active X.509 signer.
+	ErrSignerNotConfigured = errors.New("SignerNotConfiguredException")
+
+	// ErrRegionalSignerUnavailable is returned when the signer's CA is not available in the request region.
+	ErrRegionalSignerUnavailable = errors.New("RegionalSignerUnavailableException")
+
+	// ErrResourceNotFound is returned when a workload identity provider is absent or out of scope.
+	ErrResourceNotFound = errors.New("ResourceNotFoundException")
+
+	// ErrWorkloadNotFound is returned by a WorkloadIdentityLookup for an absent provider or template.
+	ErrWorkloadNotFound = errors.New("workload identity resource not found")
+)
+
+var (
+	errUnsupportedKey  = errors.New("unsupported public key type")
+	errNoCACertificate = errors.New("the certificate authority has no certificate")
+)
+
+const (
+	arnPrefix          = "arn"
+	ecPointCoordinates = 2
+	minECBits          = 256
 )

@@ -849,6 +849,8 @@ func (h *Handler) dispatchDomainPostRoutesExtended(
 	trimmed string,
 ) bool {
 	switch {
+	case strings.HasSuffix(trimmed, "/clone"):
+		return h.handleUpdateClone(w, r, trimmed)
 	// StartDomainMaintenance: POST {domainName}/domainMaintenance (singular,
 	// api_op_StartDomainMaintenance.go, opensearch@v1.75.4 serializers.go) --
 	// gopherstack-l5ir.

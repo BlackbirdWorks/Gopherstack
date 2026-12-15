@@ -48,6 +48,10 @@ type jobSpec struct {
 	SubtitleFormats  []string
 	FilterWords      []string
 	Channels         []ChannelDefinition
+	Media            []byte
+	MaxMediaBytes    int
+	MinMillis        int
+	MaxMillis        int
 	SampleRate       int32
 	SubtitleStart    int32
 	Deferred         bool
@@ -86,21 +90,31 @@ func failf(format string, args ...any) outcome { return outcome{failure: fmt.Spr
 
 // inspectMedia reads and validates the media object; a nil reader means media is not inspected.
 func inspectMedia(ctx context.Context, deps pipelineDeps, spec jobSpec) ([]byte, string, outcome) {
-	if deps.reader == nil {
-		return nil, "", outcome{}
+	data := spec.Media
+
+	if data == nil {
+		if deps.reader == nil {
+			return nil, "", outcome{}
+		}
+
+		bucket, key, ok := parseMediaURI(spec.MediaURI)
+		if !ok {
+			return nil, "", failf("%s", failMediaAccess)
+		}
+
+		var err error
+
+		if data, err = deps.reader.GetObject(ctx, bucket, key); err != nil {
+			return nil, "", failf("%s", failMediaAccess)
+		}
 	}
 
-	bucket, key, ok := parseMediaURI(spec.MediaURI)
-	if !ok {
-		return nil, "", failf("%s", failMediaAccess)
+	limit := maxMediaBytes
+	if spec.MaxMediaBytes > 0 {
+		limit = spec.MaxMediaBytes
 	}
 
-	data, err := deps.reader.GetObject(ctx, bucket, key)
-	if err != nil {
-		return nil, "", failf("%s", failMediaAccess)
-	}
-
-	if len(data) > maxMediaBytes {
+	if len(data) > limit {
 		return nil, "", failf("%s", failFileSize)
 	}
 
@@ -213,46 +227,85 @@ func formatLabel(f string) string {
 	return f + " media"
 }
 
-// runPipeline reads and validates the media, recognises speech when an engine is installed and renders the documents.
-func runPipeline(ctx context.Context, deps pipelineDeps, spec jobSpec) outcome {
-	data, format, bad := inspectMedia(ctx, deps, spec)
-	if bad.failure != "" {
-		return bad
+// transcribed is the recognition result shared by batch jobs and TranscribeAudio.
+type transcribed struct {
+	format      string
+	channels    [][]Word
+	duration    int
+	rate        int
+	srcChannels int
+}
+
+func durationFailure(spec jobSpec, millis int) string {
+	switch {
+	case millis <= 0:
+		return ""
+	case spec.MinMillis > 0 && millis < spec.MinMillis:
+		return fmt.Sprintf("The audio must be at least %.1f seconds long.", float64(spec.MinMillis)/millisPerSecond)
+	case spec.MaxMillis > 0 && millis > spec.MaxMillis:
+		return fmt.Sprintf("The audio must be at most %d seconds long.", spec.MaxMillis/millisPerSecond)
 	}
 
-	var (
-		src      audioSource
-		channels [][]Word
-		duration int
-	)
+	return ""
+}
 
-	recognizing := deps.engine != nil && deps.reader != nil
+// transcribeMedia reads and validates the media and recognises speech when an engine is installed.
+func transcribeMedia(ctx context.Context, deps pipelineDeps, spec jobSpec) (transcribed, outcome) {
+	data, format, bad := inspectMedia(ctx, deps, spec)
+	if bad.failure != "" {
+		return transcribed{}, bad
+	}
+
+	res := transcribed{format: format}
+
+	var src audioSource
+
+	recognizing := deps.engine != nil && (deps.reader != nil || spec.Media != nil)
 
 	if decodable(format) {
 		if src, bad = openSource(format, data, spec, recognizing); bad.failure != "" {
-			return bad
+			return res, bad
 		}
 
 		if src != nil {
+			res.rate, res.srcChannels = src.rate(), src.channels()
+
 			if n := src.frames(); n >= 0 {
-				duration = int(n * millisPerSecond / int64(src.rate()))
+				res.duration = int(n * millisPerSecond / int64(src.rate()))
 			}
 		}
+	}
+
+	if msg := durationFailure(spec, res.duration); msg != "" {
+		return res, failf("%s", msg)
 	}
 
 	if recognizing {
 		var decoded int
 
-		if channels, decoded, bad = recognize(ctx, deps, spec, src, format); bad.failure != "" {
-			return bad
+		if res.channels, decoded, bad = recognize(ctx, deps, spec, src, format); bad.failure != "" {
+			return res, bad
 		}
 
-		duration = max(duration, decoded)
+		res.duration = max(res.duration, decoded)
+		if msg := durationFailure(spec, res.duration); msg != "" {
+			return res, failf("%s", msg)
+		}
 
-		channels = applyVocabularyFilter(channels, spec.filterSet(ctx, deps), spec.FilterMethod)
+		res.channels = applyVocabularyFilter(res.channels, spec.filterSet(ctx, deps), spec.FilterMethod)
 	}
 
-	return outcome{files: renderFiles(deps.accountID, spec, channels, duration)}
+	return res, outcome{}
+}
+
+// runPipeline transcribes the media and renders the batch documents.
+func runPipeline(ctx context.Context, deps pipelineDeps, spec jobSpec) outcome {
+	res, bad := transcribeMedia(ctx, deps, spec)
+	if bad.failure != "" {
+		return bad
+	}
+
+	return outcome{files: renderFiles(deps.accountID, spec, res.channels, res.duration)}
 }
 
 func renderFiles(accountID string, spec jobSpec, channels [][]Word, duration int) []outFile {

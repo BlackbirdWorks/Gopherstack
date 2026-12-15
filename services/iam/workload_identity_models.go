@@ -31,6 +31,8 @@ type WorkloadIdentitySigner struct {
 	SigningAlgorithm        string     `json:"signingAlgorithm,omitempty"`
 	KeyAlgorithm            string     `json:"keyAlgorithm,omitempty"`
 	StoppedBy               string     `json:"stoppedBy,omitempty"`
+	PrivateKeyPKCS8         []byte     `json:"privateKeyPkcs8,omitempty"`
+	PublicKeyDER            []byte     `json:"publicKeyDer,omitempty"`
 }
 
 // WorkloadIdentityProvider is an IAM workload identity provider.
@@ -88,9 +90,9 @@ type WorkloadIdentityTemplateDefinition struct {
 
 // WorkloadIdentitySignerView is a signer with its status computed from its times.
 type WorkloadIdentitySignerView struct {
-	WorkloadIdentitySigner
 	SignerType string
 	Status     string
+	WorkloadIdentitySigner
 }
 
 // WorkloadIdentityProviderDetail is a provider with its non-retired X.509 signers' computed status.

@@ -5,6 +5,8 @@ import "context"
 // StorageBackend defines the interface for Transcribe backend implementations.
 // All mutating methods must be safe for concurrent use.
 type StorageBackend interface {
+	TranscribeAudio(ctx context.Context, in *SyncRequest) (*SyncResponse, error)
+
 	// Transcription jobs
 	StartTranscriptionJob(input *TranscriptionJob) (*TranscriptionJob, error)
 	GetTranscriptionJob(jobName string) (*TranscriptionJob, error)

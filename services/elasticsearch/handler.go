@@ -243,6 +243,7 @@ func (h *Handler) GetSupportedOperations() []string {
 		"RemoveTags",
 		"RevokeVpcEndpointAccess",
 		"StartElasticsearchServiceSoftwareUpdate",
+		"UpdateClone",
 		"UpdateElasticsearchDomainConfig",
 		"UpdatePackage",
 		"UpdateVpcEndpoint",
@@ -478,6 +479,9 @@ func (h *Handler) handlePostDomainRoute(w http.ResponseWriter, r *http.Request, 
 	case strings.HasSuffix(trimmed, "/config/cancel"):
 		domainName, _ := strings.CutSuffix(trimmed, "/config/cancel")
 		h.handleCancelDomainConfigChange(w, r, domainName)
+	case strings.HasSuffix(trimmed, "/clone"):
+		domainName, _ := strings.CutSuffix(trimmed, "/clone")
+		h.handleUpdateClone(w, r, domainName)
 	case strings.HasSuffix(trimmed, "/config"):
 		domainName, _ := strings.CutSuffix(trimmed, "/config")
 		h.handleUpdateDomainConfig(w, r, domainName)
