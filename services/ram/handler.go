@@ -81,6 +81,7 @@ const (
 	opRejectResourceShareInvitation         = "RejectResourceShareInvitation"
 	opReplacePermissionAssociations         = "ReplacePermissionAssociations"
 	opSetDefaultPermissionVersion           = "SetDefaultPermissionVersion"
+	opUpdatePermission                      = "UpdatePermission"
 )
 
 const (
@@ -157,6 +158,7 @@ func (h *Handler) GetSupportedOperations() []string {
 		opSetDefaultPermissionVersion,
 		opTagResource,
 		opUntagResource,
+		opUpdatePermission,
 		opUpdateResourceShare,
 	}
 }
@@ -195,6 +197,7 @@ func isRAMCreateOrAcceptPath(path string) bool {
 		strings.HasPrefix(path, "/enablesharingwithawsorganization") ||
 		strings.HasPrefix(path, "/rejectresourceshareinvitation") ||
 		strings.HasPrefix(path, "/setdefaultpermissionversion") ||
+		strings.HasPrefix(path, "/updatepermission") ||
 		strings.HasPrefix(path, "/updateresourceshare")
 }
 
@@ -295,6 +298,8 @@ func extractCreateDeleteOp(path string) string {
 		return opRejectResourceShareInvitation
 	case strings.HasPrefix(path, "/setdefaultpermissionversion"):
 		return opSetDefaultPermissionVersion
+	case strings.HasPrefix(path, "/updatepermission"):
+		return opUpdatePermission
 	case strings.HasPrefix(path, "/updateresourceshare"):
 		return opUpdateResourceShare
 	default:
@@ -519,6 +524,10 @@ func (h *Handler) dispatchCRUDPermissionOps(
 		return r, true, err
 	case opSetDefaultPermissionVersion:
 		r, err := h.handleSetDefaultPermissionVersion(ctx, body)
+
+		return r, true, err
+	case opUpdatePermission:
+		r, err := h.handleUpdatePermission(ctx, body)
 
 		return r, true, err
 	case opPromotePermissionCreatedFromPolicy:

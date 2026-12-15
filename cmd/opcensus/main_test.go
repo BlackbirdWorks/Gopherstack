@@ -133,7 +133,7 @@ func TestHasErrors(t *testing.T) {
 // TestCensusService_RealServices pins the actual defect gopherstack-jq8x
 // tracks: on the code this repo carried before this fix, ssm and
 // route53resolver each resolve zero operations -- not because they have
-// none (ssm alone dispatches 152, hand-verified by calling
+// none (ssm alone dispatches 154, hand-verified by calling
 // ssm.NewHandler(...).GetSupportedOperations() directly), but because their
 // GetSupportedOperations reads its ops table through a shape the walker
 // couldn't follow: ssm via `slices.Collect(maps.Keys(h.ops))` (no for-range
@@ -159,7 +159,7 @@ func TestCensusService_RealServices(t *testing.T) {
 		describe   int
 		getOps     int
 	}{
-		{name: "ssm", total: 152, ldg: 80, listOps: 19, describe: 33, getOps: 28},
+		{name: "ssm", total: 154, ldg: 80, listOps: 19, describe: 33, getOps: 28},
 		{name: "route53resolver", total: 72, ldg: 32, listOps: 17, describe: 0, getOps: 15},
 		// bedrock previously declared GetSupportedOperations twice (Handler
 		// in handler.go, AgentsHandler in handler_agents_dispatch.go), for a

@@ -66,6 +66,7 @@ const (
 	opPutAccountPreferences             = "PutAccountPreferences"
 	opUntagResource                     = "UntagResource"
 	opUpdateFileSystemProtection        = "UpdateFileSystemProtection"
+	opCreateMountSession                = "CreateMountSession"
 )
 
 const (
@@ -149,6 +150,7 @@ func (h *Handler) GetSupportedOperations() []string {
 		opDeleteTags,
 		opDescribeAccountPreferences,
 		opDescribeBackupPolicy,
+		opCreateMountSession,
 		opPutBackupPolicy,
 		opDescribeFileSystemPolicy,
 		opPutFileSystemPolicy,
@@ -279,6 +281,10 @@ func parseFileSystemSubRoute(method, id string) efsRoute {
 		}
 		if method == http.MethodPut {
 			return efsRoute{operation: opPutBackupPolicy, resource: fsID}
+		}
+	case "mount-sessions":
+		if method == http.MethodPost {
+			return efsRoute{operation: opCreateMountSession, resource: fsID}
 		}
 	case "protection":
 		if method == http.MethodPut {
@@ -556,6 +562,8 @@ func (h *Handler) dispatchMountTargetAndAccessPointOps(
 		return true, h.handleDescribeAccessPoints(c, route.resource)
 	case opDeleteAccessPoint:
 		return true, h.handleDeleteAccessPoint(c, route.resource)
+	case opCreateMountSession:
+		return true, h.handleCreateMountSession(c, route.resource, body)
 	}
 
 	return false, nil

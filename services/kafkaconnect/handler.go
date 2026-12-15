@@ -30,6 +30,8 @@ const (
 	opUpdateConnector            = "UpdateConnector"
 	opDeleteConnector            = "DeleteConnector"
 	opRestartConnector           = "RestartConnector"
+	opPauseConnector             = "PauseConnector"
+	opResumeConnector            = "ResumeConnector"
 	opDescribeConnectorOperation = "DescribeConnectorOperation"
 	opListConnectorOperations    = "ListConnectorOperations"
 
@@ -98,6 +100,8 @@ func (h *Handler) GetSupportedOperations() []string {
 		opUpdateConnector,
 		opDeleteConnector,
 		opRestartConnector,
+		opPauseConnector,
+		opResumeConnector,
 		opDescribeConnectorOperation,
 		opListConnectorOperations,
 		opCreateCustomPlugin,

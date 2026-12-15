@@ -39,6 +39,10 @@ func (b *InMemoryBackend) AssociateResourceSharePermission(
 		return fmt.Errorf("%w: permission %s not found", ErrPermissionNotFound, permissionARN)
 	}
 
+	if p.Deprecated {
+		return fmt.Errorf("%w: permission %s is deprecated", ErrOperationNotPermitted, permissionARN)
+	}
+
 	version := p.DefaultVersion
 	if permissionVersion != nil {
 		version = *permissionVersion
@@ -333,6 +337,10 @@ func (b *InMemoryBackend) ReplacePermissionAssociations(
 	toP, toOK := b.permissions.Get(toPermissionARN)
 	if !toOK || toP.Deleted {
 		return nil, fmt.Errorf("%w: permission %s not found", ErrPermissionNotFound, toPermissionARN)
+	}
+
+	if toP.Deprecated {
+		return nil, fmt.Errorf("%w: permission %s is deprecated", ErrOperationNotPermitted, toPermissionARN)
 	}
 
 	reportedFromVersion := fromP.DefaultVersion

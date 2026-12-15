@@ -15,7 +15,18 @@ import (
 // permissionStatusAttachable is the steady-state PermissionStatus for every
 // permission gopherstack models -- there is no async DELETING/UNATTACHABLE
 // transition, so non-deleted permissions are always ATTACHABLE.
-const permissionStatusAttachable = "ATTACHABLE"
+const (
+	permissionStatusAttachable = "ATTACHABLE"
+	permissionStatusDeprecated = "DEPRECATED"
+)
+
+func permissionStatus(p *Permission) string {
+	if p.Deprecated {
+		return permissionStatusDeprecated
+	}
+
+	return permissionStatusAttachable
+}
 
 // permissionSummaryObject is the JSON representation of a RAM permission summary.
 // Matches types.ResourceSharePermissionSummary (aws-sdk-go-v2/service/ram@v1.39.4
@@ -67,7 +78,7 @@ func toPermissionSummaryObject(p *Permission) permissionSummaryObject {
 		ResourceType:          p.ResourceType,
 		PermissionType:        permType,
 		FeatureSet:            permStandard,
-		Status:                permissionStatusAttachable,
+		Status:                permissionStatus(p),
 		CreationTime:          epochSeconds(p.CreationTime),
 		LastUpdatedTime:       epochSeconds(p.LastUpdatedTime),
 		Version:               strconv.Itoa(int(p.DefaultVersion)),
@@ -105,7 +116,7 @@ func toPermissionDetailObject(p *Permission, pv *PermissionVersion) permissionDe
 		ResourceType:          p.ResourceType,
 		PermissionType:        permType,
 		FeatureSet:            permStandard,
-		Status:                permissionStatusAttachable,
+		Status:                permissionStatus(p),
 		CreationTime:          epochSeconds(p.CreationTime),
 		LastUpdatedTime:       epochSeconds(p.LastUpdatedTime),
 		Version:               strconv.Itoa(int(pv.Version)),

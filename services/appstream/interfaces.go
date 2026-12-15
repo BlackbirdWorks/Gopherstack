@@ -127,6 +127,7 @@ type StorageBackend interface {
 	DescribeImageBuilders(names []string) ([]*ImageBuilder, error)
 	StartImageBuilder(name, appstreamAgentVersion string) error
 	StopImageBuilder(name string) (*ImageBuilder, error)
+	UpdateImageBuilder(name string, opts UpdateImageBuilderOptions) (*ImageBuilder, error)
 	CreateImageBuilderStreamingURL(name string, validitySeconds int64) (string, time.Time, error)
 
 	// Software associations
@@ -655,18 +656,19 @@ type ImageBuilder struct {
 	RootVolumeConfig            *VolumeConfig
 	Tags                        map[string]string
 	EnableDefaultInternetAccess *bool
+	AgentAccessConfig           *AgentAccessConfig
 	DomainJoinInfo              DomainJoinInfo
-	Name                        string
-	Arn                         string
+	InstanceType                string
 	Description                 string
 	Platform                    string
-	InstanceType                string
+	Arn                         string
 	State                       string
 	ImageName                   string
 	ImageArn                    string
 	DisplayName                 string
 	IamRoleArn                  string
 	AppstreamAgentVersion       string
+	Name                        string
 	VpcConfig                   VpcConfig
 	AccessEndpoints             []AccessEndpoint
 }
@@ -675,20 +677,29 @@ type ImageBuilder struct {
 // set (api_op_CreateImageBuilder.go) beyond the identity fields that stay
 // positional on CreateImageBuilder.
 type CreateImageBuilderOptions struct {
-	ImageName                   string
-	ImageArn                    string
-	DisplayName                 string
-	SoftwaresToInstall          []string
-	SoftwaresToUninstall        []string
 	EnableDefaultInternetAccess *bool
-	DisableIMDSV1               *bool
-	RootVolumeConfig            *VolumeConfig
+	AgentAccessConfig           *AgentAccessConfig
 	Tags                        map[string]string
+	RootVolumeConfig            *VolumeConfig
+	DisableIMDSV1               *bool
 	DomainJoinInfo              DomainJoinInfo
+	DisplayName                 string
+	ImageName                   string
 	IamRoleArn                  string
 	AppstreamAgentVersion       string
+	ImageArn                    string
 	VpcConfig                   VpcConfig
+	SoftwaresToUninstall        []string
+	SoftwaresToInstall          []string
 	AccessEndpoints             []AccessEndpoint
+}
+
+// UpdateImageBuilderOptions carries UpdateImageBuilderInput beyond the name.
+type UpdateImageBuilderOptions struct {
+	AgentAccessConfig  *AgentAccessConfig
+	DisplayName        string
+	Description        string
+	AttributesToDelete []string
 }
 
 // SoftwareAssociation links a software package to an image builder.

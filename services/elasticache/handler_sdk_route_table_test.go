@@ -112,7 +112,9 @@ func sdkRouteCases() []string {
 		"RemoveTagsFromResource",
 		"ResetCacheParameterGroup",
 		"RevokeCacheSecurityGroupIngress",
+		"PrepareMigration",
 		"StartMigration",
+		"StopMigration",
 		"TestFailover",
 		"TestMigration",
 	}

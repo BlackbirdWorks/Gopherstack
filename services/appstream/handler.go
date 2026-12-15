@@ -361,6 +361,7 @@ func (h *Handler) imageOps() opTable {
 		"DescribeImageBuilders":          h.opDescribeImageBuilders,
 		"StartImageBuilder":              h.opStartImageBuilder,
 		"StopImageBuilder":               h.opStopImageBuilder,
+		"UpdateImageBuilder":             h.opUpdateImageBuilder,
 		"CreateImageBuilderStreamingURL": h.opCreateImageBuilderStreamingURL,
 
 		// Software associations
@@ -589,6 +590,20 @@ func (j *agentAccessConfigJSON) validate() error {
 		if s.Permission != "ENABLED" && s.Permission != "DISABLED" {
 			return fmt.Errorf("%w: invalid Permission %q", awserr.ErrInvalidParameter, s.Permission)
 		}
+	}
+
+	return nil
+}
+
+// validateForCreate adds the S3 bucket requirement CreateStack and CreateImageBuilder share.
+func (j *agentAccessConfigJSON) validateForCreate() error {
+	if err := j.validate(); err != nil {
+		return err
+	}
+
+	if j != nil && j.ScreenshotsUploadEnabled != nil && *j.ScreenshotsUploadEnabled && j.S3BucketArn == "" {
+		return fmt.Errorf("%w: S3BucketArn is required when ScreenshotsUploadEnabled is true",
+			awserr.ErrInvalidParameter)
 	}
 
 	return nil

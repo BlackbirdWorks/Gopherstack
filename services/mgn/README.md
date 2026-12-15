@@ -16,7 +16,7 @@
 
 ### Known gaps
 
-- ListNetworkMigrationInsights: insights are written by the analysis, mapping, code-generation and deployment engines, which the emulator does not run, so there is nothing for the operation to list.
+- ListNetworkMigrationInsights (not routed): the NetworkMigrationInsight InsightMessage content (findings, recommendations) is authored by AWS's analysis, mapping, code-generation and deployment engines, which the emulator does not run, and the Start*/ListNetworkMigrationAnalysisResults ops here keep no per-construct results to derive insights from.
 
 ### Structural gaps
 

@@ -59,7 +59,7 @@ func (b *InMemoryBackend) settleLocked(now time.Time) {
 }
 
 func (b *InMemoryBackend) settleConnectorLocked(c *Connector, now time.Time) {
-	if c.State == connectorStateRunning || now.Before(c.PendingUntil) {
+	if c.State == connectorStateRunning || c.State == connectorStatePaused || now.Before(c.PendingUntil) {
 		return
 	}
 
@@ -74,7 +74,12 @@ func (b *InMemoryBackend) settleConnectorLocked(c *Connector, now time.Time) {
 		return
 	}
 
-	c.State = connectorStateRunning
+	if c.State == connectorStatePausing {
+		c.State = connectorStatePaused
+	} else {
+		c.State = connectorStateRunning
+	}
+
 	b.completeOperationsLocked(c.ARN, c.PendingUntil)
 }
 
@@ -97,6 +102,10 @@ func (b *InMemoryBackend) completeOperationsLocked(connectorArn string, at time.
 			op.State = connectorOperationStateComplete
 		case connectorOperationStateRestartInProgress:
 			op.State = connectorOperationStateRestartComplete
+		case connectorOperationStatePauseInProgress:
+			op.State = connectorOperationStatePauseComplete
+		case connectorOperationStateResumeInProgress:
+			op.State = connectorOperationStateResumeComplete
 		default:
 			continue
 		}

@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 75 (73 ok, 2 partial) |
+| PARITY entries audited | 77 (75 ok, 2 partial) |
 | Feature families | 12 (12 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 4 |
 | Deferred items | 1 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/elasticache@v1.67.1 added 2 operations that are not implemented: PrepareMigration, StopMigration. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

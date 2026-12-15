@@ -42,7 +42,7 @@ families:
 gaps: []
 items_still_open:
   - "GetCertificate not implemented: needs a session that carries a workload identity and a service-affiliated Private CA signer; acmpca has no SERVICE_AFFILIATED usage mode, so no CA can sign the SVID."
-  - "GetTrustBundles not implemented: IAM workload identity providers hold no public-key material for their JWT/X.509 signers, so a bundle with real keys cannot be built."
+  - "GetTrustBundles not implemented: IAM workload identity providers hold no public-key material for their JWT/X.509 signers (X509Signers keep only a CertificateAuthorityID, JWTSigners nothing), and acmpca does not expose a SERVICE_AFFILIATED CA, so a SPIFFE bundle with real keys cannot be built."
   - "IssueWorkloadIdentityContext not implemented: depends on sessions carrying workload identity, AssumeRole ProvidedContexts redemption and attestation-policy evaluation; none of the three exists."
   - "GetScopedCredentials stores each scope-down policy on the session (ScopedPolicies) but does not enforce it against later API calls (same gap as session policies); DurationSeconds beyond the caller's remaining lifetime is capped (SDK silent); SessionTokenUtilization is size*100/4096 (SDK silent on the denominator)."
 structural_gaps:

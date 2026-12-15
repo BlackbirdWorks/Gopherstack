@@ -7,15 +7,11 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 31 (31 ok) |
+| PARITY entries audited | 32 (32 ok) |
 | Feature families | 9 (9 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Deferred items | 1 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/efs@v1.54.1 added 1 operation that is not implemented: CreateMountSession. New SDK surface, not yet modelled.
 
 ### Deferred
 

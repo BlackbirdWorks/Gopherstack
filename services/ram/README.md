@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 36 (35 ok, 1 partial) |
+| PARITY entries audited | 37 (36 ok, 1 partial) |
 | Feature families | 3 (3 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 2 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/ram@v1.47.1 added 1 operation that is not implemented: UpdatePermission. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

@@ -211,3 +211,34 @@ func (h *Handler) handleSetDefaultPermissionVersion(
 
 	return json.Marshal(setDefaultPermissionVersionResponse{ReturnValue: true}, jsonx.V1())
 }
+
+type updatePermissionRequest struct {
+	PermissionArn string `json:"permissionArn"`
+	Status        string `json:"status"`
+	ClientToken   string `json:"clientToken"`
+}
+
+type updatePermissionResponse struct {
+	ClientToken      string `json:"clientToken,omitempty"`
+	PermissionStatus string `json:"permissionStatus"`
+}
+
+func (h *Handler) handleUpdatePermission(_ context.Context, body []byte) ([]byte, error) {
+	var req updatePermissionRequest
+	if err := json.Unmarshal(body, &req, jsonx.V1()); err != nil {
+		return nil, fmt.Errorf("%w: %w", errInvalidRequest, err)
+	}
+
+	if req.PermissionArn == "" || req.Status == "" {
+		return nil, fmt.Errorf("%w: permissionArn and status are required", errInvalidRequest)
+	}
+
+	status, err := h.Backend.UpdatePermission(req.PermissionArn, req.Status)
+	if err != nil {
+		return nil, err
+	}
+
+	return json.Marshal(
+		updatePermissionResponse{PermissionStatus: status, ClientToken: req.ClientToken}, jsonx.V1(),
+	)
+}

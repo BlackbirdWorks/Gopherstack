@@ -478,7 +478,7 @@ families:
       dated section below for the fix detail.
 gaps: []
 items_still_open:
-  - "UpdateClone is not implemented: it drives a cloned blue/green upgrade (UpgradeDomain DeploymentStrategy=ClonedBlueGreen with traffic split and cutover), which UpgradeDomain does not model."
+  - "UpdateClone (not routed) manages a cloned blue/green upgrade in progress (traffic split, cutover, retention); UpgradeDomain has no DeploymentStrategy/ClonedBlueGreenOptions, so no domain can be in that state, and DescribeDomainChangeProgress carries no ClonedBlueGreenUpgradeDetails. Implementing it means building the cloned-upgrade state machine across UpgradeDomain, change progress and DescribeDomain."
   - "FGAC enforcement on the built-in engine covers the routes it serves (doc index/get/delete, _search, _count, _bulk, index create/delete/get); DLS/FLS/masking apply to _search, _count and doc get only, and a bulk item denied for permissions is reported per item while a bulk request lacking cluster indices:data/write/bulk is rejected as a whole (gopherstack-49qct.92)."
   - "With OPENSEARCH_CUSTOM_BACKEND set, requests are proxied untouched and the upstream engine's own security plugin judges credentials; the emulated users/roles/mappings are not mirrored into it (gopherstack-49qct.92)."
   - "Security plugin tenants are stored and served by the REST API, but tenant_permissions are not enforced (no Dashboards), JWT/SAML/IAM-federation options are validated and stored but no JWT or SAML login is performed, and role-mapping hosts are not evaluated (gopherstack-49qct.92)."

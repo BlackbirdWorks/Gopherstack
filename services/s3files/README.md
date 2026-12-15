@@ -7,15 +7,11 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 21 (21 ok) |
-| Known gaps | 1 |
+| PARITY entries audited | 22 (22 ok) |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/s3files@v1.12.0 added 1 operation that is not implemented: CreateMountSession. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

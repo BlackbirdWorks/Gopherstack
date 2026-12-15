@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 66 (66 ok) |
+| PARITY entries audited | 68 (68 ok) |
 | Feature families | 9 (9 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 2 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/autoscaling@v1.83.1 added 2 operations that are not implemented: DescribeAccountSettings, PutAccountSetting. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

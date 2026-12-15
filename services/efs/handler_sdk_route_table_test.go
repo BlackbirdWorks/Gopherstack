@@ -55,6 +55,7 @@ func sdkRouteCases() []struct{ op, method, path string } {
 		{"ListTagsForResource", "GET", "/2015-02-01/resource-tags/PLACEHOLDER"},
 		{"ModifyMountTargetSecurityGroups", "PUT", "/2015-02-01/mount-targets/PLACEHOLDER/security-groups"},
 		{"PutAccountPreferences", "PUT", "/2015-02-01/account-preferences"},
+		{"CreateMountSession", "POST", "/2015-02-01/file-systems/PLACEHOLDER/mount-sessions"},
 		{"PutBackupPolicy", "PUT", "/2015-02-01/file-systems/PLACEHOLDER/backup-policy"},
 		{"PutFileSystemPolicy", "PUT", "/2015-02-01/file-systems/PLACEHOLDER/policy"},
 		{"PutLifecycleConfiguration", "PUT", "/2015-02-01/file-systems/PLACEHOLDER/lifecycle-configuration"},

@@ -51,6 +51,7 @@ const (
 	opPutAccountDetails                     = "PutAccountDetails"
 	opPutAccountPricingAttributes           = "PutAccountPricingAttributes"
 	opPutAccountSendingAttributes           = "PutAccountSendingAttributes"
+	opPutAccountDeliveryAttributes          = "PutAccountDeliveryAttributes"
 	opPutAccountSuppressionAttributes       = "PutAccountSuppressionAttributes"
 	opPutAccountVdmAttributes               = "PutAccountVdmAttributes"
 
@@ -335,6 +336,7 @@ func supportedOperationsGroupB() []string {
 func supportedOperationsGroupC() []string {
 	return []string{
 		opPutAccountDedicatedIPWarmupAttributes,
+		opPutAccountDeliveryAttributes,
 		opPutAccountDetails,
 		opPutAccountPricingAttributes,
 		opPutAccountSendingAttributes,

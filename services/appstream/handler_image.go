@@ -260,23 +260,24 @@ func (h *Handler) opDescribeImagePermissions(_ context.Context, body []byte) (an
 // declares none -- Platform is CreateFleet/CreateAppBlockBuilder-only; an
 // image builder's platform is implied by its source image.
 type createImageBuilderInput struct {
-	Tags                        map[string]string    `json:"Tags"`
-	VpcConfig                   *vpcConfigJSON       `json:"VpcConfig"`
-	DomainJoinInfo              *domainJoinInfoJSON  `json:"DomainJoinInfo"`
-	RootVolumeConfig            *volumeConfigJSON    `json:"RootVolumeConfig"`
-	EnableDefaultInternetAccess *bool                `json:"EnableDefaultInternetAccess"`
-	DisableIMDSV1               *bool                `json:"DisableIMDSV1"`
-	Name                        string               `json:"Name"`
-	Description                 string               `json:"Description"`
-	InstanceType                string               `json:"InstanceType"`
-	IamRoleArn                  string               `json:"IamRoleArn"`
-	AppstreamAgentVersion       string               `json:"AppstreamAgentVersion"`
-	AccessEndpoints             []accessEndpointJSON `json:"AccessEndpoints"`
-	DisplayName                 string               `json:"DisplayName"`
-	ImageName                   string               `json:"ImageName"`
-	ImageArn                    string               `json:"ImageArn"`
-	SoftwaresToInstall          []string             `json:"SoftwaresToInstall"`
-	SoftwaresToUninstall        []string             `json:"SoftwaresToUninstall"`
+	Tags                        map[string]string      `json:"Tags"`
+	VpcConfig                   *vpcConfigJSON         `json:"VpcConfig"`
+	DomainJoinInfo              *domainJoinInfoJSON    `json:"DomainJoinInfo"`
+	RootVolumeConfig            *volumeConfigJSON      `json:"RootVolumeConfig"`
+	EnableDefaultInternetAccess *bool                  `json:"EnableDefaultInternetAccess"`
+	DisableIMDSV1               *bool                  `json:"DisableIMDSV1"`
+	AgentAccessConfig           *agentAccessConfigJSON `json:"AgentAccessConfig"`
+	InstanceType                string                 `json:"InstanceType"`
+	Description                 string                 `json:"Description"`
+	IamRoleArn                  string                 `json:"IamRoleArn"`
+	AppstreamAgentVersion       string                 `json:"AppstreamAgentVersion"`
+	DisplayName                 string                 `json:"DisplayName"`
+	ImageName                   string                 `json:"ImageName"`
+	ImageArn                    string                 `json:"ImageArn"`
+	Name                        string                 `json:"Name"`
+	AccessEndpoints             []accessEndpointJSON   `json:"AccessEndpoints"`
+	SoftwaresToInstall          []string               `json:"SoftwaresToInstall"`
+	SoftwaresToUninstall        []string               `json:"SoftwaresToUninstall"`
 }
 
 func (h *Handler) opCreateImageBuilder(_ context.Context, body []byte) (any, error) {
@@ -285,7 +286,12 @@ func (h *Handler) opCreateImageBuilder(_ context.Context, body []byte) (any, err
 		return nil, awserr.New(errInvalidParameter, awserr.ErrInvalidParameter)
 	}
 
+	if err := req.AgentAccessConfig.validateForCreate(); err != nil {
+		return nil, err
+	}
+
 	opts := CreateImageBuilderOptions{
+		AgentAccessConfig:           req.AgentAccessConfig.toModel(),
 		Tags:                        req.Tags,
 		EnableDefaultInternetAccess: req.EnableDefaultInternetAccess,
 		DisableIMDSV1:               req.DisableIMDSV1,
@@ -308,6 +314,37 @@ func (h *Handler) opCreateImageBuilder(_ context.Context, body []byte) (any, err
 	}
 
 	return map[string]any{"ImageBuilder": imageBuilderToResponse(ib)}, nil //nolint:goconst // existing issue.
+}
+
+type updateImageBuilderInput struct {
+	AgentAccessConfig  *agentAccessConfigJSON `json:"AgentAccessConfig"`
+	Name               string                 `json:"Name"`
+	Description        string                 `json:"Description"`
+	DisplayName        string                 `json:"DisplayName"`
+	AttributesToDelete []string               `json:"AttributesToDelete"`
+}
+
+func (h *Handler) opUpdateImageBuilder(_ context.Context, body []byte) (any, error) {
+	var req updateImageBuilderInput
+	if err := json.Unmarshal(body, &req, jsonx.V1()); err != nil || req.Name == "" {
+		return nil, awserr.New(errInvalidParameter, awserr.ErrInvalidParameter)
+	}
+
+	if err := req.AgentAccessConfig.validate(); err != nil {
+		return nil, err
+	}
+
+	ib, err := h.Backend.UpdateImageBuilder(req.Name, UpdateImageBuilderOptions{
+		AgentAccessConfig:  req.AgentAccessConfig.toModel(),
+		Description:        req.Description,
+		DisplayName:        req.DisplayName,
+		AttributesToDelete: req.AttributesToDelete,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]any{"ImageBuilder": imageBuilderToResponse(ib)}, nil
 }
 
 type deleteImageBuilderInput struct {
@@ -695,6 +732,10 @@ func imageBuilderToResponse(ib *ImageBuilder) map[string]any {
 
 	if ib.AppstreamAgentVersion != "" {
 		resp["AppstreamAgentVersion"] = ib.AppstreamAgentVersion
+	}
+
+	if ib.AgentAccessConfig != nil {
+		resp["AgentAccessConfig"] = agentAccessConfigToJSON(ib.AgentAccessConfig)
 	}
 
 	return resp

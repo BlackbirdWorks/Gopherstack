@@ -15,7 +15,7 @@
 
 ### Known gaps
 
-- service/elasticsearchservice@v1.54.1 added 1 operation that is not implemented: UpdateClone. New SDK surface, not yet modelled.
+- UpdateClone (not routed) manages a cloned blue/green upgrade in progress (traffic split, cutover, retention); UpgradeElasticsearchDomain has no cloned deployment strategy, so no domain can be in that state to update.
 
 ### Structural gaps
 

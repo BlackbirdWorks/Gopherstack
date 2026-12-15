@@ -20,6 +20,8 @@ type StorageBackend interface {
 	AttachLoadBalancerTargetGroups(groupName string, targetGroupARNs []string) error
 	AttachLoadBalancers(groupName string, loadBalancerNames []string) error
 	AttachTrafficSources(groupName string, trafficSources []TrafficSource) error
+	PutAccountSetting(name, value string) error
+	DescribeAccountSettings(name string) []AccountSetting
 
 	BatchDeleteScheduledAction(
 		groupName string,

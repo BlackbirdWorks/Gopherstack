@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 65 (65 ok) |
+| PARITY entries audited | 67 (67 ok) |
 | Feature families | 1 (1 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 7 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/emr@v1.73.1 added 2 operations that are not implemented: GetSystemTablesConfiguration, PutSystemTablesConfiguration. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

@@ -61,6 +61,7 @@ type InMemoryBackend struct {
 	notebookExecutionsByRegion    *store.Index[NotebookExecution]
 	blockPublicAccess             *store.Table[BlockPublicAccessConfiguration]
 	blockPublicAccessMeta         *store.Table[blockPublicAccessMeta]
+	systemTables                  *store.Table[SystemTablesState]
 	registry                      *store.Registry
 	mu                            *lockmetrics.RWMutex
 	accountID                     string

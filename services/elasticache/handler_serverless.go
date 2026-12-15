@@ -148,6 +148,7 @@ type serverlessCacheXML struct {
 	SecurityGroupIDs       *securityGroupIDsXML        `xml:"SecurityGroupIds,omitempty"`
 	SubnetIDs              *subnetIDsXML               `xml:"SubnetIds,omitempty"`
 	CacheUsageLimits       *cacheUsageLimitsXML        `xml:"CacheUsageLimits,omitempty"`
+	Migration              *migrationSummaryXML        `xml:"Migration,omitempty"`
 	ARN                    string                      `xml:"ARN"`
 	Name                   string                      `xml:"ServerlessCacheName"`
 	Description            string                      `xml:"Description,omitempty"`
@@ -192,6 +193,10 @@ func serverlessCacheToXML(sc *ServerlessCache) serverlessCacheXML {
 
 	if sc.Endpoint != nil {
 		x.Endpoint = &serverlessCacheEndpointXML{Address: sc.Endpoint.Address, Port: sc.Endpoint.Port}
+	}
+
+	if sc.Migration != nil {
+		x.Migration = migrationSummaryToXML(sc)
 	}
 
 	if sc.ReaderEndpoint != nil {
