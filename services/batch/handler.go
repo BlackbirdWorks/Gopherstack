@@ -169,6 +169,12 @@ func (h *Handler) ChaosOperations() []string { return h.GetSupportedOperations()
 // ChaosRegions returns all regions this handler instance handles.
 func (h *Handler) ChaosRegions() []string { return []string{h.Backend.Region()} }
 
+// signinTokenPath is the unsigned Sign-In token endpoint; the SDK identifies itself only by user agent.
+const (
+	signinTokenPath = "/v1/token"
+	signinUserAgent = "api/signin"
+)
+
 // RouteMatcher returns a function that matches Batch requests.
 // It matches /v1/ paths but explicitly excludes /v1/apis (AppSync),
 // CodeArtifact paths, Kafka (MSK) paths, and MSK Connect paths to prevent
@@ -183,6 +189,10 @@ func (h *Handler) RouteMatcher() service.Matcher {
 		path := c.Request().URL.Path
 
 		if httputils.SignedForOtherService(c.Request(), batchSigningName) {
+			return false
+		}
+
+		if isSigninTokenRequest(c.Request()) {
 			return false
 		}
 
@@ -202,20 +212,30 @@ func (h *Handler) RouteMatcher() service.Matcher {
 			path == "/v1/untag" {
 			return false
 		}
-		// Exclude Kafka (MSK) paths which share the /v1/ prefix.
-		if strings.HasPrefix(path, kafkaClustersPrefix) ||
-			strings.HasPrefix(path, kafkaConfigurationsPrefix) {
-			return false
-		}
-		// Exclude MSK Connect paths which share the /v1/ prefix.
-		if strings.HasPrefix(path, kafkaConnectConnectorPrefix) ||
-			strings.HasPrefix(path, kafkaConnectPluginPrefix) ||
-			strings.HasPrefix(path, kafkaConnectWorkerPrefix) {
+		// Exclude Kafka (MSK) and MSK Connect paths which share the /v1/ prefix.
+		if isKafkaV1Path(path) {
 			return false
 		}
 
 		return strings.HasPrefix(path, v1Prefix)
 	}
+}
+
+func isKafkaV1Path(path string) bool {
+	for _, prefix := range []string{
+		kafkaClustersPrefix, kafkaConfigurationsPrefix,
+		kafkaConnectConnectorPrefix, kafkaConnectPluginPrefix, kafkaConnectWorkerPrefix,
+	} {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func isSigninTokenRequest(r *http.Request) bool {
+	return r.URL.Path == signinTokenPath && service.MatchesUserAgentMarker(r.Header, signinUserAgent)
 }
 
 // arnSplitNForService is the n passed to [strings.SplitN] when parsing an ARN to
