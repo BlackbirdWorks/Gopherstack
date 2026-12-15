@@ -127,6 +127,17 @@ func (b *InMemoryBackend) GetReport(ctx context.Context, id, token string, maxRe
 		return ReportPage{}, fail(ErrIllegalArgument, "ReportId is required")
 	}
 
+	for {
+		rp, done, err := b.getReportOnce(ctx, id, token, maxResults)
+		if err != nil || done {
+			return rp, err
+		}
+	}
+}
+
+func (b *InMemoryBackend) getReportOnce(
+	ctx context.Context, id, token string, maxResults *int32,
+) (ReportPage, bool, error) {
 	snap := b.reportUsage(ctx, id)
 
 	b.mu.Lock("GetQuotaUtilizationReport")
@@ -138,19 +149,24 @@ func (b *InMemoryBackend) GetReport(ctx context.Context, id, token string, maxRe
 
 	r, ok := b.reports.Get(id)
 	if !ok || r.Account != s.account || r.Region != s.region {
-		return ReportPage{}, fail(ErrNoSuchResource, "The report %q was not found", id)
+		return ReportPage{}, true, fail(ErrNoSuchResource, "The report %q was not found", id)
 	}
 
 	if r.Status == reportCompleted && r.Quotas == nil {
+		if snap == nil {
+			// Completed between the usage read and the lock; retry so usage is read before building.
+			return ReportPage{}, false, nil
+		}
+
 		r.Quotas = b.buildReportLocked(s, snap)
 	}
 
 	pg, err := paginate(r.Quotas, token, maxResults)
 	if err != nil {
-		return ReportPage{}, err
+		return ReportPage{}, true, err
 	}
 
-	return ReportPage{Report: *r, Quotas: pg, Total: len(r.Quotas)}, nil
+	return ReportPage{Report: *r, Quotas: pg, Total: len(r.Quotas)}, true, nil
 }
 
 // reportUsage reads the usage a completed, not yet built report needs, without holding the backend lock.
