@@ -9,6 +9,7 @@ type Lexicon struct {
 	ARN          string
 	Content      string
 	Alphabet     string
+	Tags         map[string]string
 	LanguageCode string
 	LexemesCount int
 	Size         int
@@ -16,12 +17,16 @@ type Lexicon struct {
 
 // Voice describes a voice that can be selected for synthesis.
 type Voice struct {
-	AdditionalLanguageCodes []string `json:"AdditionalLanguageCodes,omitempty"`
 	LanguageCode            string   `json:"LanguageCode"`
 	LanguageName            string   `json:"LanguageName"`
-	Gender                  string   `json:"Gender"`
+	Gender                  string   `json:"Gender,omitempty"`
 	ID                      string   `json:"Id"`
 	Name                    string   `json:"Name"`
+	ARN                     string   `json:"Arn,omitempty"`
+	Origin                  string   `json:"Origin,omitempty"`
+	Status                  string   `json:"Status,omitempty"`
+	StatusReason            string   `json:"StatusReason,omitempty"`
+	AdditionalLanguageCodes []string `json:"AdditionalLanguageCodes,omitempty"`
 	SupportedEngines        []string `json:"SupportedEngines"`
 }
 

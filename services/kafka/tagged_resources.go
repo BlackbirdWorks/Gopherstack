@@ -52,5 +52,9 @@ func (b *InMemoryBackend) entries(region string, taggedOnly bool) []TaggedEntry 
 		add(x.ChannelArn, x.Tags)
 	}
 
+	for _, x := range b.assessments.All() {
+		add(x.AssessmentArn, x.Tags)
+	}
+
 	return out
 }

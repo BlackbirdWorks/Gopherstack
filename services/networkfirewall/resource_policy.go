@@ -45,7 +45,7 @@ func validatePolicyDocument(doc string) error {
 
 // shareableLocked reports whether arn names a policy or rule group, the only shareable resources.
 func (b *InMemoryBackend) shareableLocked(resourceARN string) bool {
-	return b.policies.Has(resourceARN) || b.ruleGroups.Has(resourceARN)
+	return b.policyExistsLocked(resourceARN) || b.ruleGroups.Has(resourceARN)
 }
 
 // PutResourcePolicy attaches a sharing policy to a firewall policy or rule group.

@@ -124,6 +124,7 @@ type persistenceDTOTables struct {
 	certs        *store.Table[regionalDTO[IssuedCertificate]]
 	permissions  *store.Table[regionalDTO[Permission]]
 	auditReports *store.Table[regionalDTO[AuditReport]]
+	associations *store.Table[regionalDTO[CAAssociation]]
 }
 
 // buildPersistenceDTORegistry constructs the ephemeral DTO registry used by
@@ -142,6 +143,9 @@ func buildPersistenceDTORegistry() persistenceDTOTables {
 		),
 		auditReports: store.Register(
 			dtoReg, "auditReports", store.New(regionalDTOKeyFn[AuditReport]),
+		),
+		associations: store.Register(
+			dtoReg, "associations", store.New(regionalDTOKeyFn[CAAssociation]),
 		),
 	}
 }
@@ -173,6 +177,12 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 
 	for _, v := range b.auditReports.Snapshot() {
 		dtos.auditReports.Put(&regionalDTO[AuditReport]{Region: v.region, ID: v.AuditReportID, Value: v})
+	}
+
+	for _, v := range b.associations.Snapshot() {
+		dtos.associations.Put(
+			&regionalDTO[CAAssociation]{Region: v.region, ID: associationID(v.CAARN, v.ResourceARN), Value: v},
+		)
 	}
 
 	tables, err := dtos.registry.SnapshotAll()
@@ -298,6 +308,7 @@ func (b *InMemoryBackend) restoreResourceTables(tables map[string]jsontext.Value
 	b.certs.Restore(unwrapRegionalDTOs(dtos.certs, func(v *IssuedCertificate, r string) { v.region = r }))
 	b.permissions.Restore(unwrapRegionalDTOs(dtos.permissions, func(v *Permission, r string) { v.region = r }))
 	b.auditReports.Restore(unwrapRegionalDTOs(dtos.auditReports, func(v *AuditReport, r string) { v.region = r }))
+	b.associations.Restore(unwrapRegionalDTOs(dtos.associations, func(v *CAAssociation, r string) { v.region = r }))
 
 	return nil
 }

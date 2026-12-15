@@ -3,6 +3,14 @@ package polly
 import "errors"
 
 var (
+	// ErrResourceNotFound is returned for a voice or tag target that does not exist.
+	ErrResourceNotFound = errors.New("ResourceNotFoundException")
+	// ErrConflict is returned when a ClientToken is reused with different parameters.
+	ErrConflict = errors.New("ConflictException")
+	// ErrTooManyTags is returned when a resource would carry more than 50 tags.
+	ErrTooManyTags = errors.New("TooManyTagsException")
+	// ErrInvalidTagParameter is returned for a malformed tag key or value.
+	ErrInvalidTagParameter = errors.New("InvalidTagParameterException")
 	// ErrLexiconNotFound is returned when a requested lexicon is absent.
 	ErrLexiconNotFound = errors.New("LexiconNotFoundException")
 	// ErrTaskNotFound is returned when a requested synthesis task is absent.

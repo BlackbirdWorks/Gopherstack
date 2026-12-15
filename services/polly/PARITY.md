@@ -28,10 +28,9 @@ families:
   synthesizeSpeech: {status: ok, note: "REST payload response verified: Content-Type set from OutputFormat, X-Amzn-RequestCharacters header present; speech-mark json-stream verified; SSML well-formedness (must be valid XML wrapped in <speak>) now enforced for both SynthesizeSpeech and StartSpeechSynthesisTask via one shared validateSSML, and for StartSpeechSynthesisStream via SynthesizeSpeech's shared validateOptions"}
   voices: {status: ok, note: "filter logic (Engine/Gender/LanguageCode/IncludeAdditionalLanguageCodes) verified against real DescribeVoicesInput/Voice shape; full 106-voice catalogue field-diffed against the AWS voicelist.html table and the pinned SDK's VoiceId enum -- every voice's LanguageCode/Gender/SupportedEngines cross-checked"}
 gaps: []
-items_still_open:
-  - "SDK-bump ops not routed (sdk_completeness_test.go notImplemented): CreateVoice, DeleteVoice, GetVoice, ListTagsForResource, TagResource, UntagResource. Not implemented; no handler exists."
+items_still_open: []
 deferred: []
-leaks: {status: clean, note: "no goroutines/timers; task lifecycle advances synchronously on each Get/List poll (b.mu-guarded), no background janitor to leak. Tag* removal deleted the last map keyed independently of store.Table (b.tags) with no replacement -- one fewer thing that could ghost-row after delete."}
+leaks: {status: clean, note: "no goroutines/timers; task lifecycle advances synchronously on each Get/List poll (b.mu-guarded), no background janitor to leak. "}
 ---
 
 ## Notes
@@ -122,7 +121,7 @@ so the next auditor doesn't re-flag them.
   `/v1/synthesisTasks` POST/GET, `/v1/synthesisTasks/{TaskId}` GET, `/v1/synthesisStream` POST,
   `/v1/speech` POST) -- this list is now exhaustive; there is no `/v1/tags/{arn}` route.
 
-- **Tagging surface removed.** `TagResource`/`UntagResource`/`ListTagsForResource` and the
+- **Tagging surface removed (superseded: SDK v1.70.0 added the real tag ops, see "Custom voices and tagging").** `TagResource`/`UntagResource`/`ListTagsForResource` and the
   `/v1/tags/{arn}` routes were gopherstack-invented functionality with zero basis in the real
   Amazon Polly API (confirmed: no `api_op_TagResource.go` et al. in `aws-sdk-go-v2/service/polly`,
   and `service-2.json`'s operation list omits them entirely). The prior audit flagged this as a
@@ -671,3 +670,9 @@ GetLexicon/ListLexicons attributes are derived from the root `<lexicon>` tag onl
 ### 2026-10-07: synthesis task output written to S3
 
 On reaching `completed`, StartSpeechSynthesisTask writes the synthesized audio (or speech-mark JSON) to `OutputS3BucketName/OutputS3KeyPrefix<TaskId>.<ext>` via `S3Writer` (`SetS3Writer`) or the emulated S3 resolved lazily from `AppContext.Config`; a failed write fails the task with `TaskStatusReason`. No writer: behaviour unchanged. Unverified: real AWS emits `OutputUri` as an https S3 URL with a `.` between prefix and TaskId; we keep the s3:// form.
+
+### Custom voices and tagging
+
+- Tagging was removed earlier because the older SDK lacked it; v1.70.0 has TagResource, UntagResource and ListTagsForResource (POST /v1/tagResource, POST /v1/untagResource, GET /v1/listTagsForResource?arn=), so they are back, on lexicons and custom voices only. Tags live on the resource (Lexicon.Tags, CustomVoice.Tags) and PutLexicon over an existing lexicon keeps them. An ARN of another service is a ValidationException, a Polly ARN that matches no resource is ResourceNotFoundException; more than 50 tags is TooManyTagsException; an empty key, a key over 128 characters, a value over 256 or an `aws:` key is InvalidTagParameterException.
+- CreateVoice/GetVoice/DeleteVoice (POST /v1/voices, GET and DELETE /v1/voices/{VoiceId}) keep a `customVoices` table (persisted additively; snapshot version unchanged). The SDK documents no voice-training engine, so a voice is created `pending` and turns `active` on the first GetVoice/DescribeVoices after creation, or once SetLifecycleDelay has elapsed. The audio is never kept (`Bytes` is only size-checked, 5 MB limit). When the emulated S3 is wired, an S3Url recording that does not exist makes the voice `failed` with a StatusReason naming the URL; without S3 the object is not checked. Name is 1-64 letters, digits, hyphens or underscores; TermsAccepted=false, an unsupported LanguageCode, a recording with both or neither of Bytes/S3Url, or a non-KMS key ARN is ValidationException. A ClientToken replay with the same parameters returns the existing voice; with different parameters it is ConflictException. Ids are `vc-` plus 10 hex characters, ARNs `arn:aws:polly:<region>:<account>:voice/<id>`; GetVoice and DeleteVoice reject an id that is not of that form with ValidationException and an unknown one with ResourceNotFoundException. There is no per-account voice quota (the SDK gives none).
+- DescribeVoices now also returns custom voices (Origin customer, no Gender) and every built-in voice carries Origin `aws`. SynthesizeSpeech and StartSpeechSynthesisTask accept an active custom voice, but only with the `neural` engine and its own language (an assumption: the SDK does not say which engines a custom voice supports); a pending or failed voice is a ValidationException.

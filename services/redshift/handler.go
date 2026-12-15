@@ -165,6 +165,7 @@ func supportedOpsGroup1() []string {
 		"DeleteTags",
 		opDeleteUsageLimit,
 		"DescribeAccountAttributes",
+		"ModifyAccountAttributes",
 		"DescribeAuthenticationProfiles",
 		"DescribeClusterParameterGroups",
 		"DescribeClusterParameters",
@@ -434,6 +435,7 @@ func (h *Handler) buildOpsGroup1() map[string]redshiftActionFn {
 		"DeleteTags":                           h.handleDeleteTags,
 		opDeleteUsageLimit:                     h.handleDeleteUsageLimit,
 		"DescribeAccountAttributes":            h.handleDescribeAccountAttributes,
+		"ModifyAccountAttributes":              h.handleModifyAccountAttributes,
 		"DescribeAuthenticationProfiles":       h.handleDescribeAuthenticationProfiles,
 		"DescribeClusterParameterGroups":       h.handleDescribeClusterParameterGroups,
 		"DescribeClusterParameters":            h.handleDescribeClusterParameters,
@@ -733,7 +735,7 @@ func (h *Handler) handleDeleteCluster(vals url.Values) (any, error) {
 	id := vals.Get("ClusterIdentifier")
 	finalSnapshotID := vals.Get("FinalClusterSnapshotIdentifier")
 
-	if vals.Get("SkipFinalClusterSnapshot") == "false" {
+	if vals.Get("SkipFinalClusterSnapshot") == valFalse {
 		if err := h.takeFinalClusterSnapshot(vals, id, finalSnapshotID); err != nil {
 			return nil, err
 		}

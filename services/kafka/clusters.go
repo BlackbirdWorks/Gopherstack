@@ -248,6 +248,14 @@ func (b *InMemoryBackend) DeleteCluster(_ context.Context, clusterArn string) er
 		b.channels.Delete(ch.ChannelArn)
 	}
 
+	for _, a := range slices.Clone(b.assessmentsByCluster.Get(clusterArn)) {
+		b.assessments.Delete(a.AssessmentArn)
+	}
+
+	for _, r := range slices.Clone(b.topicReassignmentsByCluster.Get(clusterArn)) {
+		b.topicReassignments.Delete(r.OperationArn)
+	}
+
 	return nil
 }
 

@@ -86,6 +86,7 @@ type InMemoryBackend struct {
 	streamRequests  map[string][]time.Time
 	registry        *store.Registry
 	tasks           *store.Table[SpeechSynthesisTask]
+	customVoices    *store.Table[CustomVoice]
 	accountID       string
 	region          string
 	voices          []Voice

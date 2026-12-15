@@ -14,8 +14,7 @@ func TestSDKCompleteness(t *testing.T) {
 
 	h := nf.NewHandler(nf.NewInMemoryBackend(testAccount, testRegion))
 	notImplemented := []string{
-		"CreateFirewallPolicyV2", "DeleteFirewallPolicyV2", "DescribeFirewallPolicyV2", "ListFirewallPoliciesV2",
-		"UpdateFirewallPolicyV2", "ListContextStores", "ListResourcesInContextStore", "DescribeProxy", "DeleteProxy",
+		"ListContextStores", "ListResourcesInContextStore", "DescribeProxy", "DeleteProxy",
 	}
 	sdkcheck.CheckCompleteness(t, &sdk.Client{}, h.GetSupportedOperations(), notImplemented)
 }

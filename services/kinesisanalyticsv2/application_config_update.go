@@ -155,6 +155,7 @@ type ApplicationConfigurationUpdate struct {
 	FlinkApplicationConfigurationUpdate          *FlinkApplicationConfigUpdate
 	ZeppelinApplicationConfigurationUpdate       *ZeppelinApplicationConfigUpdate
 	ApplicationSnapshotConfigurationUpdate       *bool
+	SnapshotModeUpdate                           string
 	ApplicationSystemRollbackConfigurationUpdate *bool
 	ApplicationEncryptionConfigurationUpdate     *ApplicationEncryptionConfigDesc
 	SQLApplicationConfigurationUpdate            *SQLApplicationConfigUpdate
@@ -195,6 +196,7 @@ type SeedConfig struct {
 	FlinkConfig               *FlinkApplicationConfigDesc
 	ZeppelinConfig            *ZeppelinApplicationConfigDescription
 	SnapshotsEnabled          *bool
+	SnapshotMode              string
 	RollbackEnabled           *bool
 	EncryptionConfig          *ApplicationEncryptionConfigDesc
 	Inputs                    []InputDescription

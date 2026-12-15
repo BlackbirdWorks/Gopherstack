@@ -40,7 +40,7 @@ type ClusterParameterGroup struct {
 func defaultParameters() []ClusterParameter {
 	return []ClusterParameter{
 		{
-			ParameterName:  "enable_user_activity_logging",
+			ParameterName:  paramUserActivityLogging,
 			ParameterValue: strFalse,
 			Description:    "enable logging of user activity",
 			Source:         sourceEngineDefault,
@@ -58,7 +58,7 @@ func defaultParameters() []ClusterParameter {
 			IsModifiable:   true,
 		},
 		{
-			ParameterName:  "query_group",
+			ParameterName:  paramQueryGroup,
 			ParameterValue: "default",
 			Description:    "query group label",
 			Source:         sourceEngineDefault,
@@ -67,7 +67,7 @@ func defaultParameters() []ClusterParameter {
 			IsModifiable:   true,
 		},
 		{
-			ParameterName:  "search_path",
+			ParameterName:  paramSearchPath,
 			ParameterValue: "$user, public",
 			Description:    "sets the schema search order for names that are not schema-qualified",
 			Source:         sourceEngineDefault,

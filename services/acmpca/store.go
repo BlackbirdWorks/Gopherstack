@@ -100,6 +100,7 @@ func (b *InMemoryBackend) pruneExpiredCertificateAuthoritiesLocked(now time.Time
 	for _, ca := range b.cas.All() {
 		if caPastRestorationWindow(ca, now) {
 			b.cas.Delete(regionKey(ca.region, ca.ARN))
+			b.deleteAssociationsLocked(ca.region, ca.ARN)
 		}
 	}
 }

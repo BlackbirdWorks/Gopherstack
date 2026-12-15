@@ -2,6 +2,7 @@ package lambda
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -9,10 +10,22 @@ import (
 
 	"github.com/labstack/echo/v5"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/awstime"
 	"github.com/blackbirdworks/gopherstack/pkgs/httputils"
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/pkgs/page"
 	"github.com/blackbirdworks/gopherstack/pkgs/ptrconv"
+)
+
+const (
+	opCheckpointDurableExecution = "CheckpointDurableExecution"
+	opStopDurableExecution       = "StopDurableExecution"
+	opPauseDurableExecution      = "PauseDurableExecution"
+	opResumeDurableExecution     = "ResumeDurableExecution"
+	opDeleteDurableExecution     = "DeleteDurableExecution"
+	opGetDurableExecutionHistory = "GetDurableExecutionHistory"
+	opGetDurableExecutionState   = "GetDurableExecutionState"
+	opGetDurableExecution        = "GetDurableExecution"
 )
 
 // isDurableExecPath reports whether path belongs to any of the three
@@ -44,16 +57,22 @@ func (h *Handler) dispatchDurableExecRoutes(c *echo.Context, path, method string
 // and SendDurableExecutionCallback{Success,Failure,Heartbeat} live under
 // different path prefixes entirely — see handler_paths.go.
 func (h *Handler) handleDurableExecRoute(c *echo.Context, path, method string) error {
-	switch {
-	case method == http.MethodPost && strings.HasSuffix(path, "/checkpoint"):
+	switch extractDurableExecCoreOperation(path, method) {
+	case opCheckpointDurableExecution:
 		return h.handleCheckpointDurableExecution(c, path)
-	case method == http.MethodPost && strings.HasSuffix(path, "/stop"):
+	case opStopDurableExecution:
 		return h.handleStopDurableExecution(c)
-	case method == http.MethodGet && strings.HasSuffix(path, "/history"):
+	case opPauseDurableExecution:
+		return h.handlePauseDurableExecution(c)
+	case opResumeDurableExecution:
+		return h.handleResumeDurableExecution(c)
+	case opDeleteDurableExecution:
+		return h.handleDeleteDurableExecution(c)
+	case opGetDurableExecutionHistory:
 		return h.handleGetDurableExecutionHistory(c)
-	case method == http.MethodGet && strings.HasSuffix(path, "/state"):
+	case opGetDurableExecutionState:
 		return h.handleGetDurableExecutionState(c)
-	case method == http.MethodGet && !isDurableExecRootPath(path):
+	case opGetDurableExecution:
 		return h.handleGetDurableExecution(c)
 	}
 
@@ -100,7 +119,7 @@ func extractDurableExecPathID(path, prefix string) string {
 // {DurableExecutionArn} under lambdaDurableExecPathPrefix.
 //
 //nolint:gochecknoglobals // static route-suffix table, mirrors lambdaOpRoutes
-var durableExecARNPathSuffixes = []string{"/checkpoint", "/stop", "/history", "/state"}
+var durableExecARNPathSuffixes = []string{"/checkpoint", "/stop", "/history", "/state", "/pause", "/resume"}
 
 // extractDurableExecARN extracts the DurableExecutionArn from a
 // /2025-12-01/durable-executions/{encodedARN}[/...] path. Unlike
@@ -169,18 +188,35 @@ func extractDurableExecCallbackOperation(path, method string) string {
 	return ""
 }
 
+// durableExecSuffixOps maps the method and trailing segment of a
+// /durable-executions/{arn}/... path to its operation.
+//
+//nolint:gochecknoglobals // static route-suffix table, mirrors lambdaOpRoutes
+var durableExecSuffixOps = []struct{ method, suffix, op string }{
+	{http.MethodPost, "/checkpoint", opCheckpointDurableExecution},
+	{http.MethodPost, "/stop", opStopDurableExecution},
+	{http.MethodPost, "/pause", opPauseDurableExecution},
+	{http.MethodPost, "/resume", opResumeDurableExecution},
+	{http.MethodGet, "/history", opGetDurableExecutionHistory},
+	{http.MethodGet, "/state", opGetDurableExecutionState},
+}
+
 func extractDurableExecCoreOperation(path, method string) string {
-	switch {
-	case method == http.MethodPost && strings.HasSuffix(path, "/checkpoint"):
-		return "CheckpointDurableExecution"
-	case method == http.MethodPost && strings.HasSuffix(path, "/stop"):
-		return "StopDurableExecution"
-	case method == http.MethodGet && strings.HasSuffix(path, "/history"):
-		return "GetDurableExecutionHistory"
-	case method == http.MethodGet && strings.HasSuffix(path, "/state"):
-		return "GetDurableExecutionState"
-	case method == http.MethodGet && !isDurableExecRootPath(path):
-		return "GetDurableExecution"
+	for _, r := range durableExecSuffixOps {
+		if r.method == method && strings.HasSuffix(path, r.suffix) {
+			return r.op
+		}
+	}
+
+	if isDurableExecRootPath(path) {
+		return ""
+	}
+
+	switch method {
+	case http.MethodGet:
+		return opGetDurableExecution
+	case http.MethodDelete:
+		return opDeleteDurableExecution
 	}
 
 	return ""
@@ -304,7 +340,12 @@ func (h *Handler) handleCheckpointDurableExecution(c *echo.Context, path string)
 		_ = json.Unmarshal(raw, &body, jsonx.V1())
 	}
 
-	return c.JSON(http.StatusOK, store.checkpoint(arn, body.Updates))
+	out, err := store.checkpoint(arn, body.Updates)
+	if err != nil {
+		return h.writeError(c, http.StatusConflict, "ResourceConflictException", err.Error())
+	}
+
+	return c.JSON(http.StatusOK, out)
 }
 
 // handleGetDurableExecution handles GET /2025-12-01/durable-executions/{arn}.
@@ -510,4 +551,89 @@ func (h *Handler) handleSendDurableExecutionCallbackHeartbeat(c *echo.Context) e
 	}
 
 	return c.JSON(http.StatusOK, &SendDurableExecutionCallbackHeartbeatOutput{})
+}
+
+type pauseDurableExecutionRequest struct {
+	ExecutionTimeoutPaused *bool   `json:"ExecutionTimeoutPaused"`
+	Reason                 *string `json:"Reason"`
+	ClientToken            string  `json:"ClientToken"`
+}
+
+type resumeDurableExecutionRequest struct {
+	Reason      *string `json:"Reason"`
+	ClientToken string  `json:"ClientToken"`
+}
+
+func (h *Handler) writeDurableExecError(c *echo.Context, err error, arn string) error {
+	if errors.Is(err, ErrDurableExecutionNotFound) {
+		return h.writeError(c, http.StatusNotFound, "ResourceNotFoundException", "durable execution not found: "+arn)
+	}
+
+	return h.writeError(c, http.StatusConflict, "ResourceConflictException", err.Error())
+}
+
+// handlePauseDurableExecution handles POST /2025-12-01/durable-executions/{arn}/pause.
+func (h *Handler) handlePauseDurableExecution(c *echo.Context) error {
+	store := durableExecFromBackend(h)
+	if store == nil {
+		return h.writeError(c, http.StatusInternalServerError, "ServiceException", "backend not available")
+	}
+
+	arn := extractDurableExecARN(c.Request().URL.Path)
+
+	var in pauseDurableExecutionRequest
+	if raw, err := httputils.ReadBody(c.Request()); err == nil && len(raw) > 0 {
+		if uErr := json.Unmarshal(raw, &in, jsonx.V1()); uErr != nil {
+			return h.writeError(c, http.StatusBadRequest, "InvalidParameterValueException", "invalid JSON")
+		}
+	}
+
+	timeoutPaused := in.ExecutionTimeoutPaused == nil || *in.ExecutionTimeoutPaused
+	if err := store.pause(arn, in.ClientToken, in.Reason, timeoutPaused); err != nil {
+		return h.writeDurableExecError(c, err, arn)
+	}
+
+	return c.JSON(http.StatusAccepted, struct{}{})
+}
+
+// handleResumeDurableExecution handles POST /2025-12-01/durable-executions/{arn}/resume.
+func (h *Handler) handleResumeDurableExecution(c *echo.Context) error {
+	store := durableExecFromBackend(h)
+	if store == nil {
+		return h.writeError(c, http.StatusInternalServerError, "ServiceException", "backend not available")
+	}
+
+	arn := extractDurableExecARN(c.Request().URL.Path)
+
+	var in resumeDurableExecutionRequest
+	if raw, err := httputils.ReadBody(c.Request()); err == nil && len(raw) > 0 {
+		if uErr := json.Unmarshal(raw, &in, jsonx.V1()); uErr != nil {
+			return h.writeError(c, http.StatusBadRequest, "InvalidParameterValueException", "invalid JSON")
+		}
+	}
+
+	if err := store.resume(arn, in.ClientToken, in.Reason); err != nil {
+		return h.writeDurableExecError(c, err, arn)
+	}
+
+	return c.JSON(http.StatusAccepted, struct{}{})
+}
+
+// handleDeleteDurableExecution handles DELETE /2025-12-01/durable-executions/{arn}.
+func (h *Handler) handleDeleteDurableExecution(c *echo.Context) error {
+	store := durableExecFromBackend(h)
+	if store == nil {
+		return h.writeError(c, http.StatusInternalServerError, "ServiceException", "backend not available")
+	}
+
+	arn := extractDurableExecARN(c.Request().URL.Path)
+
+	at, err := store.deleteExecution(arn)
+	if err != nil {
+		return h.writeDurableExecError(c, err, arn)
+	}
+
+	return c.JSON(http.StatusAccepted, struct {
+		DeletionRequestTimestamp float64 `json:"DeletionRequestTimestamp"`
+	}{DeletionRequestTimestamp: awstime.Epoch(at)})
 }

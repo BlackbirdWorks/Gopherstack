@@ -57,6 +57,10 @@ func (h *Handler) serveREST(c *echo.Context) error {
 			"internal server error", nil)
 	}
 
+	if op == "GetQueryResultStream" {
+		return h.serveResultStream(c, labels)
+	}
+
 	input, err := restInput(specs()[op], labels, r, body)
 	if err != nil {
 		return h.writeRESTError(ctx, c, op, err)

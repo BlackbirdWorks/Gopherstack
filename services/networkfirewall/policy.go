@@ -164,51 +164,22 @@ func (b *InMemoryBackend) findPolicyLocked(arnStr, name string) (*policyRecord, 
 func (b *InMemoryBackend) CreateFirewallPolicy(
 	_ context.Context, in *CreateFirewallPolicyInput,
 ) (*FirewallPolicyOutput, error) {
-	if err := validateName("FirewallPolicyName", in.FirewallPolicyName); err != nil {
+	var out *FirewallPolicyOutput
+
+	err := createPolicy(b, policyCreate{
+		label: "FirewallPolicyName", op: "CreateFirewallPolicy", name: in.FirewallPolicyName, desc: in.Description,
+		enc: in.EncryptionConfiguration, tags: in.Tags, dryRun: in.DryRun,
+	}, b.policies,
+		func() error { return b.validatePolicyLocked(in.FirewallPolicy) },
+		func(m policyMeta) *policyRecord { return &policyRecord{policyMeta: m, Policy: *in.FirewallPolicy} },
+		func(r *policyRecord) {
+			out = &FirewallPolicyOutput{UpdateToken: r.UpdateToken, FirewallPolicyResponse: b.policyResponseLocked(r)}
+		})
+	if err != nil {
 		return nil, err
 	}
 
-	if err := validateDescription(in.Description); err != nil {
-		return nil, err
-	}
-
-	if err := validateEncryption(in.EncryptionConfiguration); err != nil {
-		return nil, err
-	}
-
-	if err := validateTags(tagMap(in.Tags)); err != nil {
-		return nil, err
-	}
-
-	b.mu.Lock("CreateFirewallPolicy")
-	defer b.mu.Unlock()
-
-	if err := b.validatePolicyLocked(in.FirewallPolicy); err != nil {
-		return nil, err
-	}
-
-	policyARN := b.arnFor(kindPolicy, in.FirewallPolicyName)
-	if b.policies.Has(policyARN) {
-		return nil, invalid("A firewall policy named %s already exists", in.FirewallPolicyName)
-	}
-
-	r := &policyRecord{
-		Name:         in.FirewallPolicyName,
-		ID:           newResourceID(),
-		ARN:          policyARN,
-		Description:  in.Description,
-		UpdateToken:  newToken(),
-		Policy:       *in.FirewallPolicy,
-		Encryption:   normalizeEncryption(in.EncryptionConfiguration),
-		Tags:         tagMap(in.Tags),
-		LastModified: time.Now(),
-	}
-
-	if !in.DryRun {
-		b.policies.Put(r)
-	}
-
-	return &FirewallPolicyOutput{UpdateToken: r.UpdateToken, FirewallPolicyResponse: b.policyResponseLocked(r)}, nil
+	return out, nil
 }
 
 // DescribeFirewallPolicy returns a policy and its body.
@@ -256,75 +227,34 @@ func (b *InMemoryBackend) ListFirewallPolicies(
 func (b *InMemoryBackend) UpdateFirewallPolicy(
 	_ context.Context, in *UpdateFirewallPolicyInput,
 ) (*FirewallPolicyOutput, error) {
-	if err := validateDescription(in.Description); err != nil {
-		return nil, err
-	}
+	return updatePolicy(b, policyUpdate{
+		op: "UpdateFirewallPolicy", arn: in.FirewallPolicyArn, name: in.FirewallPolicyName,
+		token: in.UpdateToken, desc: in.Description, enc: in.EncryptionConfiguration, dryRun: in.DryRun,
+	}, in.FirewallPolicy, policyKind[policyRecord, FirewallPolicy, FirewallPolicyOutput]{
+		find: b.findPolicyLocked, meta: policyRecordMeta, validate: b.validatePolicyLocked,
+		apply: applyPolicyBody, respond: b.policyOutput,
+	})
+}
 
-	if err := validateEncryption(in.EncryptionConfiguration); err != nil {
-		return nil, err
-	}
+func applyPolicyBody(r *policyRecord, body *FirewallPolicy) { r.Policy = *body }
 
-	b.mu.Lock("UpdateFirewallPolicy")
-	defer b.mu.Unlock()
-
-	r, err := b.findPolicyLocked(in.FirewallPolicyArn, in.FirewallPolicyName)
-	if err != nil {
-		return nil, err
-	}
-
-	if err = requireToken(r.UpdateToken, in.UpdateToken); err != nil {
-		return nil, err
-	}
-
-	if err = b.validatePolicyLocked(in.FirewallPolicy); err != nil {
-		return nil, err
-	}
-
-	next := *r
-	next.Description = in.Description
-	next.Policy = *in.FirewallPolicy
-	next.Encryption = normalizeEncryption(in.EncryptionConfiguration)
-	next.UpdateToken = newToken()
-	next.LastModified = time.Now()
-
-	if in.DryRun {
-		return &FirewallPolicyOutput{
-			UpdateToken:            next.UpdateToken,
-			FirewallPolicyResponse: b.policyResponseLocked(&next),
-		}, nil
-	}
-
-	*r = next
-
-	return &FirewallPolicyOutput{UpdateToken: r.UpdateToken, FirewallPolicyResponse: b.policyResponseLocked(r)}, nil
+func (b *InMemoryBackend) policyOutput(r *policyRecord) *FirewallPolicyOutput {
+	return &FirewallPolicyOutput{UpdateToken: r.UpdateToken, FirewallPolicyResponse: b.policyResponseLocked(r)}
 }
 
 // DeleteFirewallPolicy deletes an unused policy.
 func (b *InMemoryBackend) DeleteFirewallPolicy(
 	_ context.Context, in *DeleteFirewallPolicyInput,
 ) (*DeleteFirewallPolicyOutput, error) {
-	b.mu.Lock("DeleteFirewallPolicy")
-	defer b.mu.Unlock()
+	return deletePolicy(b, "DeleteFirewallPolicy", in.FirewallPolicyArn, in.FirewallPolicyName, b.policies,
+		b.findPolicyLocked, policyRecordMeta, b.deletedPolicyResponse)
+}
 
-	now := time.Now()
-	b.sweepLocked(now)
+func policyRecordMeta(r *policyRecord) *policyMeta { return &r.policyMeta }
 
-	r, err := b.findPolicyLocked(in.FirewallPolicyArn, in.FirewallPolicyName)
-	if err != nil {
-		return nil, err
-	}
-
-	for _, fw := range b.firewalls.All() {
-		if fw.PolicyARN == r.ARN {
-			return nil, invalidOp("The firewall policy %s is in use by firewall %s", r.Name, fw.Name)
-		}
-	}
-
+func (b *InMemoryBackend) deletedPolicyResponse(r *policyRecord) *DeleteFirewallPolicyOutput {
 	resp := b.policyResponseLocked(r)
 	resp.FirewallPolicyStatus = statusDeleting
 
-	b.policies.Delete(r.ARN)
-	b.resourcePolicies.Delete(r.ARN)
-
-	return &DeleteFirewallPolicyOutput{FirewallPolicyResponse: resp}, nil
+	return &DeleteFirewallPolicyOutput{FirewallPolicyResponse: resp}
 }

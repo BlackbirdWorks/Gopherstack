@@ -118,6 +118,11 @@ func (h *ServerlessHandler) GetSupportedOperations() []string {
 		"GetReservationOffering",
 		"ListReservationOfferings",
 		"ListReservations",
+		"CreateRoleAssociation",
+		"DeleteRoleAssociation",
+		"GetExpressConfiguration",
+		"ListRoleAssociations",
+		"UpdateExpressConfiguration",
 	}
 }
 
@@ -152,6 +157,8 @@ func (h *ServerlessHandler) Reset() {
 	h.Backend.slTableRestoreStatuses.Reset()
 	h.Backend.slEndpointAccesses.Reset()
 	h.Backend.slLakehouseConfig.Reset()
+	h.Backend.slExpressConfig.Reset()
+	h.Backend.slRoleAssociations.Reset()
 	h.Backend.slReservations.Reset()
 	h.Backend.resetServerlessIndexes()
 	h.Backend.dropWorkgroupUnitsLocked()
@@ -328,6 +335,12 @@ var slDispatchTable = map[string]func(*ServerlessHandler, *echo.Context, []byte)
 	"GetReservationOffering":   (*ServerlessHandler).handleGetReservationOffering,
 	"ListReservationOfferings": (*ServerlessHandler).handleListReservationOfferings,
 	"ListReservations":         (*ServerlessHandler).handleListReservations,
+
+	"CreateRoleAssociation":      (*ServerlessHandler).handleCreateRoleAssociation,
+	"DeleteRoleAssociation":      (*ServerlessHandler).handleDeleteRoleAssociation,
+	"GetExpressConfiguration":    (*ServerlessHandler).handleGetExpressConfiguration,
+	"ListRoleAssociations":       (*ServerlessHandler).handleListRoleAssociations,
+	"UpdateExpressConfiguration": (*ServerlessHandler).handleUpdateExpressConfiguration,
 }
 
 // ---------------------------------------------------------------------------
@@ -1360,6 +1373,8 @@ func slHandleErr(c *echo.Context, err error) error {
 		errors.Is(err, ErrCustomDomainSLConflict),
 		errors.Is(err, ErrEndpointAccessSLAlreadyExists):
 		return c.JSON(http.StatusBadRequest, slErrorResponse("ConflictException", err.Error()))
+	case errors.Is(err, ErrServerlessQuota):
+		return c.JSON(http.StatusBadRequest, slErrorResponse("ServiceQuotaExceededException", err.Error()))
 	case errors.Is(err, ErrServerlessDryRun):
 		return c.JSON(http.StatusBadRequest, slErrorResponse("DryRunException", err.Error()))
 	default:

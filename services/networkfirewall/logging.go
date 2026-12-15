@@ -37,7 +37,7 @@ var logDestinationKeys = map[string]string{ //nolint:gochecknoglobals // static 
 	"KinesisDataFirehose": "deliveryStream",
 }
 
-var logTypes = []string{"ALERT", "FLOW", "TLS"} //nolint:gochecknoglobals // static AWS contract
+var logTypes = []string{alertValue, "FLOW", "TLS"} //nolint:gochecknoglobals // static AWS contract
 
 func validateLoggingConfiguration(c *LoggingConfiguration) error {
 	seen := map[string]bool{}

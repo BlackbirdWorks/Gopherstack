@@ -156,6 +156,12 @@ func (h *Handler) baseSupportedOperations() []string {
 		"ListQueryExecutions",
 		"BatchGetQueryExecution",
 		"GetQueryResults",
+		"GetQueryResultStream",
+		"CreateSystemTableConfiguration",
+		"DeleteSystemTableConfiguration",
+		"GetSystemTableConfiguration",
+		"ListSystemTableStatuses",
+		"UpdateSystemTableConfiguration",
 		"BatchGetPreparedStatement",
 		"CreatePreparedStatement",
 		"DeletePreparedStatement",
@@ -324,6 +330,7 @@ func (h *Handler) buildDispatchTable() map[string]athenaActionFn {
 	maps.Copy(ops, h.capacityReservationOps())
 	maps.Copy(ops, h.notebookOps())
 	maps.Copy(ops, h.extendedDispatchTable())
+	maps.Copy(ops, h.systemTableOps())
 
 	return ops
 }
@@ -393,6 +400,8 @@ func classifyError(err error) (int, string) {
 	switch {
 	case errors.Is(err, ErrResourceNotFound):
 		return http.StatusBadRequest, errTypeResourceNotFoundExc
+	case errors.Is(err, ErrRangeNotSatisfiable):
+		return http.StatusRequestedRangeNotSatisfiable, errTypeRangeNotSat
 	case errors.Is(err, ErrMetadata):
 		return http.StatusBadRequest, errTypeMetadataExc
 	case errors.Is(err, ErrSessionExists):

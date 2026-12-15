@@ -88,4 +88,9 @@ func registerAllTables(b *InMemoryBackend) {
 
 	b.snapshots = store.Register(b.registry, "snapshots", store.New(snapshotKeyFn))
 	b.snapshotsByApp = b.snapshots.AddIndex("byApp", snapshotAppKeyFn)
+
+	b.enhancedSnapshots = store.Register(b.registry, "enhancedSnapshots", store.New(enhancedSnapshotKeyFn))
+	b.enhancedSnapshotsByARN = b.enhancedSnapshots.AddIndex("byARN", enhancedSnapshotARNKeyFn)
+	b.snapshotOperations = store.Register(b.registry, "snapshotOperations", store.New(snapshotOperationKeyFn))
+	b.snapshotOperationsBySnapshot = b.snapshotOperations.AddIndex("bySnapshot", snapshotOperationSnapshotKeyFn)
 }

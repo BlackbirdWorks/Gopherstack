@@ -95,7 +95,8 @@ func (h *Handler) ExtractResource(c *echo.Context) string {
 	}
 
 	for _, key := range []string{
-		"FirewallName", "FirewallArn", "FirewallPolicyName", "FirewallPolicyArn", "RuleGroupName",
+		"FirewallName", "FirewallArn", "FirewallPolicyName", "FirewallPolicyArn", "FirewallPolicyV2Name",
+		"FirewallPolicyV2Arn", "RuleGroupName",
 		"RuleGroupArn", "TLSInspectionConfigurationName", "TLSInspectionConfigurationArn", "ResourceArn",
 		"ContainerAssociationName", "ContainerAssociationArn", "VpcEndpointAssociationArn",
 		"TransitGatewayAttachmentId",
@@ -169,6 +170,11 @@ func (h *Handler) buildOps() map[string]service.JSONOpFunc {
 		"AssociateSubnets":                      service.WrapOp(b.AssociateSubnets),
 		"DisassociateSubnets":                   service.WrapOp(b.DisassociateSubnets),
 		"CreateFirewallPolicy":                  service.WrapOp(b.CreateFirewallPolicy),
+		"CreateFirewallPolicyV2":                service.WrapOp(b.CreateFirewallPolicyV2),
+		"DescribeFirewallPolicyV2":              service.WrapOp(b.DescribeFirewallPolicyV2),
+		"ListFirewallPoliciesV2":                service.WrapOp(b.ListFirewallPoliciesV2),
+		"UpdateFirewallPolicyV2":                service.WrapOp(b.UpdateFirewallPolicyV2),
+		"DeleteFirewallPolicyV2":                service.WrapOp(b.DeleteFirewallPolicyV2),
 		"DescribeFirewallPolicy":                service.WrapOp(b.DescribeFirewallPolicy),
 		"ListFirewallPolicies":                  service.WrapOp(b.ListFirewallPolicies),
 		"UpdateFirewallPolicy":                  service.WrapOp(b.UpdateFirewallPolicy),

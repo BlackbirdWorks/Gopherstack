@@ -2,6 +2,7 @@ package polly
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"sort"
@@ -28,7 +29,13 @@ func (b *InMemoryBackend) PutLexicon(name, content string) error {
 		)
 	}
 
+	var tags map[string]string
+	if old, ok := b.lexicons.Get(name); ok {
+		tags = old.Tags
+	}
+
 	b.lexicons.Put(&Lexicon{
+		Tags:         tags,
 		Name:         name,
 		ARN:          arn.Build("polly", b.region, b.accountID, "lexicon/"+name),
 		Content:      content,
@@ -233,6 +240,7 @@ func lexemeCount(content string) int {
 
 func cloneLexicon(lexicon *Lexicon) *Lexicon {
 	copyLexicon := *lexicon
+	copyLexicon.Tags = maps.Clone(lexicon.Tags)
 
 	return &copyLexicon
 }

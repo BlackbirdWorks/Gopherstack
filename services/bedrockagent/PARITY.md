@@ -45,6 +45,13 @@ overall: A            # RESTORED B->A (parity-5, 2026-07-31, follow-up pass): th
 # Per-op or per-op-family status. Values: ok | partial | gap | deferred.
 # wire=response/request shape vs SDK; errors=code+HTTP status; state=real mutate/read; persist=in backendSnapshot.
 ops:
+  CreateRetrievalInstruction: {wire: ok, errors: ok, state: ok, persist: ok, note: "see the Retrieval instructions section."}
+  CreateRetrievalInstructionVersion: {wire: ok, errors: ok, state: ok, persist: ok, note: "see the Retrieval instructions section."}
+  DeleteRetrievalInstruction: {wire: ok, errors: ok, state: ok, persist: ok, note: "see the Retrieval instructions section."}
+  GetRetrievalInstruction: {wire: ok, errors: ok, state: ok, persist: ok, note: "see the Retrieval instructions section."}
+  ListRetrievalInstructionVersions: {wire: ok, errors: ok, state: ok, persist: ok, note: "see the Retrieval instructions section."}
+  ListRetrievalInstructions: {wire: ok, errors: ok, state: ok, persist: ok, note: "see the Retrieval instructions section."}
+  UpdateRetrievalInstruction: {wire: ok, errors: ok, state: ok, persist: ok, note: "see the Retrieval instructions section."}
   CreateAgent: {wire: fixed, errors: ok, state: ok, persist: ok,
     note: "Agent had an invented 'tags' field on the wire response — real
     types.Agent has no Tags member (tags are write-only on CreateAgentInput,
@@ -550,7 +557,6 @@ families:
     ServiceQuotaExceededException, ThrottlingException, ValidationException)."}
 gaps: []
 items_still_open:
-  - "service/bedrockagent@v1.72.0 added 7 operations that are not implemented: CreateRetrievalInstruction, CreateRetrievalInstructionVersion, DeleteRetrievalInstruction, GetRetrievalInstruction, ListRetrievalInstructionVersions, ListRetrievalInstructions, UpdateRetrievalInstruction. New SDK surface, not yet modelled."
 structural_gaps:
   - "DeleteAgentActionGroup.SkipResourceInUseCheck has nothing to guard: action groups are DRAFT-only and aliases route to numbered versions holding their own copy, so no in-use reference can exist."
   - "FailureReasons/StatusReason on agents, aliases, knowledge bases, data sources and ingestion jobs: failures originate in external resources (Lambda, S3, vector stores, IAM) that an in-memory backend never contacts. Flow validations are modeled."
@@ -1152,3 +1158,10 @@ UpdateKnowledgeBase now clears an omitted Description (api_op_UpdateKnowledgeBas
 
 - ValidateFlowDefinition emits the documented validation types it can derive from the definition (the connection, node-name and reachability checks); MismatchedNodeInputType/OutputType, IncompatibleConnectionDataType, MissingNodeInput/Output, UnknownNodeInput/Output, UnsatisfiedConnectionConditions and InvalidLoopBoundary are not emitted because the SDK and API reference give no per-node-type input/output schemas or expression typing to derive them from.
 - Agent, knowledge base, flow, prompt, alias, action-group, collaborator and ingestion-job ids are 10 random uppercase alphanumerics, the documented `[0-9a-zA-Z]{10}` pattern (API_Agent.html agentId); ids restored from older snapshots keep their stored form.
+
+## Retrieval instructions (emulator choices where the vendor is silent)
+
+CreateRetrievalInstruction, UpdateRetrievalInstruction, GetRetrievalInstruction, DeleteRetrievalInstruction, ListRetrievalInstructions, CreateRetrievalInstructionVersion and ListRetrievalInstructionVersions follow the documented state machine: create answers 202 with INACTIVE/CREATING, an in-process content review settles after the lifecycle delay (instantly at delay 0) to ACTIVE with CREATE_SUCCESSFUL or to CREATE_FAILED with `lastTransitionStatusReasons`; update answers 202 with UPDATING, keeps serving the previous content until the review passes, and clears the description when omitted; create/update/delete answer ConflictException while CREATING or UPDATING; versions are immutable snapshots numbered from 1 and never reused; deleting the instruction needs zero versions; `latestVersion` is the highest existing version on a DRAFT read; `clientToken` replays the original create or version.
+
+The SDK documents "per-field and aggregate size limits" without numbers, so the review rejects any field over 2000 characters (CLIENT_ERROR with that fieldName), whitespace-only fields (CONTENT_REJECTED) and an aggregate over 6000 characters (CLIENT_ERROR), and the instruction needs at least one non-empty field at request time (ValidationException). Names are unique per account and region (ConflictException). The ARN is `arn:aws:bedrock:{region}:{account}:retrieval-instruction/{id}` (the SDK documents none). `customerEncryptionKeyArn` is stored and echoed only: KMS is not invoked. The version `retrievalInstructionVersion` query on Get/Delete accepts DRAFT or a number; DRAFT cannot be deleted on its own.
+

@@ -96,4 +96,10 @@ func registerAllTables(b *InMemoryBackend) {
 
 	b.channels = store.Register(b.registry, "channels", store.New(channelKeyFn))
 	b.channelsByCluster = b.channels.AddIndex("cluster", channelClusterIndexKeyFn)
+
+	b.assessments = store.Register(b.registry, "assessments", store.New(assessmentKeyFn))
+	b.assessmentsByCluster = b.assessments.AddIndex("cluster", assessmentClusterIndexKeyFn)
+
+	b.topicReassignments = store.Register(b.registry, "topicReassignments", store.New(topicReassignmentKeyFn))
+	b.topicReassignmentsByCluster = b.topicReassignments.AddIndex("cluster", topicReassignmentClusterIndexKeyFn)
 }

@@ -265,7 +265,7 @@ func (b *InMemoryBackend) AssociateFirewallPolicy(
 				return invalidOp("The firewall %s has policy change protection enabled", r.Name)
 			}
 
-			if !b.policies.Has(in.FirewallPolicyArn) {
+			if !b.policyExistsLocked(in.FirewallPolicyArn) {
 				return notFound("firewall policy", in.FirewallPolicyArn)
 			}
 

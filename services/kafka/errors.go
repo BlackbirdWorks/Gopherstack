@@ -18,4 +18,6 @@ var (
 	// specific UnknownTopicOrPartitionException (the real Kafka protocol's own
 	// name for a missing topic) in addition to the generic NotFoundException.
 	ErrTopicNotFound = awserr.New("UnknownTopicOrPartitionException", awserr.ErrNotFound)
+	// ErrReassignmentInProgress is returned when a topic reassignment is already running on the cluster.
+	ErrReassignmentInProgress = awserr.New("ReassignmentInProgressException", awserr.ErrAlreadyExists)
 )

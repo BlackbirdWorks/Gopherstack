@@ -166,6 +166,7 @@ func seedExtendedConfig(app *Application, cfg SeedConfig) {
 
 	if cfg.SnapshotsEnabled != nil {
 		app.SnapshotsEnabled = cfg.SnapshotsEnabled
+		app.SnapshotMode = cfg.SnapshotMode
 	}
 
 	if cfg.RollbackEnabled != nil {
