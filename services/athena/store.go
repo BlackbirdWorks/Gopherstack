@@ -76,6 +76,7 @@ type InMemoryBackend struct {
 	queryExecutionsByWorkGroup    *store.Index[QueryExecution]
 	capacityReservations          *store.Table[CapacityReservation]
 	capacityAssignments           *store.Table[CapacityAssignmentConfiguration]
+	systemTables                  *store.Table[SystemTableConfiguration]
 	databases                     *store.Table[Database]
 	queryExecutions               *store.Table[QueryExecution]
 	tables                        *store.Table[TableMetadata]

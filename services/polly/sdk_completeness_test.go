@@ -12,14 +12,7 @@ import (
 func TestSDKCompleteness(t *testing.T) {
 	t.Parallel()
 	h := polly.NewHandler(nil)
-	notImplemented := []string{
-		"CreateVoice",
-		"DeleteVoice",
-		"GetVoice",
-		"ListTagsForResource",
-		"TagResource",
-		"UntagResource",
-	}
+	notImplemented := []string{}
 
 	sdkcheck.CheckCompleteness(t, &pollysdk.Client{}, h.GetSupportedOperations(), notImplemented)
 }

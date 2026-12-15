@@ -53,23 +53,27 @@ const kav2DefaultPageSize = 50
 // doc and .claude/memories/pkgs-catalog.md. Neither was persisted before
 // this conversion and neither is persisted after it (see persistence.go).
 type InMemoryBackend struct {
-	registry             *store.Registry
-	applications         *store.Table[Application]
-	applicationsByRegion *store.Index[Application]
-	applicationsByARN    *store.Index[Application]
-	snapshots            *store.Table[Snapshot]
-	snapshotsByApp       *store.Index[Snapshot]
-	flink                *flinkEngine
-	flinkStopSaves       map[string]flinkStopSave
-	roleIssuer           RoleCredentialIssuer
-	appConfig            any
-	operations           map[string]map[string][]*ApplicationOperation
-	versions             map[string]map[string][]*Application
-	mu                   *lockmetrics.RWMutex
-	accountID            string
-	defaultRegion        string
-	lifecycleDelay       time.Duration
-	nextID               int64
+	registry                     *store.Registry
+	applications                 *store.Table[Application]
+	applicationsByRegion         *store.Index[Application]
+	applicationsByARN            *store.Index[Application]
+	snapshots                    *store.Table[Snapshot]
+	snapshotsByApp               *store.Index[Snapshot]
+	enhancedSnapshots            *store.Table[EnhancedSnapshot]
+	enhancedSnapshotsByARN       *store.Index[EnhancedSnapshot]
+	snapshotOperations           *store.Table[SnapshotOperation]
+	snapshotOperationsBySnapshot *store.Index[SnapshotOperation]
+	flink                        *flinkEngine
+	flinkStopSaves               map[string]flinkStopSave
+	roleIssuer                   RoleCredentialIssuer
+	appConfig                    any
+	operations                   map[string]map[string][]*ApplicationOperation
+	versions                     map[string]map[string][]*Application
+	mu                           *lockmetrics.RWMutex
+	accountID                    string
+	defaultRegion                string
+	lifecycleDelay               time.Duration
+	nextID                       int64
 }
 
 // NewInMemoryBackend creates a new in-memory Kinesis Data Analytics v2 backend.

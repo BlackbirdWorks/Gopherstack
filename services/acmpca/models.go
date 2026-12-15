@@ -68,6 +68,7 @@ const (
 const (
 	usageModeGeneralPurpose        = "GENERAL_PURPOSE"
 	usageModeShortLivedCertificate = "SHORT_LIVED_CERTIFICATE"
+	usageModeServiceAffiliated     = "SERVICE_AFFILIATED"
 	// shortLivedCertMaxValidityDays is the real API's documented validity cap
 	// for certificates issued by a SHORT_LIVED_CERTIFICATE-usage-mode CA.
 	shortLivedCertMaxValidityDays = 7
@@ -348,7 +349,13 @@ type CertificateAuthority struct {
 	// UsageMode mirrors types.CertificateAuthorityUsageMode; defaults to
 	// GENERAL_PURPOSE. When SHORT_LIVED_CERTIFICATE, IssueCertificate enforces
 	// the real API's 7-day validity cap for certificates issued by this CA.
-	UsageMode        string `json:"usageMode,omitempty"`
+	UsageMode string `json:"usageMode,omitempty"`
+	// ServiceAffiliationCode is the affiliated AWS service of a SERVICE_AFFILIATED CA.
+	ServiceAffiliationCode string `json:"serviceAffiliationCode,omitempty"`
+	// MultiRegionType is PRIMARY once a CA has replicas and REPLICA on a replica.
+	MultiRegionType string `json:"multiRegionType,omitempty"`
+	// PrimaryARN is the primary CA's ARN, set on replicas only.
+	PrimaryARN       string `json:"primaryArn,omitempty"`
 	Serial           string `json:"serial,omitempty"`
 	CertificateBody  string `json:"certificateBody,omitempty"`
 	CertificateChain string `json:"certificateChain,omitempty"`
@@ -428,6 +435,7 @@ type InMemoryBackend struct {
 	permissions     *store.Table[Permission]
 	permissionsByCA *store.Index[Permission]
 	auditReports    *store.Table[AuditReport]
+	associations    *store.Table[CAAssociation]
 	policies        map[string]map[string]string
 	// idempotency caches CreateCertificateAuthority/IssueCertificate
 	// IdempotencyToken -> resourceARN for a 5-minute window (see

@@ -26,6 +26,24 @@ type StorageBackend interface {
 	ListApplicationSnapshots(ctx context.Context, appName, nextToken string, limit int) ([]*Snapshot, string, error)
 	DeleteApplicationSnapshot(ctx context.Context, appName, snapshotName string) error
 
+	CreateSnapshot(
+		ctx context.Context, appName, snapshotName, description string, tags []Tag,
+	) (*SnapshotAccepted, error)
+	DeleteSnapshot(ctx context.Context, snapshotName string, creationSeconds float64) (*SnapshotAccepted, error)
+	ExportSnapshot(ctx context.Context, snapshotName string, spec ExportSpec) (*SnapshotAccepted, error)
+	ImportSnapshot(ctx context.Context, snapshotName string, spec ImportSpec) (*SnapshotAccepted, error)
+	DescribeSnapshot(ctx context.Context, name string) (SnapshotView, error)
+	DescribeSnapshotOperation(ctx context.Context, name, operationID string) (SnapshotOperationView, error)
+	ListSnapshots(
+		ctx context.Context,
+		f SnapshotListFilter,
+		nextToken string,
+		limit int,
+	) ([]SnapshotView, string, error)
+	ListSnapshotOperations(
+		ctx context.Context, name, operation, status, nextToken string, limit int,
+	) ([]SnapshotOperationView, string, error)
+
 	TagResource(ctx context.Context, resourceARN string, tags []Tag) error
 	UntagResource(ctx context.Context, resourceARN string, tagKeys []string) error
 	ListTagsForResource(ctx context.Context, resourceARN string) ([]Tag, error)

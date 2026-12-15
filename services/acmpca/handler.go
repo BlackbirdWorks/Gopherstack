@@ -50,8 +50,14 @@ func (h *Handler) Name() string { return "ACMPCA" }
 // GetSupportedOperations returns the list of supported ACM PCA operations.
 func (h *Handler) GetSupportedOperations() []string {
 	return []string{
+		"BatchCreateCertificateAuthorityReplica",
 		"CreateCertificateAuthority",
+		"CreateCertificateAuthorityAssociation",
 		"CreateCertificateAuthorityAuditReport",
+		"CreateCertificateAuthorityReplica",
+		"DeleteCertificateAuthorityAssociation",
+		"ListCertificateAuthorityAssociations",
+		"ListCertificateAuthorityReplicas",
 		"CreatePermission",
 		"DeleteCertificateAuthority",
 		"DeletePermission",
@@ -241,6 +247,25 @@ func (h *Handler) dispatchPermissionAndAuditOps(ctx context.Context, action stri
 	case "RestoreCertificateAuthority":
 		return h.jsonRestoreCA(ctx, body)
 	default:
+		return h.dispatchReplicaAndAssociationOps(ctx, action, body)
+	}
+}
+
+func (h *Handler) dispatchReplicaAndAssociationOps(ctx context.Context, action string, body []byte) (any, error) {
+	switch action {
+	case "CreateCertificateAuthorityReplica":
+		return h.jsonCreateReplica(ctx, body)
+	case "BatchCreateCertificateAuthorityReplica":
+		return h.jsonBatchCreateReplicas(ctx, body)
+	case "ListCertificateAuthorityReplicas":
+		return h.jsonListReplicas(ctx, body)
+	case "CreateCertificateAuthorityAssociation":
+		return h.jsonCreateAssociation(ctx, body)
+	case "DeleteCertificateAuthorityAssociation":
+		return h.jsonDeleteAssociation(ctx, body)
+	case "ListCertificateAuthorityAssociations":
+		return h.jsonListAssociations(ctx, body)
+	default:
 		return nil, errUnknownACMPCAAction
 	}
 }
@@ -278,6 +303,8 @@ func (h *Handler) handleOpError(c *echo.Context, action string, opErr error) err
 		code = "TooManyTagsException"
 	case errors.Is(opErr, ErrRequestAlreadyProcessed):
 		code = "RequestAlreadyProcessedException"
+	case replicaErrCode(opErr) != "":
+		code = replicaErrCode(opErr)
 	default:
 		code = "InternalFailure"
 		statusCode = http.StatusInternalServerError
@@ -285,6 +312,17 @@ func (h *Handler) handleOpError(c *echo.Context, action string, opErr error) err
 	}
 
 	return h.writeJSONError(c, statusCode, code, strings.TrimPrefix(opErr.Error(), code+": "))
+}
+
+func replicaErrCode(err error) string {
+	switch {
+	case errors.Is(err, ErrConflict):
+		return "ConflictException"
+	case errors.Is(err, ErrInvalidTag):
+		return "InvalidTagException"
+	}
+
+	return ""
 }
 
 func (h *Handler) writeJSONError(c *echo.Context, statusCode int, code, message string) error {

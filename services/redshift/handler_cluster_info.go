@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"net/url"
 	"slices"
+	"strings"
 )
 
 const modelVersion10 = "1.0"
@@ -19,8 +20,22 @@ type xmlAccountAttributeList struct {
 	Attributes []xmlAccountAttribute `xml:"AccountAttribute,omitempty"`
 }
 
+type xmlIdentityFederation struct {
+	Mode string `xml:"Mode"`
+}
+
+type xmlSystemRolesFederation struct {
+	Roles []string `xml:"Roles>SystemRoleName"`
+}
+
+type xmlIdentityConfiguration struct {
+	IdentityFederation    *xmlIdentityFederation    `xml:"IdentityFederation,omitempty"`
+	SystemRolesFederation *xmlSystemRolesFederation `xml:"SystemRolesFederation,omitempty"`
+}
+
 type xmlDescribeAccountAttributesResult struct {
-	AccountAttributeList xmlAccountAttributeList `xml:"AccountAttributes"`
+	IdentityConfiguration *xmlIdentityConfiguration `xml:"IdentityConfiguration,omitempty"`
+	AccountAttributeList  xmlAccountAttributeList   `xml:"AccountAttributes"`
 }
 
 type describeAccountAttributesResponse struct {
@@ -29,10 +44,28 @@ type describeAccountAttributesResponse struct {
 	Result  xmlDescribeAccountAttributesResult `xml:"DescribeAccountAttributesResult"`
 }
 
+type modifyAccountAttributesResponse struct {
+	Result struct {
+		IdentityConfiguration *xmlIdentityConfiguration `xml:"IdentityConfiguration,omitempty"`
+	} `xml:"ModifyAccountAttributesResult"`
+	XMLName xml.Name `xml:"ModifyAccountAttributesResponse"`
+	Xmlns   string   `xml:"xmlns,attr"`
+}
+
 const (
 	attrMaxDeferMaintenanceDuration  = "max-defer-maintenance-duration"
 	maxDeferMaintenanceDurationValue = "45"
+	identityConfigPrefix             = "IdentityConfiguration."
+	identityModeParam                = identityConfigPrefix + "IdentityFederation.Mode"
+	systemRolesParam                 = identityConfigPrefix + "SystemRolesFederation.Roles"
 )
+
+func toXMLIdentityConfiguration(a *AccountAttributes) *xmlIdentityConfiguration {
+	return &xmlIdentityConfiguration{
+		IdentityFederation:    &xmlIdentityFederation{Mode: a.IdentityFederationMode},
+		SystemRolesFederation: &xmlSystemRolesFederation{Roles: a.SystemRoles},
+	}
+}
 
 func (h *Handler) handleDescribeAccountAttributes(vals url.Values) (any, error) {
 	names := parseStringList(vals, "AttributeNames.AttributeName.")
@@ -44,6 +77,33 @@ func (h *Handler) handleDescribeAccountAttributes(vals url.Values) (any, error) 
 			AttributeValues: maxDeferMaintenanceDurationValue,
 		}}
 	}
+
+	attrs := h.Backend.DescribeAccountIdentity()
+	resp.Result.IdentityConfiguration = toXMLIdentityConfiguration(&attrs)
+
+	return resp, nil
+}
+
+func (h *Handler) handleModifyAccountAttributes(vals url.Values) (any, error) {
+	u := AccountIdentityUpdate{
+		Mode:    vals.Get(identityModeParam),
+		Roles:   parseStringList(vals, systemRolesParam+".SystemRoleName."),
+		HasMode: vals.Has(identityModeParam),
+	}
+
+	for key := range vals {
+		if strings.HasPrefix(key, systemRolesParam) {
+			u.HasSystemRoles = true
+		}
+	}
+
+	attrs, err := h.Backend.ModifyAccountAttributes(u)
+	if err != nil {
+		return nil, err
+	}
+
+	resp := &modifyAccountAttributesResponse{Xmlns: redshiftXMLNS}
+	resp.Result.IdentityConfiguration = toXMLIdentityConfiguration(&attrs)
 
 	return resp, nil
 }

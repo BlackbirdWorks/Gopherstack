@@ -18,12 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := athena.NewInMemoryBackend("", "")
 	h := athena.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &athenasdk.Client{}, h.GetSupportedOperations(), []string{
-		"CreateSystemTableConfiguration",
-		"DeleteSystemTableConfiguration",
-		"GetQueryResultStream",
-		"GetSystemTableConfiguration",
-		"ListSystemTableStatuses",
-		"UpdateSystemTableConfiguration",
-	})
+	sdkcheck.CheckCompleteness(t, &athenasdk.Client{}, h.GetSupportedOperations(), []string{})
 }

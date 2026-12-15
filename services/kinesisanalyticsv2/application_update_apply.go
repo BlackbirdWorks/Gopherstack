@@ -207,6 +207,9 @@ func applyApplicationConfigurationUpdate(app *Application, upd *ApplicationConfi
 
 	if upd.ApplicationSnapshotConfigurationUpdate != nil {
 		app.SnapshotsEnabled = upd.ApplicationSnapshotConfigurationUpdate
+		if upd.SnapshotModeUpdate != "" {
+			app.SnapshotMode = upd.SnapshotModeUpdate
+		}
 	}
 
 	if upd.ApplicationSystemRollbackConfigurationUpdate != nil {

@@ -45,11 +45,18 @@ ops:
   TagResource: {wire: ok, errors: ok, state: ok, persist: ok, note: "unchanged this pass."}
   UntagResource: {wire: ok, errors: ok, state: ok, persist: ok, note: "unchanged this pass."}
   ListTagsForResource: {wire: ok, errors: ok, state: ok, persist: ok, note: "unchanged this pass."}
+  CreateSnapshot: {wire: ok, errors: ok, state: ok, persist: ok, note: "enhanced snapshots are account+region scoped (not per application); needs RUNNING, SnapshotMode ENHANCED_SNAPSHOTS, FLINK-1_20 or later"}
+  DeleteSnapshot: {wire: ok, errors: ok, state: ok, persist: ok, note: "READY only; DELETING until any in-flight export finishes"}
+  DescribeSnapshot: {wire: ok, errors: ok, state: ok, persist: ok}
+  DescribeSnapshotOperation: {wire: ok, errors: ok, state: ok, persist: ok}
+  ExportSnapshot: {wire: ok, errors: ok, state: ok, persist: ok}
+  ImportSnapshot: {wire: ok, errors: ok, state: ok, persist: ok}
+  ListSnapshotOperations: {wire: ok, errors: ok, state: ok, persist: ok}
+  ListSnapshots: {wire: ok, errors: ok, state: ok, persist: ok}
 families:
   error_mapping: {status: ok, note: "unchanged this pass; ConcurrentModificationException mapping (fixed prior pass) also now covers ConditionalToken mismatches (checkAndBumpVersionOrToken returns the same ErrConcurrentModification sentinel as version mismatches)."}
 gaps: []
-items_still_open:
-  - "service/kinesisanalyticsv2@v1.49.0 added 8 operations that are not implemented: CreateSnapshot, DeleteSnapshot, DescribeSnapshot, DescribeSnapshotOperation, ExportSnapshot, ImportSnapshot, ListSnapshotOperations, ListSnapshots. New SDK surface, not yet modelled."
+items_still_open: []
 structural_gaps:
   - "DescribeApplication.IncludeAdditionalDetails never returns JobPlanDescription: the plan comes from a real Flink job compiler."
 deferred:
@@ -636,3 +643,4 @@ With `--persist`, docker-mode ZIPFILE code lives in `<data-dir>/flink/code` (060
 - StopApplication without Force: API_StopApplication says a snapshot is taken on stop, but neither it nor the SDK documents the snapshot's name or whether snapshots must be enabled, so none is invented.
 - Zeppelin Glue/S3 and other ARN fields are not cross-service validated: no doc says which fields AWS existence-checks at call time.
 - DeleteApplication completes synchronously (ApplicationStatusDELETING is never observed) and, without the docker Flink engine, Start/Stop are instantaneous: the API docs give no durations. Without a container runtime applications stay state-only and no job ever claims to run.
+- Enhanced snapshots (CreateSnapshot/ImportSnapshot/ExportSnapshot/DeleteSnapshot and the Describe/List ops): status is derived from timestamps and `SetLifecycleDelay` (CREATING/IN_PROGRESS until the delay elapses, then READY/SUCCESSFUL; default 0 settles on the next read). The snapshot ARN is `arn:<partition>:kinesisanalytics:<region>:<acct>:snapshot/<name>` (the docs give no format). Errors: wrong mode or Flink older than 1.20 is UnsupportedOperationException, not RUNNING or not READY is ResourceInUseException, a second concurrent create per application or export per snapshot is LimitExceededException, mismatched SnapshotCreationTimestamp is InvalidArgumentException. DeleteSnapshot's snapshot disappears once the delete settles and its operations go with it, so DescribeSnapshotOperation afterwards is ResourceNotFoundException. ExportedPrefix is `<KeyPrefix>/<SnapshotName>/<OperationId>/`. Export and import record locations, roles and encryption only: no S3 object is written or read, and SnapshotSizeInBytes, ApplicationOperationDescription and SnapshotOperationFailureDetails are never populated (no snapshot ever FAILS). ApplicationSnapshotConfiguration.SnapshotMode (and the update's SnapshotModeUpdate) is now stored and echoed, defaulting to APPLICATION_SNAPSHOTS_LEGACY.

@@ -179,7 +179,7 @@ func TestCensusService_RealServices(t *testing.T) {
 		// DescribeClusters, ...). ServerlessHandler grew from 60 to 65 with
 		// the serverless reservation family (9f501cd6e).
 		{
-			name: "redshift", total: 198, ldg: 77, listOps: 16, describe: 42, getOps: 19,
+			name: "redshift", total: 204, ldg: 79, listOps: 17, describe: 42, getOps: 20,
 			declaredBy: []string{"*Handler", "*ServerlessHandler"},
 		},
 	}

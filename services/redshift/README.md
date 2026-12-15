@@ -9,15 +9,10 @@
 | --- | --- |
 | PARITY entries audited | 9 (9 ok) |
 | Feature families | 34 (33 ok, 1 partial) |
-| Known gaps | 2 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 5 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/redshift@v1.74.1 added 1 operation that is not implemented: ModifyAccountAttributes. New SDK surface, not yet modelled.
-- service/redshiftserverless@v1.49.1 added 5 operations that are not implemented: CreateRoleAssociation, DeleteRoleAssociation, GetExpressConfiguration, ListRoleAssociations, UpdateExpressConfiguration. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

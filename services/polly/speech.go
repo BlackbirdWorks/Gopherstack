@@ -111,6 +111,10 @@ func (b *InMemoryBackend) checkVoiceSupport(id, engine, languageCode string) err
 		return fmt.Errorf("%w: voice %q does not support language %q", ErrLanguageNotSupported, id, languageCode)
 	}
 
+	if v, ok := b.customVoices.Get(id); ok {
+		return b.checkCustomVoiceSupport(v, engine, languageCode)
+	}
+
 	return fmt.Errorf("%w: unknown VoiceId %q", ErrValidation, id)
 }
 

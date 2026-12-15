@@ -27,4 +27,5 @@ func speechSynthesisTaskKeyFn(v *SpeechSynthesisTask) string { return v.TaskID }
 func registerAllTables(b *InMemoryBackend) {
 	b.lexicons = store.Register(b.registry, "lexicons", store.New(lexiconKeyFn))
 	b.tasks = store.Register(b.registry, "tasks", store.New(speechSynthesisTaskKeyFn))
+	b.customVoices = store.Register(b.registry, "customVoices", store.New(customVoiceKeyFn))
 }

@@ -83,7 +83,8 @@ type environmentPropertiesInput struct {
 
 // snapshotConfigInput mirrors real AWS's ApplicationSnapshotConfiguration request shape.
 type snapshotConfigInput struct {
-	SnapshotsEnabled bool `json:"SnapshotsEnabled"`
+	SnapshotMode     string `json:"SnapshotMode,omitempty"`
+	SnapshotsEnabled bool   `json:"SnapshotsEnabled"`
 }
 
 // systemRollbackConfigInput mirrors real AWS's ApplicationSystemRollbackConfiguration request shape.
@@ -385,6 +386,9 @@ func buildInitialConfig(in *createApplicationInput) SeedConfig {
 		cfg.ZeppelinConfig = buildZeppelinConfigDesc(ac.ZeppelinApplicationConfiguration)
 		cfg.EnvironmentPropertyGroups = buildEnvironmentPropertyGroups(ac.EnvironmentProperties)
 		cfg.SnapshotsEnabled = buildSnapshotsEnabled(ac.ApplicationSnapshotConfiguration)
+		if ac.ApplicationSnapshotConfiguration != nil {
+			cfg.SnapshotMode = ac.ApplicationSnapshotConfiguration.SnapshotMode
+		}
 		cfg.RollbackEnabled = buildRollbackEnabled(ac.ApplicationSystemRollbackConfiguration)
 		cfg.EncryptionConfig = buildEncryptionConfigDesc(ac.ApplicationEncryptionConfiguration)
 	}
@@ -786,10 +790,13 @@ func buildAppConfigDescOutput(app *Application) *appConfigDesc {
 	}
 
 	desc := &appConfigDesc{
-		ApplicationCodeConfigurationDescription:           app.CodeConfig,
-		FlinkApplicationConfigurationDescription:          app.FlinkConfig,
-		ZeppelinApplicationConfigurationDescription:       app.ZeppelinConfig,
-		ApplicationSnapshotConfigurationDescription:       buildSnapshotConfigDescOutput(app.SnapshotsEnabled),
+		ApplicationCodeConfigurationDescription:     app.CodeConfig,
+		FlinkApplicationConfigurationDescription:    app.FlinkConfig,
+		ZeppelinApplicationConfigurationDescription: app.ZeppelinConfig,
+		ApplicationSnapshotConfigurationDescription: buildSnapshotConfigDescOutput(
+			app.SnapshotsEnabled,
+			app.SnapshotMode,
+		),
 		ApplicationSystemRollbackConfigurationDescription: buildRollbackConfigDescOutput(app.RollbackEnabled),
 		ApplicationEncryptionConfigurationDescription:     app.EncryptionConfig,
 		RunConfigurationDescription:                       app.RunConfig,
@@ -828,12 +835,16 @@ func appHasNonSQLConfig(app *Application) bool {
 		app.RunConfig != nil || app.ZeppelinConfig != nil
 }
 
-func buildSnapshotConfigDescOutput(v *bool) *ApplicationSnapshotConfigDesc {
+func buildSnapshotConfigDescOutput(v *bool, mode string) *ApplicationSnapshotConfigDesc {
 	if v == nil {
 		return nil
 	}
 
-	return &ApplicationSnapshotConfigDesc{SnapshotsEnabled: *v}
+	if mode == "" {
+		mode = snapshotModeLegacy
+	}
+
+	return &ApplicationSnapshotConfigDesc{SnapshotsEnabled: *v, SnapshotMode: mode}
 }
 
 func buildRollbackConfigDescOutput(v *bool) *ApplicationSystemRollbackConfigDesc {

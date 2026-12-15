@@ -66,6 +66,8 @@ var (
 	// DryRunException: "the request was successful, but dry run was enabled
 	// so no action was taken", confirmed in the pinned service-2.json).
 	ErrServerlessDryRun = errors.New("DryRunException")
+	// ErrServerlessQuota is returned when a per-resource limit is exceeded.
+	ErrServerlessQuota = errors.New("ServiceQuotaExceededException")
 )
 
 // ---------------------------------------------------------------------------

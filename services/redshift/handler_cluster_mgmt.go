@@ -139,7 +139,7 @@ func (h *Handler) handleModifyCluster(vals url.Values) (any, error) {
 		ExtraComputeForAutomaticOptimization: flags.extraComputeForAutomaticOptimization,
 		AutomatedSnapshotRetentionPeriod:     ints.automatedSnapshotRetentionPeriod,
 		ManualSnapshotRetentionPeriod:        ints.manualSnapshotRetentionPeriod,
-		ApplyImmediately:                     vals.Get("ApplyImmediately") != "false",
+		ApplyImmediately:                     vals.Get("ApplyImmediately") != valFalse,
 		Settings:                             parseClusterSettings(vals),
 	})
 	if err != nil {

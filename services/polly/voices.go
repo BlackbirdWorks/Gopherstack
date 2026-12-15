@@ -19,8 +19,8 @@ func (b *InMemoryBackend) DescribeVoices(filter DescribeVoicesFilter) ([]Voice, 
 		return nil, fmt.Errorf("%w: invalid NextToken", ErrInvalidNextToken)
 	}
 
-	b.mu.RLock("DescribeVoices")
-	defer b.mu.RUnlock()
+	b.mu.Lock("DescribeVoices")
+	defer b.mu.Unlock()
 
 	out := make([]Voice, 0, len(b.voices))
 	for _, voice := range b.voices {
@@ -34,8 +34,11 @@ func (b *InMemoryBackend) DescribeVoices(filter DescribeVoicesFilter) ([]Voice, 
 		if !filter.IncludeAdditionalLanguageCodes {
 			copyVoice.AdditionalLanguageCodes = nil
 		}
+		copyVoice.Origin = voiceOriginAWS
 		out = append(out, copyVoice)
 	}
+
+	out = append(out, b.customVoiceCatalogLocked(filter)...)
 
 	return out, nil
 }

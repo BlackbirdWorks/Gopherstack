@@ -165,6 +165,12 @@ type StorageBackend interface {
 	// Capacity reservations (extended)
 	GetCapacityReservation(name string) (*CapacityReservation, error)
 	ListCapacityReservations() ([]CapacityReservation, error)
+	CreateSystemTableConfiguration(name, kmsKeyArn string, tags map[string]string) (*SystemTableConfiguration, error)
+	GetSystemTableConfiguration(name string) (*SystemTableConfiguration, error)
+	UpdateSystemTableConfiguration(name, kmsKeyArn string) (*SystemTableConfiguration, error)
+	DeleteSystemTableConfiguration(name string) error
+	ListSystemTableStatuses() []SystemTableStatus
+	ResultStream(id string) ([]byte, error)
 	UpdateCapacityReservation(name string, targetDPUs int32) error
 	PutCapacityAssignmentConfiguration(name string, assignments []CapacityAssignment) error
 	GetCapacityAssignmentConfiguration(name string) (*CapacityAssignmentConfiguration, error)

@@ -12,6 +12,10 @@ var (
 		"ConcurrentModificationException",
 		awserr.ErrInvalidParameter,
 	)
+	// ErrLimitExceeded is returned when a per-resource concurrency limit is hit.
+	ErrLimitExceeded = awserr.New("LimitExceededException", awserr.ErrConflict)
+	// ErrUnsupportedOperation is returned when the target is not valid for the operation.
+	ErrUnsupportedOperation = awserr.New("UnsupportedOperationException", awserr.ErrInvalidParameter)
 	// ErrValidation is returned for invalid input parameters.
 	ErrValidation = awserr.New("InvalidArgumentException", awserr.ErrInvalidParameter)
 )

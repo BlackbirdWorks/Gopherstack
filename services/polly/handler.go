@@ -21,6 +21,8 @@ import (
 	"github.com/blackbirdworks/gopherstack/pkgs/service"
 )
 
+const keyName = "Name"
+
 const (
 	pollyPathPrefix = "/v1/"
 	pollyPriority   = service.PriorityPathVersioned
@@ -77,8 +79,14 @@ func (h *Handler) Name() string { return "Polly" }
 // GetSupportedOperations returns implemented SDK operations.
 func (h *Handler) GetSupportedOperations() []string {
 	return []string{
+		opCreateVoice,
 		opDeleteLexicon,
+		opDeleteVoice,
 		opDescribeVoices,
+		opGetVoice,
+		opListTagsForResource,
+		opTagResource,
+		opUntagResource,
 		opGetLexicon,
 		opGetSpeechSynthesisTask,
 		opListLexicons,
@@ -159,8 +167,11 @@ func parseRoute(method, path string) route {
 			http.MethodPost: opStartSpeechSynthesisTask,
 			http.MethodGet:  opListSpeechSynthesisTasks,
 		},
-		"/v1/voices":   {http.MethodGet: opDescribeVoices},
-		"/v1/lexicons": {http.MethodGet: opListLexicons},
+		"/v1/voices":              {http.MethodGet: opDescribeVoices, http.MethodPost: opCreateVoice},
+		"/v1/lexicons":            {http.MethodGet: opListLexicons},
+		"/v1/listTagsForResource": {http.MethodGet: opListTagsForResource},
+		"/v1/tagResource":         {http.MethodPost: opTagResource},
+		"/v1/untagResource":       {http.MethodPost: opUntagResource},
 	}
 	if byMethod, ok := exactRoutes[path]; ok {
 		if operation, found := byMethod[method]; found {
@@ -172,6 +183,10 @@ func parseRoute(method, path string) route {
 		operations map[string]string
 		prefix     string
 	}{
+		{
+			prefix:     "/v1/voices/",
+			operations: map[string]string{http.MethodGet: opGetVoice, http.MethodDelete: opDeleteVoice},
+		},
 		{prefix: "/v1/synthesisTasks/", operations: map[string]string{http.MethodGet: opGetSpeechSynthesisTask}},
 		{
 			prefix: "/v1/lexicons/",
@@ -222,6 +237,25 @@ func (h *Handler) dispatch(c *echo.Context, r route) error {
 		return h.listLexicons(c)
 	case opDescribeVoices:
 		return h.describeVoices(c)
+	default:
+		return h.dispatchVoiceAndTagOps(c, r)
+	}
+}
+
+func (h *Handler) dispatchVoiceAndTagOps(c *echo.Context, r route) error {
+	switch r.operation {
+	case opCreateVoice:
+		return h.createVoice(c)
+	case opGetVoice:
+		return h.getVoice(c, r.resource)
+	case opDeleteVoice:
+		return h.deleteVoice(c, r.resource)
+	case opTagResource:
+		return h.tagResource(c)
+	case opUntagResource:
+		return h.untagResource(c)
+	case opListTagsForResource:
+		return h.listTagsForResource(c)
 	default:
 		return fmt.Errorf("%w: unknown operation", ErrValidation)
 	}
@@ -531,7 +565,7 @@ func (h *Handler) getLexicon(c *echo.Context, name string) error {
 	return c.JSON(http.StatusOK, map[string]any{
 		"Lexicon": map[string]string{
 			"Content": lexicon.Content,
-			"Name":    lexicon.Name,
+			keyName:   lexicon.Name,
 		},
 		"LexiconAttributes": lexiconAttributes(lexicon),
 	})
@@ -559,7 +593,7 @@ func (h *Handler) listLexicons(c *echo.Context) error {
 	descriptions := make([]map[string]any, 0, end-offset)
 	for _, lexicon := range lexicons[offset:end] {
 		descriptions = append(descriptions, map[string]any{
-			"Name":       lexicon.Name,
+			keyName:      lexicon.Name,
 			"Attributes": lexiconAttributes(lexicon),
 		})
 	}
@@ -671,6 +705,10 @@ var onceErrorTable = sync.OnceValue(func() []pollyErrorEntry {
 		{ErrInvalidS3Bucket, "InvalidS3BucketException", http.StatusBadRequest},
 		{ErrInvalidS3Key, "InvalidS3KeyException", http.StatusBadRequest},
 		{ErrInvalidSnsTopicArn, "InvalidSnsTopicArnException", http.StatusBadRequest},
+		{ErrResourceNotFound, "ResourceNotFoundException", http.StatusNotFound},
+		{ErrConflict, "ConflictException", http.StatusConflict},
+		{ErrTooManyTags, "TooManyTagsException", http.StatusBadRequest},
+		{ErrInvalidTagParameter, "InvalidTagParameterException", http.StatusBadRequest},
 		{ErrValidation, "ValidationException", http.StatusBadRequest},
 	}
 })
