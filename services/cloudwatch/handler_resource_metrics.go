@@ -200,7 +200,7 @@ func cborResourceMetrics(cfg ResourceMetricsConfiguration) cbor.Map {
 	out := cbor.Map{
 		"ResourceArn": cbor.String(cfg.ResourceArn),
 		"CreatedAt":   cborFromTime(cfg.CreatedAt),
-		"UpdatedAt":   cborFromTime(cfg.UpdatedAt),
+		keyUpdatedAt:  cborFromTime(cfg.UpdatedAt),
 	}
 
 	if len(cfg.MetricSelections) > 0 {
@@ -243,7 +243,7 @@ func cborOTelFields(st OTelEnrichmentState, out cbor.Map) cbor.Map {
 	}
 
 	if !st.UpdatedAt.IsZero() {
-		out["UpdatedAt"] = cborFromTime(st.UpdatedAt)
+		out[keyUpdatedAt] = cborFromTime(st.UpdatedAt)
 	}
 
 	for key, sels := range map[string][]OTelEnrichmentSelector{

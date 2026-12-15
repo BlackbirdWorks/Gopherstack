@@ -213,6 +213,8 @@ func restoreTagsLocked(b *InMemoryBackend) {
 		func(v *Bucket) *tags.Tags { return v.Tags }, func(v *Bucket, t *tags.Tags) { v.Tags = t })
 	restoreTagsOf(b.distributions.All(), "lightsail.distribution.", func(v *Distribution) string { return v.Name },
 		func(v *Distribution) *tags.Tags { return v.Tags }, func(v *Distribution, t *tags.Tags) { v.Tags = t })
+	restoreTagsOf(b.subdomains.All(), "lightsail.subdomain.", func(v *Subdomain) string { return v.Name },
+		func(v *Subdomain) *tags.Tags { return v.Tags }, func(v *Subdomain, t *tags.Tags) { v.Tags = t })
 	restoreTagsOf(b.domains.All(), "lightsail.domain.", func(v *Domain) string { return v.Name },
 		func(v *Domain) *tags.Tags { return v.Tags }, func(v *Domain, t *tags.Tags) { v.Tags = t })
 	restoreTagsOf(b.certificates.All(), "lightsail.certificate.", func(v *Certificate) string { return v.Name },

@@ -9,14 +9,10 @@
 | --- | --- |
 | PARITY entries audited | 58 (58 ok) |
 | Feature families | 3 (3 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 2 |
 | Deferred items | 2 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/ecr@v1.71.1 added 4 operations that are not implemented: DescribeReplicationBackfillResults, ListReplicationBackfills, StartReplicationBackfill, StopReplicationBackfill. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

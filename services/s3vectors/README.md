@@ -9,14 +9,13 @@
 | --- | --- |
 | PARITY entries audited | 21 (21 ok) |
 | Feature families | 6 (6 ok) |
-| Known gaps | 2 |
+| Known gaps | 1 |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- service/s3vectors@v1.20.0 added 3 operations that are not implemented: GetVectorBucketLogging, PutVectorBucketLogging, UpdateMetadataConfiguration. New SDK surface, not yet modelled.
 - Bucket policies: stored and returned, resource-policy evaluation is out of scope
 
 ### Structural gaps

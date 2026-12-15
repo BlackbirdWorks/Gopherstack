@@ -155,3 +155,102 @@ type errorWire struct {
 	Error   string `json:"error"`
 	Message string `json:"message"`
 }
+
+type createBearerInputWire struct {
+	Duration  *int32 `json:"duration"`
+	GrantType string `json:"grant_type"`
+	Resource  string `json:"resource"`
+}
+
+type createBearerOutputWire struct {
+	AccessToken string `json:"access_token"`
+	TokenType   string `json:"token_type"`
+	ExpiresIn   int32  `json:"expires_in"`
+}
+
+type tokenExchangeInputWire struct {
+	GrantType        string `json:"grant_type"`
+	Assertion        string `json:"assertion"`
+	ClientID         string `json:"client_id"`
+	Resource         string `json:"resource"`
+	Scope            string `json:"scope"`
+	SubjectToken     string `json:"subject_token"`
+	SubjectTokenType string `json:"subject_token_type"`
+}
+
+type tokenExchangeOutputWire struct {
+	AccessToken     string `json:"access_token"`
+	TokenType       string `json:"token_type"`
+	IssuedTokenType string `json:"issued_token_type,omitempty"`
+	Resource        string `json:"resource,omitempty"`
+	Scope           string `json:"scope,omitempty"`
+	ExpiresIn       int32  `json:"expires_in"`
+}
+
+type sessionRefInputWire struct {
+	SessionArn   string `json:"sessionArn"`
+	PrincipalArn string `json:"principalArn"`
+}
+
+type batchRevokeInputWire struct {
+	PrincipalArn string   `json:"principalArn"`
+	Reason       string   `json:"reason"`
+	SessionArns  []string `json:"sessionArns"`
+}
+
+type revokedSessionWire struct {
+	SessionArn string `json:"sessionArn"`
+}
+
+type revokeErrorWire struct {
+	Code       string `json:"code"`
+	Message    string `json:"message"`
+	SessionArn string `json:"sessionArn"`
+}
+
+type batchRevokeOutputWire struct {
+	RevokedSessions []revokedSessionWire `json:"revokedSessions"`
+	Errors          []revokeErrorWire    `json:"errors"`
+}
+
+type sessionWire struct {
+	PrincipalArn string `json:"principalArn"`
+	SessionArn   string `json:"sessionArn"`
+	ClientID     string `json:"clientId,omitempty"`
+	ClientType   string `json:"clientType,omitempty"`
+	Resource     string `json:"resource,omitempty"`
+	Role         string `json:"role,omitempty"`
+	Status       string `json:"status,omitempty"`
+	ExpiresAt    int64  `json:"expiresAt"`
+	IssuedAt     int64  `json:"issuedAt"`
+}
+
+type sessionDetailWire struct {
+	LastUsedAt       *int64 `json:"lastUsedAt,omitempty"`
+	IssuedInRegion   string `json:"issuedInRegion,omitempty"`
+	OriginSessionArn string `json:"originSessionArn,omitempty"`
+	UserAgent        string `json:"userAgent,omitempty"`
+	sessionWire
+}
+
+type listSessionsInputWire struct {
+	ClientID     string `json:"clientId"`
+	IssuedAfter  *int64 `json:"issuedAfter"`
+	IssuedBefore *int64 `json:"issuedBefore"`
+	MaxResults   *int32 `json:"maxResults"`
+	NextToken    string `json:"nextToken"`
+	PrincipalArn string `json:"principalArn"`
+	Status       string `json:"status"`
+}
+
+type listSessionsOutputWire struct {
+	NextToken string        `json:"nextToken,omitempty"`
+	Items     []sessionWire `json:"items"`
+}
+
+func sessionToWire(v SessionView) sessionWire {
+	return sessionWire{
+		ExpiresAt: v.ExpiresAt, IssuedAt: v.IssuedAt, PrincipalArn: v.PrincipalArn, SessionArn: v.SessionArn,
+		ClientID: v.ClientID, ClientType: v.ClientType, Resource: v.Resource, Role: v.Role, Status: v.Status,
+	}
+}

@@ -18,8 +18,8 @@ ops:
   ListResourcePermissionStatements: {wire: ok, errors: ok, state: ok, persist: ok, note: "page.Page tokens, MaxResults, oldest first; empty list when no statements exist"}
 gaps: []
 items_still_open:
+  - "CreateOAuth2TokenWithTokenExchange jwt-bearer Scope: the IAM managed policy ARNs are validated and echoed but not applied as session policies to the issued token (no IAM evaluation exists to scope it)."
   - "IAM / resource-policy evaluation: permission statements are stored and rendered by GetResourcePolicy but never evaluated (out of scope)."
-  - "SDK-bump ops not routed (sdk_completeness_test.go notImplemented): BatchRevokeSessions, CreateBearerToken, CreateOAuth2TokenWithTokenExchange, GetSession, ListSessions. Not implemented; no handler exists."
 structural_gaps:
   - "No browser authorize flow or console session: /_gopherstack/signin/authorize is an emulator-only endpoint that mints a code for the calling identity in place of the interactive sign-in page."
 deferred: []
@@ -47,3 +47,7 @@ Errors carry `X-Amzn-Errortype` plus the OAuth2ErrorCode in the `error` member.
 ## External effects that are recorded, not performed
 
 - Client limitation: SDK endpoint rules ignore BaseEndpoint / AWS_ENDPOINT_URL for signin control-plane and OAuth operations; clients set EndpointResolverV2 or resolve signin.<region>.api.aws to the emulator.
+
+- BatchRevokeSessions/GetSession/ListSessions treat two kinds of record as sessions: OAuth sign-in sessions (refresh token, SessionArn `arn:aws:signin:<region>:<account>:session/<id>`, ExpiresAt is the 12-hour refresh expiry, LastUsedAt moves on every refresh, UserAgent is the CreateOAuth2Token caller's) and access-token sessions minted by CreateOAuth2TokenWithIAM, CreateBearerToken and token exchange (Resource is the audience; revoking one makes introspection report it inactive). Expired sessions are not listed or fetched. Status is ACTIVE or REVOKED. ClientType is MCP when the client id contains "mcp", otherwise CLI; Role is the principal ARN of a role or the role behind an assumed-role ARN. OriginSessionArn is never set (no session is derived from another). Sessions are scoped to the caller's account: another account's principalArn or account wildcard returns AccessDeniedException, a session of another identity or account is ResourceNotFound (BatchRevokeSessions reports it per session with code RESOURCE_NOT_FOUND). ListSessions pages 50 by default, up to 100, oldest first.
+- CreateBearerToken: grant_type client_credentials, resource an AWS service principal (`*.amazonaws.com`), duration 300-43200 seconds (default 43200); the token is a signed JWT recorded as an access-token session and introspectable with IntrospectOAuth2TokenWithIAM.
+- CreateOAuth2TokenWithTokenExchange accepts only tokens this service issued (a foreign JWT cannot be verified and returns invalid_grant). token-exchange needs a service-principal resource and the jwt subject token type; jwt-bearer needs a resource URI (from the request or the assertion's resource claim), and checks client_id, resource and scope against the assertion's claims only when the assertion carries them (tokens minted here carry none); scope must list IAM managed policy ARNs and is echoed but not enforced (no IAM evaluation). The issued token lives for the shorter of the subject token's remaining life and one hour.

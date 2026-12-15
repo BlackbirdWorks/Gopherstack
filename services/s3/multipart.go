@@ -119,7 +119,7 @@ func (b *InMemoryBackend) CreateMultipartUpload(
 		Initiated:         initiated,
 		Tagging:           tagging,
 		SSE:               sse,
-		StorageClass:      string(input.StorageClass),
+		StorageClass:      bucket.effectiveStorageClass(string(input.StorageClass)),
 		ACL:               string(input.ACL),
 		Expires:           aws.ToTime(input.Expires),
 		mu:                lockmetrics.New("s3.upload"),
@@ -664,6 +664,7 @@ func (b *InMemoryBackend) commitMultipartObject(
 			EncryptionDEK:   dek,
 			EncryptionNonce: nonce,
 			StorageClass:    storageClass,
+			UploadID:        uploadID,
 			ACL:             acl,
 			Expires:         expires,
 		}

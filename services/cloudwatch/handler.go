@@ -70,24 +70,28 @@ const (
 )
 
 const (
-	opDescribeAlarms            = "DescribeAlarms"
-	opDescribeAlarmsForMetric   = "DescribeAlarmsForMetric"
-	opDescribeAlarmHistory      = "DescribeAlarmHistory"
-	opDeleteAlarms              = "DeleteAlarms"
-	opEnableAlarmActions        = "EnableAlarmActions"
-	opDisableAlarmActions       = "DisableAlarmActions"
-	opDeleteDashboards          = "DeleteDashboards"
-	opDeleteAlarmMuteRule       = "DeleteAlarmMuteRule"
-	opDeleteAnomalyDetector     = "DeleteAnomalyDetector"
-	opDeleteInsightRules        = "DeleteInsightRules"
-	opDeleteMetricStream        = "DeleteMetricStream"
-	opDescribeAlarmContributors = "DescribeAlarmContributors"
-	opDescribeAnomalyDetectors  = "DescribeAnomalyDetectors"
-	opDescribeInsightRules      = "DescribeInsightRules"
-	opDisableInsightRules       = "DisableInsightRules"
-	opEnableInsightRules        = "EnableInsightRules"
-	opGetAlarmMuteRule          = "GetAlarmMuteRule"
-	opGetDashboard              = "GetDashboard"
+	opDescribeAlarms                  = "DescribeAlarms"
+	opDescribeAlarmsForMetric         = "DescribeAlarmsForMetric"
+	opDescribeAlarmHistory            = "DescribeAlarmHistory"
+	opDeleteAlarms                    = "DeleteAlarms"
+	opEnableAlarmActions              = "EnableAlarmActions"
+	opDisableAlarmActions             = "DisableAlarmActions"
+	opDeleteDashboards                = "DeleteDashboards"
+	opDeleteAlarmMuteRule             = "DeleteAlarmMuteRule"
+	opDeleteAnomalyDetector           = "DeleteAnomalyDetector"
+	opDeleteInsightRules              = "DeleteInsightRules"
+	opDeleteMetricStream              = "DeleteMetricStream"
+	opDescribeAlarmContributors       = "DescribeAlarmContributors"
+	opDescribeAnomalyDetectors        = "DescribeAnomalyDetectors"
+	opDescribeInsightRules            = "DescribeInsightRules"
+	opDisableInsightRules             = "DisableInsightRules"
+	opEnableInsightRules              = "EnableInsightRules"
+	opGetAlarmMuteRule                = "GetAlarmMuteRule"
+	opPutMetricDataQueryDefinition    = "PutMetricDataQueryDefinition"
+	opGetMetricDataQueryDefinition    = "GetMetricDataQueryDefinition"
+	opDeleteMetricDataQueryDefinition = "DeleteMetricDataQueryDefinition"
+	opListMetricDataQueryDefinitions  = "ListMetricDataQueryDefinitions"
+	opGetDashboard                    = "GetDashboard"
 )
 
 const cloudwatchNS = "http://monitoring.amazonaws.com/doc/2010-08-01/"
@@ -320,6 +324,10 @@ func (h *Handler) GetSupportedOperations() []string {
 		opDisableInsightRules,
 		opEnableInsightRules,
 		opGetAlarmMuteRule,
+		opPutMetricDataQueryDefinition,
+		opGetMetricDataQueryDefinition,
+		opDeleteMetricDataQueryDefinition,
+		opListMetricDataQueryDefinitions,
 		opGetMetricWidgetImage,
 		opListAlarmMuteRules,
 		opListManagedInsightRules,

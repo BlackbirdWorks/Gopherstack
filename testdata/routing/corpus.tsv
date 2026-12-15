@@ -2558,8 +2558,8 @@ POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=D
 POST	localhost:4566	/		application/x-www-form-urlencoded		Action=DeleteStackInstances&Version=2010-05-15		CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=DeleteStackSet&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/		application/x-www-form-urlencoded		Action=DeleteStackSet&Version=2010-05-15		CloudFormation	CloudFormation
-POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=DeleteTypePolicy&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	S3	S3
-POST	localhost:4566	/		application/x-www-form-urlencoded		Action=DeleteTypePolicy&Version=2010-05-15		S3	S3
+POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=DeleteTypePolicy&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
+POST	localhost:4566	/		application/x-www-form-urlencoded		Action=DeleteTypePolicy&Version=2010-05-15		CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=DeregisterType&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/		application/x-www-form-urlencoded		Action=DeregisterType&Version=2010-05-15		CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=DescribeAccountLimits&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
@@ -2593,7 +2593,7 @@ POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=G
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=GetStackPolicy&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=GetTemplate&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=GetTemplateSummary&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
-POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=GetTypePolicy&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	S3	S3
+POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=GetTypePolicy&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=ImportStacksToStackSet&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=ListChangeSets&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=ListExports&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
@@ -2617,13 +2617,13 @@ POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=L
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=ListTypes&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=ListTypeVersions&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=PublishType&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
-POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=PutTypePolicy&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	S3	S3
+POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=PutTypePolicy&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=RecordHandlerProgress&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=RegisterPublisher&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=RegisterType&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
-POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=RemoveAlias&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	S3	S3
+POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=RemoveAlias&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=RollbackStack&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
-POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=SetAlias&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	S3	S3
+POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=SetAlias&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=SetStackPolicy&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=SetTypeConfiguration&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
 POST	localhost:4566	/	cloudformation	application/x-www-form-urlencoded		Action=SetTypeDefaultVersion&Version=2010-05-15	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudformation#1.0.0	CloudFormation	CloudFormation
@@ -3012,8 +3012,8 @@ POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteDashb
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteDashboards		application/cbor			Smithy-Protocol:rpc-v2-cbor	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteInsightRules	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteInsightRules		application/cbor			Smithy-Protocol:rpc-v2-cbor	CloudWatch	CloudWatch
-POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteMetricDataQueryDefinition	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	S3	S3
-POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteMetricDataQueryDefinition		application/cbor			Smithy-Protocol:rpc-v2-cbor	S3	S3
+POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteMetricDataQueryDefinition	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
+POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteMetricDataQueryDefinition		application/cbor			Smithy-Protocol:rpc-v2-cbor	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteMetricStream	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteMetricStream		application/cbor			Smithy-Protocol:rpc-v2-cbor	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/DeleteResourceMetricsConfiguration	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
@@ -3036,7 +3036,7 @@ POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/GetDashboar
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/GetDataset	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/GetInsightRuleReport	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/GetMetricData	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
-POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/GetMetricDataQueryDefinition	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	S3	S3
+POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/GetMetricDataQueryDefinition	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/GetMetricStatistics	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/GetMetricStream	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/GetMetricWidgetImage	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
@@ -3045,7 +3045,7 @@ POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/GetResource
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/ListAlarmMuteRules	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/ListDashboards	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/ListManagedInsightRules	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
-POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/ListMetricDataQueryDefinitions	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	S3	S3
+POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/ListMetricDataQueryDefinitions	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/ListMetrics	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/ListMetricStreams	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/ListTagsForResource	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
@@ -3058,7 +3058,7 @@ POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/PutLogAlarm
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/PutManagedInsightRules	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/PutMetricAlarm	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/PutMetricData	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
-POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/PutMetricDataQueryDefinition	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	S3	S3
+POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/PutMetricDataQueryDefinition	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/PutMetricStream	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/SetAlarmState	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
 POST	localhost:4566	/service/GraniteServiceVersion20100801/operation/StartMetricStreams	monitoring	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/cloudwatch#1.0.0	CloudWatch	CloudWatch
@@ -9030,7 +9030,7 @@ POST	localhost:4566	/ec2deepinspectionconfiguration/get	inspector2				User-Agent
 GET	localhost:4566	/encryptionkey/get	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 POST	localhost:4566	/reporting/status/get	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 POST	localhost:4566	/members/get	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
-POST	localhost:4566	/ondemand/scan/status	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	S3	S3
+POST	localhost:4566	/ondemand/scan/status	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 POST	localhost:4566	/sbomexport/get	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 POST	localhost:4566	/accountpermissions/list	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 POST	localhost:4566	/cis/scan-configuration/list	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
@@ -9049,7 +9049,7 @@ POST	localhost:4566	/filters/list	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 
 POST	localhost:4566	/findings/aggregation/list	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 POST	localhost:4566	/findings/list	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 POST	localhost:4566	/members/list	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
-POST	localhost:4566	/ondemand/scans	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	S3	S3
+POST	localhost:4566	/ondemand/scans	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 GET	localhost:4566	/tags/xresour	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	S3	S3
 POST	localhost:4566	/usage/list	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 PUT	localhost:4566	/encryptionkey/reset	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
@@ -9058,7 +9058,7 @@ PUT	localhost:4566	/cissession/health/send	inspector2				User-Agent:aws-sdk-go-v
 PUT	localhost:4566	/cissession/telemetry/send	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 PUT	localhost:4566	/cissession/start	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 POST	localhost:4566	/codesecurity/scan/start	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
-POST	localhost:4566	/ondemand/scan	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	S3	S3
+POST	localhost:4566	/ondemand/scan	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 PUT	localhost:4566	/cissession/stop	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	Inspector2	Inspector2
 POST	localhost:4566	/tags/xresour	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	S3	S3
 DELETE	localhost:4566	/tags/xresour	inspector2				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/inspector2#1.0.0	S3	S3
@@ -15238,7 +15238,7 @@ POST	localhost:4566	/GetIndex	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.
 POST	localhost:4566	/GetIndex						S3	S3
 POST	localhost:4566	/GetVectorBucket	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/GetVectorBucket						S3	S3
-POST	localhost:4566	/GetVectorBucketLogging	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3	S3
+POST	localhost:4566	/GetVectorBucketLogging	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/GetVectorBucketLogging						S3	S3
 POST	localhost:4566	/GetVectorBucketPolicy	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/GetVectorBucketPolicy						S3	S3
@@ -15250,14 +15250,14 @@ GET	localhost:4566	/tags/xresour	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua
 POST	localhost:4566	/ListVectorBuckets	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/ListVectors	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/PutVectorBucketDefaultIndexMode	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
-POST	localhost:4566	/PutVectorBucketLogging	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3	S3
+POST	localhost:4566	/PutVectorBucketLogging	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/PutVectorBucketPolicy	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/PutVectors	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/QueryVectors	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/tags/xresour	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 DELETE	localhost:4566	/tags/xresour	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/UpdateIndexMode	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
-POST	localhost:4566	/UpdateMetadataConfiguration	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3	S3
+POST	localhost:4566	/UpdateMetadataConfiguration	s3vectors				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3vectors#1.0.0	S3Vectors	S3Vectors
 POST	localhost:4566	/	sagemaker	application/x-amz-json-1.1	SageMaker.AddAssociation	{}	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/sagemaker#1.0.0	SageMaker	SageMaker
 POST	localhost:4566	/		application/x-amz-json-1.1	SageMaker.AddAssociation	{}		SageMaker	SageMaker
 POST	localhost:4566	/	execute-api	application/x-amz-json-1.1	SageMaker.AddAssociation	{}	User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/sagemaker#1.0.0	SageMaker	SageMaker
@@ -16017,9 +16017,9 @@ POST	localhost:4566	/resourcesv2/statistics	securityhub				User-Agent:aws-sdk-go
 POST	localhost:4566	/resourcesTrendsv2	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
 POST	localhost:4566	/resourcesv2	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
 GET	localhost:4566	/securityControl/definition	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
-POST	localhost:4566	/softwarev2/resources	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	S3	S3
-POST	localhost:4566	/softwarev2/statistics	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	S3	S3
-POST	localhost:4566	/softwarev2	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	S3	S3
+POST	localhost:4566	/softwarev2/resources	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
+POST	localhost:4566	/softwarev2/statistics	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
+POST	localhost:4566	/softwarev2	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
 POST	localhost:4566	/members/invite	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
 GET	localhost:4566	/aggregatorv2/list	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
 GET	localhost:4566	/automationrules/list	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
@@ -16032,7 +16032,7 @@ GET	localhost:4566	/productSubscriptions	securityhub				User-Agent:aws-sdk-go-v2
 GET	localhost:4566	/exportjobsv2	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
 POST	localhost:4566	/ListExposuresByRemediationV2	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	S3	S3
 GET	localhost:4566	/findingAggregator/list	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
-POST	localhost:4566	/freetrial/statusv2/list	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	S3	S3
+POST	localhost:4566	/freetrial/statusv2/list	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
 GET	localhost:4566	/invitations	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
 GET	localhost:4566	/members	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
 GET	localhost:4566	/organization/admin	securityhub				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/securityhub#1.0.0	SecurityHub	SecurityHub
@@ -16705,10 +16705,10 @@ POST	localhost:4566	/service/AWSShield_20160616/operation/UpdateApplicationLayer
 POST	localhost:4566	/service/AWSShield_20160616/operation/UpdateEmergencyContactSettings	shield	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/shield#1.0.0	Shield	Shield
 POST	localhost:4566	/service/AWSShield_20160616/operation/UpdateProtectionGroup	shield	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/shield#1.0.0	Shield	Shield
 POST	localhost:4566	/service/AWSShield_20160616/operation/UpdateSubscription	shield	application/cbor			Smithy-Protocol:rpc-v2-cbor;User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/shield#1.0.0	Shield	Shield
-POST	localhost:4566	/batch-revoke-sessions	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	S3	S3
-POST	localhost:4566	/batch-revoke-sessions	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	S3	S3
-POST	signin.us-east-1.amazonaws.com	/batch-revoke-sessions	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	S3	S3
-POST	localhost:4566	/batch-revoke-sessions?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Fsignin%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	S3	S3
+POST	localhost:4566	/batch-revoke-sessions	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
+POST	localhost:4566	/batch-revoke-sessions	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
+POST	signin.us-east-1.amazonaws.com	/batch-revoke-sessions	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
+POST	localhost:4566	/batch-revoke-sessions?X-Amz-Credential=AKIA%2F20260101%2Fus-east-1%2Fsignin%2Faws4_request&X-Amz-Signature=00					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
 POST	localhost:4566	/batch-revoke-sessions						S3	S3
 POST	localhost:4566	/v1/token?x-amz-token-request-type=bearer	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
 POST	localhost:4566	/v1/token?x-amz-token-request-type=bearer	execute-api				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
@@ -16735,13 +16735,13 @@ POST	localhost:4566	/get-console-authorization-configuration	signin				User-Agen
 POST	localhost:4566	/get-console-authorization-configuration						S3	S3
 POST	localhost:4566	/get-resource-policy	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
 POST	localhost:4566	/get-resource-policy						S3	S3
-POST	localhost:4566	/get-session	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	S3	S3
+POST	localhost:4566	/get-session	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
 POST	localhost:4566	/get-session						S3	S3
 POST	localhost:4566	/v1/introspect?x-amz-client-auth-method=iam	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
 POST	localhost:4566	/v1/introspect?x-amz-client-auth-method=iam						Batch	Batch
 POST	localhost:4566	/list-resource-permission-statements	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
 POST	localhost:4566	/list-resource-permission-statements						S3	S3
-POST	localhost:4566	/list-sessions	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	S3	S3
+POST	localhost:4566	/list-sessions	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
 POST	localhost:4566	/put-console-authorization-configuration	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
 POST	localhost:4566	/put-resource-permission-statement	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
 POST	localhost:4566	/v1/revoke?x-amz-client-auth-method=iam	signin				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/signin#1.0.0	Signin	Signin
@@ -19175,6 +19175,10 @@ GET	localhost:4566	/GetVectorBucket/key.txt	s3					S3	S3
 PUT	localhost:4566	/GetVectorBucket/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/GetVectorBucket/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/GetVectorBucket	s3					S3	S3
+GET	localhost:4566	/GetVectorBucketLogging/key.txt	s3					S3	S3
+PUT	localhost:4566	/GetVectorBucketLogging/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/GetVectorBucketLogging/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
+HEAD	localhost:4566	/GetVectorBucketLogging	s3					S3	S3
 GET	localhost:4566	/GetVectorBucketPolicy/key.txt	s3					S3	S3
 PUT	localhost:4566	/GetVectorBucketPolicy/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/GetVectorBucketPolicy/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
@@ -19287,6 +19291,10 @@ GET	localhost:4566	/PutVectorBucketDefaultIndexMode/key.txt	s3					S3	S3
 PUT	localhost:4566	/PutVectorBucketDefaultIndexMode/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/PutVectorBucketDefaultIndexMode/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/PutVectorBucketDefaultIndexMode	s3					S3	S3
+GET	localhost:4566	/PutVectorBucketLogging/key.txt	s3					S3	S3
+PUT	localhost:4566	/PutVectorBucketLogging/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/PutVectorBucketLogging/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
+HEAD	localhost:4566	/PutVectorBucketLogging	s3					S3	S3
 GET	localhost:4566	/PutVectorBucketPolicy/key.txt	s3					S3	S3
 PUT	localhost:4566	/PutVectorBucketPolicy/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/PutVectorBucketPolicy/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
@@ -19391,6 +19399,10 @@ GET	localhost:4566	/UpdateIndexingRule/key.txt	s3					S3	S3
 PUT	localhost:4566	/UpdateIndexingRule/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/UpdateIndexingRule/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/UpdateIndexingRule	s3					S3	S3
+GET	localhost:4566	/UpdateMetadataConfiguration/key.txt	s3					S3	S3
+PUT	localhost:4566	/UpdateMetadataConfiguration/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/UpdateMetadataConfiguration/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
+HEAD	localhost:4566	/UpdateMetadataConfiguration	s3					S3	S3
 GET	localhost:4566	/UpdateSamplingRule/key.txt	s3					S3	S3
 PUT	localhost:4566	/UpdateSamplingRule/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/UpdateSamplingRule/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
@@ -20207,6 +20219,10 @@ GET	localhost:4566	/foundation-models/key.txt	s3					S3	S3
 PUT	localhost:4566	/foundation-models/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/foundation-models/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	Bedrock	Bedrock
 HEAD	localhost:4566	/foundation-models	s3					S3	S3
+GET	localhost:4566	/freetrial/key.txt	s3					S3	S3
+PUT	localhost:4566	/freetrial/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/freetrial/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	SecurityHub	SecurityHub
+HEAD	localhost:4566	/freetrial	s3					S3	S3
 GET	localhost:4566	/freetrialinfo/key.txt	s3					S3	S3
 PUT	localhost:4566	/freetrialinfo/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/freetrialinfo/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	Inspector2	Inspector2
@@ -20647,6 +20663,10 @@ GET	localhost:4566	/object-malware-scan/key.txt	s3					S3	S3
 PUT	localhost:4566	/object-malware-scan/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/object-malware-scan/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	GuardDuty	GuardDuty
 HEAD	localhost:4566	/object-malware-scan	s3					S3	S3
+GET	localhost:4566	/ondemand/key.txt	s3					S3	S3
+PUT	localhost:4566	/ondemand/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/ondemand/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	Inspector2	Inspector2
+HEAD	localhost:4566	/ondemand	s3					S3	S3
 GET	localhost:4566	/online-evaluation-configs/key.txt	s3					S3	S3
 PUT	localhost:4566	/online-evaluation-configs/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/online-evaluation-configs/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
@@ -21167,6 +21187,10 @@ GET	localhost:4566	/sites/key.txt	s3					S3	S3
 PUT	localhost:4566	/sites/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/sites/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/sites	s3					S3	S3
+GET	localhost:4566	/softwarev2/key.txt	s3					S3	S3
+PUT	localhost:4566	/softwarev2/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/softwarev2/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	SecurityHub	SecurityHub
+HEAD	localhost:4566	/softwarev2	s3					S3	S3
 GET	localhost:4566	/sourceLocation/key.txt	s3					S3	S3
 PUT	localhost:4566	/sourceLocation/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/sourceLocation/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	MediaTailor	MediaTailor

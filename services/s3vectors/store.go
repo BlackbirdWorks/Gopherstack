@@ -22,16 +22,17 @@ func classicCutoff() time.Time { return time.Date(2026, time.September, 30, 0, 0
 
 // InMemoryBackend is the S3 Vectors state; one coarse lock guards every table.
 type InMemoryBackend struct {
-	buckets   *store.Table[Bucket]
-	indexes   *store.Table[Index]
-	vectors   *store.Table[VectorSet]
-	registry  *store.Registry
-	mu        *lockmetrics.RWMutex
-	now       func() time.Time
-	keys      KeyChecker
-	writes    map[string]*writeWindow
-	accountID string
-	region    string
+	buckets    *store.Table[Bucket]
+	indexes    *store.Table[Index]
+	vectors    *store.Table[VectorSet]
+	registry   *store.Registry
+	mu         *lockmetrics.RWMutex
+	now        func() time.Time
+	keys       KeyChecker
+	logTargets LogTargetChecker
+	writes     map[string]*writeWindow
+	accountID  string
+	region     string
 }
 
 // NewInMemoryBackend creates an empty backend.

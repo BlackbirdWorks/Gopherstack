@@ -169,6 +169,19 @@ type StorageBackend interface {
 	CreateAggregatorV2(regionLinkingMode string, regions []string) (*AggregatorV2, error)
 	GetAggregatorV2(arn string) (*AggregatorV2, error)
 	ListAggregatorsV2(nextToken string, maxResults int) ([]*AggregatorV2, string)
+	GetSoftwareV2(
+		filters map[string]any,
+		sorts []SortCriterion,
+		nextToken string,
+		maxResults int,
+	) ([]map[string]any, string)
+	GetSoftwareResourcesV2(
+		name, version, pkgType string, filters map[string]any, sorts []SortCriterion, nextToken string, maxResults int,
+	) ([]map[string]any, string)
+	GetSoftwareStatisticsV2(rules []GroupByRule, sortOrder string, maxResults int) []map[string]any
+	ListFreeTrialStatusesV2(
+		accountIDs, statuses []string, nextToken string, maxResults int,
+	) ([]AccountFreeTrialStatus, string)
 	UpdateAggregatorV2(arn, regionLinkingMode string, regions []string) (*AggregatorV2, error)
 	DeleteAggregatorV2(arn string) error
 

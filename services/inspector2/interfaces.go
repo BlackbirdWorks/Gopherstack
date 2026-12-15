@@ -1,6 +1,10 @@
 package inspector2
 
-import "context"
+import (
+	"context"
+
+	"github.com/blackbirdworks/gopherstack/pkgs/page"
+)
 
 // StorageBackend is the interface for Inspector2 storage operations.
 type StorageBackend interface {
@@ -128,6 +132,9 @@ type StorageBackend interface {
 	) ([]*CodeSecurityScanConfigurationAssociation, error)
 	StartCodeSecurityScan(projectID string) (map[string]any, error)
 	GetCodeSecurityScan(scanID, projectID string) (map[string]any, error)
+	StartOnDemandScan(resourceType, resourceID string) (string, error)
+	GetOnDemandScanStatus(resourceType, resourceID, scanID string) (OnDemandScan, error)
+	ListOnDemandScans(resourceType, resourceID, nextToken string, maxResults int) (page.Page[OnDemandScan], error)
 
 	// Findings report
 	CreateFindingsReport(destination, filterCriteria map[string]any, reportFormat string) (*FindingsReport, error)

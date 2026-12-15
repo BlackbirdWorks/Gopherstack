@@ -146,6 +146,9 @@ func registerAllTables(b *InMemoryBackend) {
 //nolint:gochecknoglobals // registration table, analogous to errCodeLookup-style lookup tables elsewhere
 var tableRegistrations = []func(*InMemoryBackend){
 	func(b *InMemoryBackend) {
+		b.replicationBackfills = store.Register(b.registry, "replicationBackfills", store.New(replicationBackfillKeyFn))
+	},
+	func(b *InMemoryBackend) {
 		b.repos = store.Register(b.registry, "repos", store.New(repoKeyFn))
 	},
 	func(b *InMemoryBackend) {

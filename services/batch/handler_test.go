@@ -124,9 +124,12 @@ func TestHandler_RouteMatcher(t *testing.T) {
 	tests := []struct {
 		name      string
 		path      string
+		agent     string
 		wantMatch bool
 	}{
 		{name: "batch_path", path: "/v1/createcomputeenvironment", wantMatch: true},
+		{name: "signin_token_excluded", path: "/v1/token", agent: "aws-sdk-go-v2 api/signin#1.15.0", wantMatch: false},
+		{name: "bare_token_still_batch", path: "/v1/token", wantMatch: true},
 		{name: "tags_path_non_arn_excluded", path: "/v1/tags/some-arn", wantMatch: false},
 		{
 			name:      "tags_batch_arn",
@@ -153,6 +156,10 @@ func TestHandler_RouteMatcher(t *testing.T) {
 			h := newTestHandler(t)
 			e := echo.New()
 			req := httptest.NewRequest(http.MethodPost, tt.path, nil)
+			if tt.agent != "" {
+				req.Header.Set("User-Agent", tt.agent)
+			}
+
 			rec := httptest.NewRecorder()
 			c := e.NewContext(req, rec)
 			got := h.RouteMatcher()(c)

@@ -20,7 +20,7 @@ import (
 // names resolve to no value (see ocsfStringValues).
 var ocsfStringFieldMap = map[string]string{ //nolint:gochecknoglobals // read-only lookup data
 	"cloud.account.uid":    keyAwsAccountID,
-	"cloud.region":         "Region",
+	"cloud.region":         keyRegion,
 	"finding_info.uid":     "Id",
 	"finding_info.title":   keyTitle,
 	"finding_info.desc":    keyDescription,
@@ -30,7 +30,7 @@ var ocsfStringFieldMap = map[string]string{ //nolint:gochecknoglobals // read-on
 	"severity":             keyFilterSeverityLabel,
 	"resources.type":       fieldResourceType,
 	"resources.uid":        fieldResourceID,
-	"resources.region":     "Region",
+	"resources.region":     keyRegion,
 	"comment":              "Comment",
 }
 

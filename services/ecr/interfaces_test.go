@@ -12,6 +12,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/page"
+
 	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -346,6 +348,28 @@ func (s *stubBackend) DescribeImageReplicationStatus(_ context.Context,
 	_ ecr.ImageIdentifier,
 ) (*ecr.ImageReplicationStatusResult, error) {
 	return &ecr.ImageReplicationStatusResult{}, nil
+}
+
+func (s *stubBackend) StartReplicationBackfill(
+	context.Context, string, string, string,
+) (*ecr.ReplicationBackfill, error) {
+	return &ecr.ReplicationBackfill{}, nil
+}
+
+func (s *stubBackend) StopReplicationBackfill(context.Context, string, string) (*ecr.ReplicationBackfill, error) {
+	return &ecr.ReplicationBackfill{}, nil
+}
+
+func (s *stubBackend) ListReplicationBackfills(
+	context.Context, string, string, int,
+) (page.Page[ecr.ReplicationBackfill], error) {
+	return page.Page[ecr.ReplicationBackfill]{}, nil
+}
+
+func (s *stubBackend) DescribeReplicationBackfillResults(
+	context.Context, string, string, string, string, int,
+) (*ecr.ReplicationBackfill, page.Page[ecr.BackfillResult], error) {
+	return &ecr.ReplicationBackfill{}, page.Page[ecr.BackfillResult]{}, nil
 }
 
 func (s *stubBackend) UpdateImageStorageClass(_ context.Context,

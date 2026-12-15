@@ -20,11 +20,5 @@ func TestSDKCompleteness(t *testing.T) {
 	t.Cleanup(backend.Close)
 
 	h := lightsail.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &lightsailsdk.Client{}, h.GetSupportedOperations(), []string{
-		"CheckSubdomainAvailability",
-		"CreateSubdomain",
-		"DeleteSubdomain",
-		"GetSubdomains",
-		"UpdateSubdomainAssociation",
-	})
+	sdkcheck.CheckCompleteness(t, &lightsailsdk.Client{}, h.GetSupportedOperations(), nil)
 }

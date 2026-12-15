@@ -9,14 +9,10 @@
 | --- | --- |
 | PARITY entries audited | 26 (25 ok, 1 gap) |
 | Feature families | 8 (8 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 4 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- SDK-bump ops not routed (sdk_completeness_test.go notImplemented): GetBucketDefaultStorageClass, GetPart, PutBucketDefaultStorageClass. Not implemented; no handler exists.
 
 ### Structural gaps
 

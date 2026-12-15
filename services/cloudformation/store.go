@@ -135,6 +135,11 @@ type StorageBackend interface {
 	DeactivateType(typeName, typeArn string) error
 	RegisterType(typeName, schemaHandlerPackage string) (string, error)
 	DeregisterType(typeName, typeArn, versionID string) error
+	PutTypePolicy(typeKind, typeName, document string) error
+	GetTypePolicy(typeKind, typeName string) (TypePolicy, string, error)
+	DeleteTypePolicy(typeKind, typeName string) error
+	SetAlias(alias, stackName string) error
+	RemoveAlias(alias string) error
 	PublishType(typeName string) (string, error)
 	SetTypeDefaultVersion(arn, typeName, version string) error
 	SetTypeConfiguration(typeName, configuration string) (string, error)
@@ -211,6 +216,8 @@ type InMemoryBackend struct {
 	stackInstances      map[string][]StackInstance
 	registry            *store.Registry
 	typeConfigs         map[string]string
+	typePolicies        map[string]TypePolicy
+	stackAliases        map[string]string
 	driftDetections     *store.Table[DriftDetectionStatus]
 	handlerProgress     map[string]string
 	typeRegistry        *store.Table[RegisteredType]
@@ -323,6 +330,8 @@ func (b *InMemoryBackend) initState() {
 	b.stackInstances = make(map[string][]StackInstance)
 	b.stackSetOperations = make(map[string]map[string]*StackSetOperation)
 	b.typeConfigs = make(map[string]string)
+	b.typePolicies = make(map[string]TypePolicy)
+	b.stackAliases = make(map[string]string)
 	b.handlerProgress = make(map[string]string)
 	b.signals = make(map[string][]SignalRecord)
 	b.stackSetOpResults = make(map[string]map[string][]StackSetOperationResult)

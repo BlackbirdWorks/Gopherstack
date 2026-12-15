@@ -37,6 +37,8 @@ type backendSnapshot struct {
 	StackInstances      map[string][]StackInstance                      `json:"stackInstances"`
 	StackSetOperations  map[string]map[string]*StackSetOperation        `json:"stackSetOperations"`
 	TypeConfigs         map[string]string                               `json:"typeConfigs"`
+	TypePolicies        map[string]TypePolicy                           `json:"typePolicies,omitempty"`
+	StackAliases        map[string]string                               `json:"stackAliases,omitempty"`
 	HandlerProgress     map[string]string                               `json:"handlerProgress"`
 	Signals             map[string][]SignalRecord                       `json:"signals"`
 	StackSetOpResults   map[string]map[string][]StackSetOperationResult `json:"stackSetOpResults"`
@@ -78,6 +80,8 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 		StackInstances:      b.stackInstances,
 		StackSetOperations:  b.stackSetOperations,
 		TypeConfigs:         b.typeConfigs,
+		TypePolicies:        b.typePolicies,
+		StackAliases:        b.stackAliases,
 		HandlerProgress:     b.handlerProgress,
 		Signals:             b.signals,
 		StackSetOpResults:   b.stackSetOpResults,
@@ -142,6 +146,8 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 // complexity down -- this is a flat sequence of independent nil-checks, not
 // branching logic.
 func (snap *backendSnapshot) applyNilDefaults() {
+	snap.applyPolicyAliasDefaults()
+
 	if snap.Events == nil {
 		snap.Events = make(map[string][]StackEvent)
 	}
@@ -186,6 +192,16 @@ func (snap *backendSnapshot) applyNilDefaults() {
 	}
 }
 
+func (snap *backendSnapshot) applyPolicyAliasDefaults() {
+	if snap.TypePolicies == nil {
+		snap.TypePolicies = make(map[string]TypePolicy)
+	}
+
+	if snap.StackAliases == nil {
+		snap.StackAliases = make(map[string]string)
+	}
+}
+
 // assignSnapshotFields copies every backendSnapshot field onto the backend.
 // Caller must hold b.mu.Lock. Split out of Restore purely for readability --
 // this is a flat, branch-free sequence of assignments.
@@ -197,6 +213,8 @@ func (b *InMemoryBackend) assignSnapshotFields(snap backendSnapshot) {
 	b.stackInstances = snap.StackInstances
 	b.stackSetOperations = snap.StackSetOperations
 	b.typeConfigs = snap.TypeConfigs
+	b.typePolicies = snap.TypePolicies
+	b.stackAliases = snap.StackAliases
 	b.handlerProgress = snap.HandlerProgress
 	b.signals = snap.Signals
 	b.stackSetOpResults = snap.StackSetOpResults

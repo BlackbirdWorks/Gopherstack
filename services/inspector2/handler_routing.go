@@ -95,6 +95,9 @@ func extendedOps() []string {
 		opListConnectors,
 		opListConnectorScanConfigurations,
 		opUpdateConnectorScanConfiguration,
+		opStartOnDemandScan,
+		opGetOnDemandScanStatus,
+		opListOnDemandScans,
 	}
 }
 
@@ -115,6 +118,11 @@ var onceExtendedRoutes = sync.OnceValue(func() map[routeKey]string {
 		{http.MethodPost, pathDelegatedAdminDisable}: opDisableDelegatedAdminAccount,
 		{http.MethodPost, pathDelegatedAdminGet}:     opGetDelegatedAdminAccount,
 		{http.MethodPost, pathDelegatedAdminList}:    opListDelegatedAdminAccounts,
+
+		// On-demand scans
+		{http.MethodPost, pathOnDemandScanStart}:  opStartOnDemandScan,
+		{http.MethodPost, pathOnDemandScanStatus}: opGetOnDemandScanStatus,
+		{http.MethodPost, pathOnDemandScanList}:   opListOnDemandScans,
 
 		// Organization configuration
 		{http.MethodPost, pathOrgConfigDescribe}: opDescribeOrganizationConfiguration,
@@ -279,6 +287,9 @@ func (h *Handler) extendedHandlerMap() map[string]func(*echo.Context) error {
 		opBatchDisassociateCodeSecurityScanConfiguration: h.handleBatchDisassociateCodeSecurityScanConfiguration,
 		opListCodeSecurityScanConfigurationAssociations:  h.handleListCodeSecurityScanConfigurationAssociations,
 		opStartCodeSecurityScan:                          h.handleStartCodeSecurityScan,
+		opStartOnDemandScan:                              h.handleStartOnDemandScan,
+		opGetOnDemandScanStatus:                          h.handleGetOnDemandScanStatus,
+		opListOnDemandScans:                              h.handleListOnDemandScans,
 		opGetCodeSecurityScan:                            h.handleGetCodeSecurityScan,
 		opCreateFindingsReport:                           h.handleCreateFindingsReport,
 		opCancelFindingsReport:                           h.handleCancelFindingsReport,

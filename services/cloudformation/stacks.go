@@ -186,6 +186,12 @@ func (b *InMemoryBackend) resolveStack(nameOrID string) (*Stack, bool) {
 		}
 	}
 
+	if id, ok := b.stackAliases[nameOrID]; ok {
+		if name, found := b.stackIDIndex[id]; found {
+			return b.stacks.Get(name)
+		}
+	}
+
 	return nil, false
 }
 
@@ -880,6 +886,10 @@ func (b *InMemoryBackend) prepareUpdateLocked(
 // REVIEW_IN_PROGRESS stack's own ARN when a CREATE change set made one,
 // otherwise a fresh one.
 func (b *InMemoryBackend) stackARNForCreateLocked(name string) (string, error) {
+	if b.liveAliasLocked(name) {
+		return "", ErrStackAlreadyExists
+	}
+
 	if existing, ok := b.stacks.Get(name); ok {
 		switch existing.StackStatus {
 		case statusDeleteComplete:

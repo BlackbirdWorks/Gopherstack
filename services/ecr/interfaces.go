@@ -1,6 +1,10 @@
 package ecr
 
-import "context"
+import (
+	"context"
+
+	"github.com/blackbirdworks/gopherstack/pkgs/page"
+)
 
 // Backend defines the interface for ECR control-plane operations.
 // InMemoryBackend implements this interface; alternative backends (e.g. one
@@ -240,6 +244,17 @@ type Backend interface {
 		repositoryName string,
 		imageID ImageIdentifier,
 	) (*ImageReplicationStatusResult, error)
+
+	StartReplicationBackfill(
+		ctx context.Context, registryID, region, destRegistryID string,
+	) (*ReplicationBackfill, error)
+	StopReplicationBackfill(ctx context.Context, registryID, backfillID string) (*ReplicationBackfill, error)
+	ListReplicationBackfills(
+		ctx context.Context, registryID, nextToken string, maxResults int,
+	) (page.Page[ReplicationBackfill], error)
+	DescribeReplicationBackfillResults(
+		ctx context.Context, registryID, backfillID, statusFilter, nextToken string, maxResults int,
+	) (*ReplicationBackfill, page.Page[BackfillResult], error)
 
 	// UpdateImageStorageClass updates the storage class for an image.
 	UpdateImageStorageClass(

@@ -12,6 +12,7 @@ func (h *Handler) EnableRegions() {
 	h.peers = regionpeers.New(home.region, func(region string) *Handler {
 		peer := NewInMemoryBackend(home.accountID, region)
 		peer.appConfig = home.appConfig
+		peer.amiResolver = home.amiResolver
 
 		return NewHandler(peer)
 	})

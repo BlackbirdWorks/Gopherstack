@@ -63,7 +63,7 @@ func (h *Handler) handleGetResourcesStatisticsV2(c *echo.Context, body map[strin
 	}
 
 	return c.JSON(http.StatusOK, map[string]any{
-		"GroupByResults": stats,
+		keyGroupByResults: stats,
 	})
 }
 

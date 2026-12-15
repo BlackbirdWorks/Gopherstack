@@ -140,8 +140,7 @@ families:
 gaps:                      # known divergences NOT fixed — link bd issue ids
   # "DescribeAlarms AlarmTypes default-inclusion bug" (bd gopherstack-yvb7) FIXED 2026-07-26 --
   # see the DescribeAlarms ops row above and the Notes writeup below. No longer a gap.
-items_still_open:
-  - "service/cloudwatch@v1.78.1 added 4 operations that are not implemented: DeleteMetricDataQueryDefinition, GetMetricDataQueryDefinition, ListMetricDataQueryDefinitions, PutMetricDataQueryDefinition. New SDK surface, not yet modelled."
+items_still_open: []
 structural_gaps:
   - "ListMetrics.IncludeLinkedAccounts/OwningAccount (cross-account observability): there are no monitoring-account sink or source-account links, so no other account's metrics exist to include."
 deferred:                 # consciously not audited this pass (scope) — next pass targets
@@ -1427,3 +1426,5 @@ Fixed (typed SDK tests alarm_warmup_sdk_test.go, form_creation_tags_test.go, ano
 - Added: compound metric math (nesting, precedence, unary minus, `^`, comparisons, `&&`/`||`, `IF`, `RUNNING_SUM`, `DIFF`, `DIFF_TIME`, `ABS`, `CEIL`, `FLOOR`, `LOG`, `LOG10`, `SUM`/`AVG`/`MIN`/`MAX`/`STDDEV` of one series); previously only `id OP id`, `id OP const` and a few functions evaluated and anything else returned an empty series.
 - Added: `PutDashboard` validates `DashboardName` (A-Za-z0-9-_, max 255; `DashboardInvalidInputError`); `DeleteDashboards` of a missing dashboard fails (`ResourceNotFound`).
 - Kept lenient: expressions that fail to parse return an empty series instead of a `ValidationError`; alarm SNS payload lacks the `Trigger` block and the action lists.
+
+- Metric data query definitions (Put/Get/Delete/ListMetricDataQueryDefinition(s)): saved queries keyed by generated `mqd-` ids, ARN `metric-query-definition/<id>`. Expressions are stored verbatim and never validated or run, as documented. Path uniqueness (ConflictException, 409), the 1,000-per-Region cap (LimitExceededException) and path rules are enforced; update keeps CreatedAt and ignores Tags (tags apply only at creation); delete is idempotent and drops the tags. Only the rpc-v2-cbor wire is served (the SDK speaks nothing else). List is ordered by path, default page 100.

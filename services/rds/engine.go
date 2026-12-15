@@ -394,6 +394,11 @@ func (e *dbEngine) acquirePort() (int, error) {
 	return portalloc.AcquireFrom(e.cfg.Ports, "rds")
 }
 
+// listen binds a front-end listener on an allocator port, so no other process can take the port after it is chosen.
+func (e *dbEngine) listen() (net.Listener, int, error) {
+	return portalloc.ListenFrom(context.Background(), e.cfg.Ports, "rds", container.BindHostFor(e.cfg.Host))
+}
+
 func (e *dbEngine) releasePort(port int) {
 	portalloc.ReleaseTo(e.cfg.Ports, port)
 }

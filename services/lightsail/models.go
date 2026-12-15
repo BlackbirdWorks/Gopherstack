@@ -843,22 +843,24 @@ func (b *Bucket) clone() *Bucket {
 type Distribution struct {
 	CreatedAt              time.Time
 	Tags                   *tags.Tags
+	CacheBehaviorSettings  *CacheSettings
 	Origin                 DistributionOrigin
 	Location               ResourceLocation
-	CacheBehaviorSettings  *CacheSettings
-	IPAddressType          string
-	DomainName             string
+	ViewerMinTLSVersion    string
+	Arn                    string
 	OriginPublicDNS        string
 	CertificateName        string
 	Name                   string
-	ViewerMinTLSVersion    string
+	IPAddressType          string
 	Status                 string
 	BundleID               string
 	SupportCode            string
-	Arn                    string
+	DomainName             string
 	DefaultCacheBehavior   CacheBehavior
-	CacheBehaviors         []CacheBehaviorPerPath
+	SubdomainState         string `json:"-"`
+	SubdomainName          string `json:"-"`
 	AlternativeDomainNames []string
+	CacheBehaviors         []CacheBehaviorPerPath
 	IsEnabled              bool
 	AbleToUpdateBundle     bool
 }

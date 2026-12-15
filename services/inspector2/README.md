@@ -9,14 +9,10 @@
 | --- | --- |
 | PARITY entries audited | 13 (13 ok) |
 | Feature families | 25 (24 ok, 1 partial) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 4 |
 | Deferred items | 1 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/inspector2@v1.67.0 added 3 operations that are not implemented: GetOnDemandScanStatus, ListOnDemandScans, StartOnDemandScan. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

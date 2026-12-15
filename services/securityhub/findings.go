@@ -268,7 +268,7 @@ func sortFindings(findings []map[string]any, sortCriteria []map[string]any) {
 		}
 
 		order, _ := sc[keySortOrder].(string)
-		criteria = append(criteria, criterion{field: field, desc: order == "desc"})
+		criteria = append(criteria, criterion{field: field, desc: order == sortDesc})
 	}
 
 	sort.SliceStable(findings, func(i, j int) bool {
@@ -335,7 +335,7 @@ func matchesFindingFilters(finding, filters map[string]any) bool {
 	// "Type" wire field in recordFindingHistory (see its nolint comment).
 	for _, fieldKey := range []string{
 		keyAwsAccountID, "GeneratorId", keyTitle, keyDescription,
-		"RecordState", "Type", "ResourceType", "ResourceId",
+		"RecordState", "Type", fieldResourceType, fieldResourceID,
 	} {
 		fVal, _ := finding[fieldKey].(string)
 		if !matchesStringFilter(fVal, filters[fieldKey]) {

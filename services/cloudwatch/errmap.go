@@ -41,6 +41,10 @@ func classifyError(err error) errClass {
 		errors.Is(err, ErrMetricTimestampOutOfRange):
 		return badRequest(codeInvalidParam, "InvalidParameterValueException")
 	default:
+		if cl, ok := classifyQueryDefinitionError(err); ok {
+			return cl
+		}
+
 		return errClass{
 			query:  errCodeInternalFailure,
 			cbor:   errCodeInternalFailure,

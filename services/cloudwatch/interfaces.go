@@ -107,6 +107,10 @@ type StorageBackend interface {
 	DeleteDashboards(names []string) error
 	PutAlarmMuteRule(rule *AlarmMuteRule) error
 	DeleteAlarmMuteRule(name string) error
+	PutMetricDataQueryDefinition(id, path, expression, queryType string) (MetricDataQueryDefinition, string, error)
+	GetMetricDataQueryDefinition(id string) (MetricDataQueryDefinition, string, error)
+	DeleteMetricDataQueryDefinition(id string) string
+	ListMetricDataQueryDefinitions(nextToken string, maxResults int) page.Page[MetricDataQueryDefinition]
 	GetAlarmMuteRule(name string) (*AlarmMuteRule, error)
 	PutAnomalyDetector(detector *AnomalyDetector) error
 	DeleteAnomalyDetector(namespace, metricName, stat string, dims []Dimension) error

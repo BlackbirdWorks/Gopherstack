@@ -236,6 +236,10 @@ type StorageBackend interface {
 	GetBucketRequestPayment(ctx context.Context, bucket string) (string, error)
 	GetBucketOwnerAccount(ctx context.Context, bucket string) (string, error)
 
+	PutBucketDefaultStorageClass(ctx context.Context, bucket, class string) error
+	GetBucketDefaultStorageClass(ctx context.Context, bucket string) (string, error)
+	GetPart(ctx context.Context, input *s3.GetPartInput) (*s3.GetPartOutput, error)
+
 	// ABAC Configuration (S3 Tables / Express)
 	PutBucketAbac(ctx context.Context, bucket, configXML string) error
 	GetBucketAbac(ctx context.Context, bucket string) (string, error)

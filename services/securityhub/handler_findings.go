@@ -272,7 +272,7 @@ func validateStatisticsRequest(body map[string]any) string {
 		return "MaxStatisticResults must be between 1 and 400"
 	}
 
-	if so, ok := body[keySortOrder].(string); ok && so != "" && so != "asc" && so != "desc" {
+	if so, ok := body[keySortOrder].(string); ok && so != "" && so != sortAsc && so != sortDesc {
 		return "SortOrder must be asc or desc"
 	}
 
@@ -298,7 +298,7 @@ func (h *Handler) handleGetFindingStatisticsV2(c *echo.Context, body map[string]
 	}
 
 	return c.JSON(http.StatusOK, map[string]any{
-		"GroupByResults": stats,
+		keyGroupByResults: stats,
 	})
 }
 

@@ -222,6 +222,8 @@ func (h *S3Handler) routeBucketPutConfig(
 		h.putBucketMetricsConfiguration(ctx, w, r, bucket)
 	case q.Has("accelerate"):
 		h.handlePutBucketAccelerate(ctx, w, r)
+	case q.Has("default-storage-class"):
+		h.handlePutBucketDefaultStorageClass(ctx, w, r, bucket)
 	case q.Has("abac"):
 		h.handlePutBucketAbac(ctx, w, r)
 	case q.Has("requestPayment"):

@@ -437,7 +437,9 @@ func (b *InMemoryBackend) GetDistributions(name, token string) (page.Page[*Distr
 			continue
 		}
 
-		out = append(out, d.clone())
+		cp := d.clone()
+		cp.SubdomainName, cp.SubdomainState = b.distributionSubdomainLocked(d.Arn)
+		out = append(out, cp)
 	}
 
 	return paginateGeneric(out, token)

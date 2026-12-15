@@ -1,6 +1,10 @@
 package s3vectors
 
-import "github.com/blackbirdworks/gopherstack/pkgs/awstime"
+import (
+	"time"
+
+	"github.com/blackbirdworks/gopherstack/pkgs/awstime"
+)
 
 type encryptionIn struct {
 	SseType   string `json:"sseType"`
@@ -53,7 +57,8 @@ type bucketSummary struct {
 }
 
 type metadataConfig struct {
-	NonFilterableMetadataKeys []string `json:"nonFilterableMetadataKeys"`
+	NonFilterableMetadataKeys []string         `json:"nonFilterableMetadataKeys,omitempty"`
+	TextSearchConfigurations  []textSearchWire `json:"textSearchConfigurations,omitempty"`
 }
 
 type indexOut struct {
@@ -69,14 +74,19 @@ type indexOut struct {
 	Dimension        int             `json:"dimension"`
 }
 
-func toIndexOut(i *Index) indexOut {
+func toIndexOut(i *Index, now time.Time) indexOut {
 	out := indexOut{
 		CreationTime: awstime.Epoch(i.Created), DataType: i.DataType, Dimension: i.Dimension,
 		DistanceMetric: i.DistanceMetric, IndexArn: i.ARN, IndexName: i.Name, VectorBucketName: i.Bucket,
 		IndexMode: i.Mode, Encryption: encOut(i.Encryption),
 	}
-	if len(i.NonFilterable) > 0 {
+	if len(i.NonFilterable) > 0 || len(i.TextSearch) > 0 {
 		out.Metadata = &metadataConfig{NonFilterableMetadataKeys: i.NonFilterable}
+
+		for _, e := range i.TextSearch {
+			out.Metadata.TextSearchConfigurations = append(out.Metadata.TextSearchConfigurations,
+				textSearchWire{MetadataKey: e.MetadataKey, Language: e.Language, Status: e.status(now)})
+		}
 	}
 
 	return out
@@ -102,7 +112,8 @@ type outVector struct {
 }
 
 type queryVector struct {
-	Distance *float32 `json:"distance,omitempty"`
-	Metadata any      `json:"metadata,omitempty"`
-	Key      string   `json:"key"`
+	Distance *float32         `json:"distance,omitempty"`
+	Metadata any              `json:"metadata,omitempty"`
+	Scores   *queryScoresWire `json:"scores,omitempty"`
+	Key      string           `json:"key"`
 }
