@@ -171,6 +171,11 @@ const (
 	opEnableSecurityHubFeatureV2  = "EnableSecurityHubFeatureV2"
 	opDisableSecurityHubFeatureV2 = "DisableSecurityHubFeatureV2"
 
+	opListFreeTrialStatusesV2 = "ListFreeTrialStatusesV2"
+	opGetSoftwareV2           = "GetSoftwareV2"
+	opGetSoftwareResourcesV2  = "GetSoftwareResourcesV2"
+	opGetSoftwareStatisticsV2 = "GetSoftwareStatisticsV2"
+
 	// CSPM Connectors (third-party cloud provider connectors -- distinct
 	// from the "Connectors V2" ticketing-system family below).
 	opCreateConnector = "CreateConnector"
@@ -345,6 +350,10 @@ var supportedOperations = []string{ //nolint:gochecknoglobals // read-only looku
 	opStartConfigurationPolicyAssociation,
 	opStartConfigurationPolicyDisassociation,
 	opBatchGetConfigurationPolicyAssociations,
+	opListFreeTrialStatusesV2,
+	opGetSoftwareV2,
+	opGetSoftwareResourcesV2,
+	opGetSoftwareStatisticsV2,
 	// Hub V2
 	opEnableSecurityHubV2,
 	opDisableSecurityHubV2,
@@ -425,6 +434,8 @@ var securityHubOnlyPathPrefixes = []string{ //nolint:gochecknoglobals // read-on
 	"/automationrules",
 	"/findingHistory",
 	pathHubV2,
+	"/freetrial",
+	pathSoftwareV2,
 	pathMembers,
 	"/invitations",
 	pathAdministrator,
@@ -594,6 +605,8 @@ func decodeJSONBody(c *echo.Context) (map[string]any, error) {
 func (h *Handler) opHandlerGroups(c *echo.Context, resource string, body map[string]any) []map[string]func() error {
 	return []map[string]func() error{
 		h.hubOpHandlers(c, resource, body),
+		h.freeTrialOpHandlers(c, body),
+		h.softwareV2OpHandlers(c, body),
 		h.findingsOpHandlers(c, body),
 		h.insightsOpHandlers(c, resource, body),
 		h.standardsOpHandlers(c, resource, body),
@@ -689,6 +702,8 @@ func hasPathPrefix(prefix string) func(string) bool {
 var pathClassifiers = []pathClassifier{ //nolint:gochecknoglobals // ordered dispatch table
 	{isHubPath, classifyHubPath},
 	{hasPathPrefix(pathHubV2), classifyHubV2Path},
+	{hasPathPrefix("/freetrial"), classifyFreeTrialPath},
+	{hasPathPrefix(pathSoftwareV2), classifySoftwareV2Path},
 	{isFindingsV1Path, classifyFindingsPath},
 	{isFindingsV2Path, classifyFindingsV2Path},
 	{isResourcesV2Path, classifyResourcesV2Path},

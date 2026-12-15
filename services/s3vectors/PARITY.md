@@ -35,7 +35,6 @@ families:
   Wire: {status: ok, note: "Every route is POST /<Operation> except tagging (/tags/{resourceArn}); timestamps are epoch seconds (the SDK's four deserializers use ParseEpochSeconds)."}
 gaps: []
 items_still_open:
-  - "service/s3vectors@v1.20.0 added 3 operations that are not implemented: GetVectorBucketLogging, PutVectorBucketLogging, UpdateMetadataConfiguration. New SDK surface, not yet modelled."
   - "Bucket policies: stored and returned, resource-policy evaluation is out of scope"
 structural_gaps:
   - QueryVectors in CLASSIC mode: AWS filters during an approximate search and may return fewer than topK matches; the emulator is exact in both modes
@@ -57,3 +56,6 @@ Distances: euclidean is the L2 distance, cosine is `1 - cos(a, b)`.
 - PutVectors: a key repeated inside one batch keeps the last occurrence; API_S3VectorBuckets_PutVectors.html does not state the behaviour
 - ServiceUnavailableException: never produced; the PutVectors page ties it to a request exceeding capacity without publishing a size
 - Encryption: sseType and kmsKeyArn are stored and the key is checked on data operations; vectors live only in process memory (4 bytes per dimension plus metadata), so there is no at-rest medium to encrypt and no spill to disk.
+
+- Server access logging (Get/PutVectorBucketLogging): the configuration is stored on the bucket; an empty status disables it. When S3 is wired, enabling checks the target general purpose bucket exists, is in the vector bucket's Region, has no KMS default encryption and no Object Lock (ValidationException otherwise; the vendor docs name no error code). No log objects are delivered.
+- Text search (UpdateMetadataConfiguration, CreateIndex metadataConfiguration.textSearchConfigurations): ENHANCED indexes only. Exactly one of add/delete; a duplicate add is ConflictException, deleting an unconfigured key is NotFoundException. A configuration added to an index holding vectors is BUILDING for 30 seconds (emulator choice, vendor silent) and then ACTIVE; querying a BUILDING key is rejected. QueryVectors queryTexts runs Okapi BM25 (k1 1.2, b 0.75, lowercase alphanumeric tokens, no language-specific analysis) over the string metadata value; hybrid requests fuse the vector and BM25 rankings with reciprocal rank fusion (k 60). Scores come back only when returnScores is set.

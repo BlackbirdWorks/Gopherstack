@@ -77,8 +77,7 @@ gaps: []
   # item was closed by weakening or deleting its blocking test; every
   # previously-"intentional shortcut" test was rewritten to exercise the real
   # AWS behavior instead. (bd: gopherstack-x6i closed)
-items_still_open:
-  - "service/ecr@v1.71.1 added 4 operations that are not implemented: DescribeReplicationBackfillResults, ListReplicationBackfills, StartReplicationBackfill, StopReplicationBackfill. New SDK surface, not yet modelled."
+items_still_open: []
 structural_gaps:
   - "SetRepositoryPolicy Force: real ECR rejects a policy that would lock the caller out unless Force is set; that needs IAM policy simulation."
   - "terraform-provider-aws v5.100.0 fails apply of aws_ecr_registry_scanning_configuration / aws_ecr_replication_configuration with 'root object was present, but now absent' although the emulator responses are byte-correct against the SDK and round-trip through the real client; the fault is in provider/Terraform Core state handling (gopherstack-101r)."
@@ -987,3 +986,5 @@ CreateRepository validates the repositoryName pattern and 2-256 length. PutImage
 - Fixed: `scanOnPush` repositories (and registry SCAN_ON_PUSH/CONTINUOUS_SCAN) now scan on push, so `DescribeImages` reports `imageScanStatus` and `DescribeImageScanFindings` stops returning `ScanNotFoundException`.
 - Added: `PutImage` validates `imageTag` (`[\w][\w.-]{0,127}`); `StartImageScan` echoes the requested tag.
 - Kept lenient: `PutImage` does not require uploaded layers (`LayersNotFoundException`) because Lambda/ECS fixtures push synthetic manifests; the `/v2/` registry stays opt-in (`GOPHERSTACK_ENABLE_LOCAL_REGISTRY`).
+
+- Replication backfills (Start/Stop/List/DescribeReplicationBackfill*): the destination must already be in the registry replication configuration (ValidationException otherwise), one active backfill per destination Region (ReplicationBackfillInProgressException) and at most 10 active (LimitExceededException). Start returns PREPARING; each later Describe/List observation advances one step (PREPARING plans one replication per image and tag the rules select, then IN_PROGRESS completes them), so there is no background goroutine. Stopping while PREPARING or with nothing in flight gives STOPPED at once; images pushed within the replication settle delay count as in flight and give STOPPING, then STOPPED with those replications counted. A backfill whose destination left the configuration before planning ends FAILED with code DestinationNotConfigured (the failure code strings are not documented). Per-image results are returned only once terminal and are all COMPLETE, since this emulator never fails a replication; terminal backfills are listed for 90 days. Results are per image and tag combination counted as separate replications but listed once per combination.

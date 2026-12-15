@@ -16,7 +16,7 @@
 
 ### Known gaps
 
-- service/wafv2@v1.90.0 added 5 operations that are not implemented: GetEvent, GetEventActor, ListEventActors, ListEvents, ListEventsByWebACL. New SDK surface, not yet modelled.
+- GetEvent, GetEventActor, ListEventActors, ListEvents, ListEventsByWebACL (sdk_completeness_test.go notImplemented): events (EventDetailSummary with ApiSecurityEventDetail) and event actors (client IP, ASN, TLS/auth fingerprints, per-actor event counts) are detections the WAF API-security pipeline derives from live traffic evaluated against a web ACL. This emulator never evaluates traffic against a web ACL and no SDK operation creates an event or an actor, so every answer would be invented and an always-empty list would be a stub.
 
 ### Structural gaps
 

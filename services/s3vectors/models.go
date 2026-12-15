@@ -64,6 +64,7 @@ type Encryption struct {
 type Bucket struct {
 	Created          time.Time         `json:"created"`
 	Tags             map[string]string `json:"tags,omitempty"`
+	Logging          *LoggingConfig    `json:"logging,omitempty"`
 	Encryption       Encryption        `json:"encryption"`
 	Account          string            `json:"account"`
 	Region           string            `json:"region"`
@@ -87,6 +88,7 @@ type Index struct {
 	DistanceMetric string            `json:"distanceMetric"`
 	Mode           string            `json:"mode"`
 	NonFilterable  []string          `json:"nonFilterable,omitempty"`
+	TextSearch     []TextSearchEntry `json:"textSearch,omitempty"`
 	Dimension      int               `json:"dimension"`
 }
 

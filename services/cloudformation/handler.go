@@ -158,6 +158,11 @@ func (h *Handler) GetSupportedOperations() []string {
 		"ListTypeRegistrations",
 		"DescribeTypeRegistration",
 		"TestType",
+		"PutTypePolicy",
+		"GetTypePolicy",
+		"DeleteTypePolicy",
+		"SetAlias",
+		"RemoveAlias",
 		"RegisterPublisher",
 		"DescribePublisher",
 		// Stack refactor
@@ -378,6 +383,10 @@ func (h *Handler) dispatch(action string, form url.Values, c *echo.Context) erro
 }
 
 func (h *Handler) xmlError(c *echo.Context, code, message string) error {
+	return h.xmlErrorStatus(c, http.StatusBadRequest, code, message)
+}
+
+func (h *Handler) xmlErrorStatus(c *echo.Context, status int, code, message string) error {
 	message = refineNotFoundMessage(c, message)
 	type xmlErrBody struct {
 		XMLName   xml.Name `xml:"ErrorResponse"`
@@ -387,7 +396,7 @@ func (h *Handler) xmlError(c *echo.Context, code, message string) error {
 	}
 	w := c.Response()
 	w.Header().Set("Content-Type", "text/xml")
-	w.WriteHeader(http.StatusBadRequest)
+	w.WriteHeader(status)
 	enc := xml.NewEncoder(w)
 	_ = enc.Encode(xmlErrBody{Code: code, Message: message, RequestID: uuid.New().String()})
 

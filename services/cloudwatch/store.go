@@ -84,27 +84,28 @@ const (
 // Every other resource field is registered on registry -- see
 // registerAllTables in store_setup.go.
 type InMemoryBackend struct {
-	snsPublisher     SNSPublisher
-	firehosePutter   FirehosePutter
-	asgExecutor      AutoScalingPolicyExecutor
-	ec2Actioner      EC2InstanceActioner
-	lambdaInvoker    LambdaInvoker
-	logEvents        LogEventSource
-	registry         *store.Registry
-	logAlarms        *store.Table[LogAlarm]
-	insightRules     *store.Table[InsightRule]
-	metricStreams    *store.Table[MetricStream]
-	alarmMuteRules   *store.Table[AlarmMuteRule]
-	datasets         *store.Table[Dataset]
-	otelEnrichment   *store.Table[OTelEnrichmentState]
-	resourceMetrics  *store.Table[ResourceMetricsConfiguration]
-	metrics          map[string]map[string]*metricRecord
-	dashboards       *store.Table[dashboardRecord]
-	anomalyDetectors *store.Table[AnomalyDetector]
-	compositeAlarms  *store.Table[CompositeAlarm]
-	alarms           *store.Table[MetricAlarm]
-	alarmHistory     map[string][]AlarmHistoryItem
-	mu               *lockmetrics.RWMutex
+	snsPublisher        SNSPublisher
+	firehosePutter      FirehosePutter
+	asgExecutor         AutoScalingPolicyExecutor
+	ec2Actioner         EC2InstanceActioner
+	lambdaInvoker       LambdaInvoker
+	logEvents           LogEventSource
+	registry            *store.Registry
+	logAlarms           *store.Table[LogAlarm]
+	insightRules        *store.Table[InsightRule]
+	metricStreams       *store.Table[MetricStream]
+	alarmMuteRules      *store.Table[AlarmMuteRule]
+	metricDataQueryDefs *store.Table[MetricDataQueryDefinition]
+	datasets            *store.Table[Dataset]
+	otelEnrichment      *store.Table[OTelEnrichmentState]
+	resourceMetrics     *store.Table[ResourceMetricsConfiguration]
+	metrics             map[string]map[string]*metricRecord
+	dashboards          *store.Table[dashboardRecord]
+	anomalyDetectors    *store.Table[AnomalyDetector]
+	compositeAlarms     *store.Table[CompositeAlarm]
+	alarms              *store.Table[MetricAlarm]
+	alarmHistory        map[string][]AlarmHistoryItem
+	mu                  *lockmetrics.RWMutex
 	// alarmStateSubscribers holds the generic "notify me when alarm X changes
 	// state" hooks registered via SubscribeAlarmStateChange, keyed by AlarmArn
 	// then by a subscription id -- distinct from AlarmActions/OKActions/

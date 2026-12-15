@@ -9,14 +9,10 @@
 | --- | --- |
 | PARITY entries audited | 55 (54 ok, 1 partial) |
 | Feature families | 7 (7 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 16 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/cloudwatch@v1.78.1 added 4 operations that are not implemented: DeleteMetricDataQueryDefinition, GetMetricDataQueryDefinition, ListMetricDataQueryDefinitions, PutMetricDataQueryDefinition. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

@@ -508,7 +508,7 @@ func (b *InMemoryBackend) StartCodeSecurityScan(projectID string) (map[string]an
 	scanID := uuid.New().String()
 	now := awstime.Epoch(time.Now())
 	scan := map[string]any{
-		"scanId":     scanID,
+		keyScanID:    scanID,
 		keyResource:  map[string]any{keyProjectID: projectID},
 		keyAccountID: b.accountID,
 		"createdAt":  now,
@@ -521,7 +521,7 @@ func (b *InMemoryBackend) StartCodeSecurityScan(projectID string) (map[string]an
 	// (awsRestjson1_deserializeOpDocumentStartCodeSecurityScanOutput in the
 	// pinned inspector2 SDK's deserializers.go) -- omitting status left a
 	// real client's Status field always empty.
-	return map[string]any{"scanId": scanID, keyStatus: codeScanStatusInProgress}, nil
+	return map[string]any{keyScanID: scanID, keyStatus: codeScanStatusInProgress}, nil
 }
 
 // GetCodeSecurityScan returns status of a code security scan, advancing

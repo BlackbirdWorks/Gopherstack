@@ -221,18 +221,18 @@ func (r resourceTarget) boolMatches(string, bool) bool { return false }
 
 // resourceViewKeys are the keys resourceView adds to the original resource.
 var resourceViewKeys = []string{ //nolint:gochecknoglobals // read-only lookup data
-	"AccountId", fieldResourceID, fieldResourceType, "ResourceRegion", "ResourceCloudPartition",
+	keyAccountID, fieldResourceID, fieldResourceType, keyResourceRegion, keyResourceCloudPartition,
 }
 
 // resourceView flattens an ASFF Resource plus its finding's account into the
 // ResourcesStringField / ResourceGroupByField vocabulary, keeping the original keys.
 func resourceView(res map[string]any, accountID string) map[string]any {
 	view := maps.Clone(res)
-	view["AccountId"] = accountID
+	view[keyAccountID] = accountID
 	view[fieldResourceID] = res["Id"]
 	view[fieldResourceType] = res["Type"]
-	view["ResourceRegion"] = res["Region"]
-	view["ResourceCloudPartition"] = res["Partition"]
+	view[keyResourceRegion] = res["Region"]
+	view[keyResourceCloudPartition] = res["Partition"]
 
 	return view
 }

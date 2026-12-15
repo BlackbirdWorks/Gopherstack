@@ -351,6 +351,8 @@ func (b *InMemoryBackend) PutObject(
 	)
 	bucket.mu.RUnlock()
 
+	input = bucket.putInputWithDefaultClass(input)
+
 	if lockErr != nil {
 		return nil, lockErr
 	}

@@ -31,7 +31,7 @@ EmrServerless	/applications /tags
 FIS	/actions /experimentTemplates /experiments /safetyLevers /tags /targetResourceTypes
 Grafana	/tags /versions /workspaces
 GuardDuty	/admin /custom-detection-rule /detector /invitation /malware-protection-plan /malware-scan /object-malware-scan /organization /tags
-Inspector2	/accountpermissions /cis /cluster /codesecurity /codesnippet /configuration /connector /coverage /delegatedadminaccounts /disable /ec2deepinspection /enable /encryptionkey /filters /findings /freetrialinfo /members /organizationconfiguration /reporting /sbomexport /status /tags /usage /vulnerabilities
+Inspector2	/accountpermissions /cis /cluster /codesecurity /codesnippet /configuration /connector /coverage /delegatedadminaccounts /disable /ec2deepinspection /enable /encryptionkey /filters /findings /freetrialinfo /members /ondemand /organizationconfiguration /reporting /sbomexport /status /tags /usage /vulnerabilities
 IoT	/accept-certificate-transfer/ /active-violations /api/things/shadow/ /attached-policies /audit/ /authorizer /behavior-model-training/summaries /billing-groups /cacertificate /cancel-certificate-transfer/ /certificate /command-executions /commands /confirmdestination /custom-metric /default-authorizer /destinations /detect/ /dimensions /domainConfigurations /dynamic-thing-groups /effective-policies /encryption-configuration /endpoint /event-configurations /fleet-metric /indexing/config /indices /job-templates /jobs /keys-and-certificate /loggingOptions /managed-job-templates /metric-values /mitigationactions/ /otaUpdates /package-configuration /packages /policies /policy-principals /policy-targets/ /principal-policies /principal-things /principals/things /provisioning-templates /registrationcode /reject-certificate-transfer/ /role-aliases /rule-destinations /rules /security-profile /streams /tags /target-policies /test-authorization /thing-groups /thing-registration-tasks /thing-types /things /transfer-certificate/ /untag /v2Logging /violation-events /violations/
 IoTAnalytics	/channels /datasets /datastores /logging /messages /pipelineactivities /pipelines /tags
 IoTDataPlane	/_admin /api /connections /retainedMessage /things /topics
@@ -62,11 +62,11 @@ RolesAnywhere	/ListTagsForResource /TagResource /UntagResource /crl /profile /pu
 Route53	/2013-04-01
 RUM	/appmonitor /appmonitors /rummetrics /tags
 S3Control	/v20180820
-S3Vectors	/CreateIndex /CreateVectorBucket /DeleteIndex /DeleteVectorBucket /DeleteVectorBucketPolicy /DeleteVectors /GetIndex /GetVectorBucket /GetVectorBucketPolicy /GetVectors /ListIndexes /ListVectorBuckets /ListVectors /PutVectorBucketDefaultIndexMode /PutVectorBucketPolicy /PutVectors /QueryVectors /UpdateIndexMode /tags
+S3Vectors	/CreateIndex /CreateVectorBucket /DeleteIndex /DeleteVectorBucket /DeleteVectorBucketPolicy /DeleteVectors /GetIndex /GetVectorBucket /GetVectorBucketLogging /GetVectorBucketPolicy /GetVectors /ListIndexes /ListVectorBuckets /ListVectors /PutVectorBucketDefaultIndexMode /PutVectorBucketLogging /PutVectorBucketPolicy /PutVectors /QueryVectors /UpdateIndexMode /UpdateMetadataConfiguration /tags
 S3tables	/buckets /get-table /namespaces /replication-status /storagelens /table-bucket-replication /table-record-expiration /table-replication /tables /tag
 SESv2	/v2
 SageMakerRuntime	/endpoints
-SecurityHub	/accounts /actionTargets /administrator /aggregatorv2 /associations /automationrules /configurationPolicy /connectors /exportjobsv2 /findingAggregator /findingHistory /findings /hubv2 /insights /invitations /master /members /organization /productSubscriptions /products /recommendedPolicyV2 /resourcesTrendsv2 /resourcesv2 /securityControl /standards /tags /ticketsv2
+SecurityHub	/accounts /actionTargets /administrator /aggregatorv2 /associations /automationrules /configurationPolicy /connectors /exportjobsv2 /findingAggregator /findingHistory /findings /freetrial /hubv2 /insights /invitations /master /members /organization /productSubscriptions /products /recommendedPolicyV2 /resourcesTrendsv2 /resourcesv2 /securityControl /softwarev2 /standards /tags /ticketsv2
 ServerlessRepo	/applications
 SSOOIDC	/client /device_authorization /token
 SSOPortal	/assignment /federation /logout

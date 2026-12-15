@@ -8,14 +8,10 @@
 | Metric | Value |
 | --- | --- |
 | Feature families | 29 (20 ok, 9 partial) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 6 |
 | Deferred items | 2 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/lightsail@v1.73.0 added 5 operations that are not implemented: CheckSubdomainAvailability, CreateSubdomain, DeleteSubdomain, GetSubdomains, UpdateSubdomainAssociation. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

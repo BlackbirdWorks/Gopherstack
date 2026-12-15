@@ -175,25 +175,36 @@ type distributionWire struct {
 	Location               *resourceLocationWire      `json:"location,omitempty"`
 	DefaultCacheBehavior   *cacheBehaviorWire         `json:"defaultCacheBehavior,omitempty"`
 	CacheBehaviorSettings  *cacheSettingsWire         `json:"cacheBehaviorSettings,omitempty"`
-	OriginPublicDNS        string                     `json:"originPublicDNS,omitempty"`
-	Name                   string                     `json:"name,omitempty"`
-	BundleID               string                     `json:"bundleId,omitempty"`
+	Subdomain              *distributionSubdomainWire `json:"subdomain,omitempty"`
+	SupportCode            string                     `json:"supportCode,omitempty"`
+	Status                 string                     `json:"status,omitempty"`
 	DomainName             string                     `json:"domainName,omitempty"`
 	IPAddressType          string                     `json:"ipAddressType,omitempty"`
-	SupportCode            string                     `json:"supportCode,omitempty"`
+	Name                   string                     `json:"name,omitempty"`
 	Arn                    string                     `json:"arn,omitempty"`
 	CertificateName        string                     `json:"certificateName,omitempty"`
-	Status                 string                     `json:"status,omitempty"`
+	BundleID               string                     `json:"bundleId,omitempty"`
 	ResourceType           string                     `json:"resourceType,omitempty"`
 	ViewerMinTLSVersion    string                     `json:"viewerMinimumTlsProtocolVersion,omitempty"`
-	AlternativeDomainNames []string                   `json:"alternativeDomainNames,omitempty"`
+	OriginPublicDNS        string                     `json:"originPublicDNS,omitempty"`
 	CacheBehaviors         []cacheBehaviorPerPathWire `json:"cacheBehaviors,omitempty"`
 	Tags                   []tagWire                  `json:"tags,omitempty"`
+	AlternativeDomainNames []string                   `json:"alternativeDomainNames,omitempty"`
 	AbleToUpdateBundle     bool                       `json:"ableToUpdateBundle,omitempty"`
 	IsEnabled              bool                       `json:"isEnabled,omitempty"`
 }
 
+type distributionSubdomainWire struct {
+	Name  string `json:"name"`
+	State string `json:"state"`
+}
+
 func distributionToWire(d *Distribution) distributionWire {
+	var subdomain *distributionSubdomainWire
+	if d.SubdomainName != "" {
+		subdomain = &distributionSubdomainWire{Name: d.SubdomainName, State: d.SubdomainState}
+	}
+
 	var defaultCacheBehavior *cacheBehaviorWire
 	if d.DefaultCacheBehavior.Behavior != "" {
 		defaultCacheBehavior = &cacheBehaviorWire{Behavior: d.DefaultCacheBehavior.Behavior}
@@ -222,6 +233,7 @@ func distributionToWire(d *Distribution) distributionWire {
 		OriginPublicDNS:     d.OriginPublicDNS,
 		ResourceType:        ResourceTypeDistribution,
 		Status:              d.Status,
+		Subdomain:           subdomain,
 		SupportCode:         d.SupportCode,
 		Tags:                mapFromTags(d.Tags),
 		ViewerMinTLSVersion: d.ViewerMinTLSVersion,

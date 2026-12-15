@@ -18,10 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := ecr.NewInMemoryBackend("000000000000", "us-east-1", "")
 	h := ecr.NewHandler(backend, nil)
-	sdkcheck.CheckCompleteness(t, &ecrsdk.Client{}, h.GetSupportedOperations(), []string{
-		"DescribeReplicationBackfillResults",
-		"ListReplicationBackfills",
-		"StartReplicationBackfill",
-		"StopReplicationBackfill",
-	})
+	sdkcheck.CheckCompleteness(t, &ecrsdk.Client{}, h.GetSupportedOperations(), nil)
 }

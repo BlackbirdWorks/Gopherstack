@@ -24,23 +24,25 @@ import (
 const dynamodbSnapshotVersion = 1
 
 type dbSnapshot struct {
-	DefaultRegion string               `json:"defaultRegion"`
-	AccountID     string               `json:"accountID"`
-	Tables        []*Table             `json:"tables"`
-	Backups       []*Backup            `json:"backups,omitempty"`
-	GlobalTables  []*StoredGlobalTable `json:"globalTables,omitempty"`
-	Version       int                  `json:"version"`
+	DefaultRegion string                 `json:"defaultRegion"`
+	AccountID     string                 `json:"accountID"`
+	Tables        []*Table               `json:"tables"`
+	Backups       []*Backup              `json:"backups,omitempty"`
+	GlobalTables  []*StoredGlobalTable   `json:"globalTables,omitempty"`
+	BulkOps       []*storedBulkOperation `json:"bulkOperations,omitempty"`
+	Version       int                    `json:"version"`
 }
 
 // dbSnapshotWire mirrors dbSnapshot but carries Tables as pre-marshaled JSON.
 // This lets Snapshot serialise each table under its own table.mu instead of racing PutItem/UpdateTable.
 type dbSnapshotWire struct {
-	DefaultRegion string               `json:"defaultRegion"`
-	AccountID     string               `json:"accountID"`
-	Tables        jsontext.Value       `json:"tables"`
-	Backups       []*Backup            `json:"backups,omitempty"`
-	GlobalTables  []*StoredGlobalTable `json:"globalTables,omitempty"`
-	Version       int                  `json:"version"`
+	DefaultRegion string                 `json:"defaultRegion"`
+	AccountID     string                 `json:"accountID"`
+	Tables        jsontext.Value         `json:"tables"`
+	Backups       []*Backup              `json:"backups,omitempty"`
+	GlobalTables  []*StoredGlobalTable   `json:"globalTables,omitempty"`
+	BulkOps       []*storedBulkOperation `json:"bulkOperations,omitempty"`
+	Version       int                    `json:"version"`
 }
 
 // Snapshot serialises the backend state to JSON; implements persistence.Persistable.
@@ -65,6 +67,7 @@ func (db *InMemoryDB) Snapshot(ctx context.Context) []byte {
 		Tables:        tablesJSON,
 		Backups:       db.backups.Snapshot(),
 		GlobalTables:  db.globalTables.Snapshot(),
+		BulkOps:       db.bulkOperations.Snapshot(),
 		DefaultRegion: db.defaultRegion,
 		AccountID:     db.accountID,
 	}
@@ -145,6 +148,12 @@ func (db *InMemoryDB) Restore(ctx context.Context, data []byte) error {
 	db.tables.Restore(snap.Tables)
 	db.backups.Restore(snap.Backups)
 	db.globalTables.Restore(snap.GlobalTables)
+
+	for _, op := range snap.BulkOps {
+		op.Claimed = false
+	}
+
+	db.bulkOperations.Restore(snap.BulkOps)
 	db.defaultRegion = snap.DefaultRegion
 	db.accountID = snap.AccountID
 

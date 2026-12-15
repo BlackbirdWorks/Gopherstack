@@ -163,6 +163,7 @@ var onceRouteMatchPrefixes = sync.OnceValue(func() []string {
 		"/cluster/",
 		"/connector/",
 		"/connectorscanconfiguration",
+		"/ondemand/",
 	}
 })
 

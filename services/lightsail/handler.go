@@ -134,6 +134,8 @@ func (h *Handler) GetSupportedOperations() []string {
 		// U. Domains/DNS (7)
 		"CreateDomain", "DeleteDomain", "GetDomain", "GetDomains",
 		"CreateDomainEntry", "DeleteDomainEntry", "UpdateDomainEntry",
+		"CheckSubdomainAvailability", "CreateSubdomain", "DeleteSubdomain", "GetSubdomains",
+		"UpdateSubdomainAssociation",
 		// V. Certificates (3)
 		"CreateCertificate", "DeleteCertificate", "GetCertificates",
 		// W. Alarms/contacts (8)
@@ -277,6 +279,7 @@ func (h *Handler) opTable() map[string]opFunc {
 	maps.Copy(table, h.bucketOps())
 	maps.Copy(table, h.distributionCertOps())
 	maps.Copy(table, h.domainOps())
+	maps.Copy(table, h.subdomainOps())
 	maps.Copy(table, h.alarmContactOps())
 	maps.Copy(table, h.taggingVpcMiscOps())
 	maps.Copy(table, h.operationOps())

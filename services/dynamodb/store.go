@@ -216,6 +216,7 @@ type InMemoryDB struct {
 	fisReplicationPaused map[string]time.Time
 	exprCache            *ExpressionCache
 	imports              *store.Table[storedImport]
+	bulkOperations       *store.Table[storedBulkOperation]
 	streamARNIndex       *store.Table[Table]
 	tablesByRegion       *store.Index[Table]
 	registry             *store.Registry

@@ -18,10 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := dynamodb.NewInMemoryDB()
 	h := dynamodb.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &dynamodbsdk.Client{}, h.GetSupportedOperations(), []string{
-		"CancelBulkOperation",
-		"DescribeBulkOperation",
-		"ListBulkOperations",
-		"StartBulkPutItems",
-	})
+	sdkcheck.CheckCompleteness(t, &dynamodbsdk.Client{}, h.GetSupportedOperations(), nil)
 }

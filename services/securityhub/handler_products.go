@@ -217,7 +217,7 @@ func (h *Handler) handleGetRecommendedPolicyV2(c *echo.Context, metadataUID stri
 	}
 
 	resp := map[string]any{
-		"Status":             rec.Status,
+		keyStatus:            rec.Status,
 		"RecommendationType": "UNUSED_PERMISSION_RECOMMENDATION",
 		"RecommendationSteps": []map[string]any{
 			{

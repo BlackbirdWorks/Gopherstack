@@ -63,6 +63,7 @@ type StoredBucket struct {
 	Name                string `json:"name"`
 	ACL                 string `json:"acl,omitempty"`
 	AccelerateStatus    string `json:"accelerateStatus,omitempty"`
+	DefaultStorageClass string `json:"defaultStorageClass,omitempty"`
 	RequestPaymentPayer string `json:"requestPaymentPayer,omitempty"`
 	// OwnerAccountID is the account that called CreateBucket (awsmeta.Account
 	// at creation time). Requester-Pays enforcement exempts this account from
@@ -121,6 +122,7 @@ type StoredObjectVersion struct {
 	WebsiteRedirectLocation string                       `json:"websiteRedirectLocation,omitempty"`
 	RetentionMode           string                       `json:"retentionMode,omitempty"`
 	StorageClass            string                       `json:"storageClass,omitempty"`
+	UploadID                string                       `json:"uploadID,omitempty"`
 	ACL                     string                       `json:"acl,omitempty"`
 	SSEKMSKeyID             string                       `json:"sseKMSKeyID,omitempty"`
 	Parts                   []StoredObjectPart           `json:"parts,omitempty"`

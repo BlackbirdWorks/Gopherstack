@@ -3883,6 +3883,8 @@ func wireCrossServiceDependencies(
 	wireCWLogsMetricEmitters(byName)
 	wireServiceMetrics(appCtx.JanitorCtx, byName)
 	wireRDSAutoPauseMetrics(appCtx.JanitorCtx, byName)
+	wireInspector2AMIResolver(byName["Inspector2"], byName["EC2"])
+	wireS3VectorsLogTargets(byName["S3Vectors"], byName["S3"])
 	wireStorageAndSecretsIntegrations(byName)
 	wireAppSyncAndStreamsIntegrations(byName, sigV4SecretOf(appCtx))
 	wireAMPDataPlaneAuth(appCtx, byName)
@@ -4935,6 +4937,47 @@ func (a *efsEC2ResolverAdapter) SubnetFreeAddresses(id string) int {
 	}
 
 	return -1
+}
+
+// inspector2AMIAdapter lets Inspector2 on-demand scans resolve AMIs from EC2.
+type inspector2AMIAdapter struct {
+	regions ec2Regions
+}
+
+func (a *inspector2AMIAdapter) LookupAMI(region, imageID string) (inspector2backend.AMIInfo, bool) {
+	bk, ok := a.regions.handler.BackendFor(region).(*ec2backend.InMemoryBackend)
+	if !ok {
+		return inspector2backend.AMIInfo{}, false
+	}
+
+	for _, img := range bk.DescribeImages() {
+		if img.ImageID == imageID {
+			return inspector2backend.AMIInfo{Platform: img.Platform}, true
+		}
+	}
+
+	return inspector2backend.AMIInfo{}, false
+}
+
+// wireInspector2AMIResolver wires Inspector2 on-demand scans to the EC2 AMI catalogue.
+func wireInspector2AMIResolver(inspectorReg, ec2Reg service.Registerable) {
+	inspectorH, ok := inspectorReg.(*inspector2backend.Handler)
+	if !ok {
+		return
+	}
+
+	ec2H, ok := ec2Reg.(*ec2backend.Handler)
+	if !ok {
+		return
+	}
+
+	adapter := &inspector2AMIAdapter{regions: ec2Regions{handler: ec2H}}
+
+	for _, b := range inspectorH.RegionBackends() {
+		if bk, isMem := b.(*inspector2backend.InMemoryBackend); isMem {
+			bk.SetAMIResolver(adapter)
+		}
+	}
 }
 
 // wireEFSCrossService wires the EFS backend to EC2 so CreateMountTarget
@@ -16301,4 +16344,54 @@ func (a *pipesFirehosePutterAdapter) PutRecord(ctx context.Context, deliveryStre
 	streamName := parts[len(parts)-1]
 
 	return a.backend.PutRecord(inRegion(ctx, arnRegion(deliveryStreamARN)), streamName, data)
+}
+
+type s3VectorsLogTargets struct{ s3 *s3backend.InMemoryBackend }
+
+func (l s3VectorsLogTargets) CheckLogTarget(bucket, region string) error {
+	got := l.s3.BucketRegion(bucket)
+	if got == "" {
+		return fmt.Errorf("%w: target bucket %q does not exist", s3vectorsbackend.ErrLogTargetInvalid, bucket)
+	}
+
+	if got != region {
+		return fmt.Errorf(
+			"%w: target bucket %q is not in Region %s",
+			s3vectorsbackend.ErrLogTargetInvalid,
+			bucket,
+			region,
+		)
+	}
+
+	ctx := context.Background()
+
+	if enc, err := l.s3.GetBucketEncryption(ctx, bucket); err == nil && strings.Contains(enc, "aws:kms") {
+		return fmt.Errorf(
+			"%w: target bucket %q uses KMS default encryption",
+			s3vectorsbackend.ErrLogTargetInvalid,
+			bucket,
+		)
+	}
+
+	if lock, err := l.s3.GetObjectLockConfiguration(ctx, bucket); err == nil && strings.Contains(lock, ">Enabled<") {
+		return fmt.Errorf("%w: target bucket %q has Object Lock enabled", s3vectorsbackend.ErrLogTargetInvalid, bucket)
+	}
+
+	return nil
+}
+
+func wireS3VectorsLogTargets(vecReg, s3Reg service.Registerable) {
+	vecH, ok := vecReg.(*s3vectorsbackend.Handler)
+	if !ok {
+		return
+	}
+
+	s3H, ok := s3Reg.(*s3backend.S3Handler)
+	if !ok {
+		return
+	}
+
+	if s3Bk, bkOk := s3H.Backend.(*s3backend.InMemoryBackend); bkOk {
+		vecH.Backend.SetLogTargetChecker(s3VectorsLogTargets{s3: s3Bk})
+	}
 }

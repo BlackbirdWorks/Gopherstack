@@ -9,6 +9,7 @@ import (
 	"crypto/sha512"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/hex"
 	"hash/crc32"
 	"io"
 	"net/http"
@@ -216,4 +217,11 @@ func copyPooled(dst io.Writer, src io.Reader) (int64, error) {
 	defer copyBufPool.Put(bp)
 
 	return io.CopyBuffer(dst, src, *bp)
+}
+
+// md5Hex returns the lowercase hex MD5 of data, the S3 ETag of a single-part object.
+func md5Hex(data []byte) string {
+	sum := md5.Sum(data) //nolint:gosec // S3 ETag, not a security use of MD5
+
+	return hex.EncodeToString(sum[:])
 }

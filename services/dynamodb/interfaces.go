@@ -168,6 +168,22 @@ type StorageBackend interface {
 		context.Context,
 		*dynamodb.ListImportsInput,
 	) (*dynamodb.ListImportsOutput, error)
+	StartBulkPutItems(
+		context.Context,
+		*dynamodb.StartBulkPutItemsInput,
+	) (*dynamodb.StartBulkPutItemsOutput, error)
+	DescribeBulkOperation(
+		context.Context,
+		*dynamodb.DescribeBulkOperationInput,
+	) (*dynamodb.DescribeBulkOperationOutput, error)
+	CancelBulkOperation(
+		context.Context,
+		*dynamodb.CancelBulkOperationInput,
+	) (*dynamodb.CancelBulkOperationOutput, error)
+	ListBulkOperations(
+		context.Context,
+		*dynamodb.ListBulkOperationsInput,
+	) (*dynamodb.ListBulkOperationsOutput, error)
 
 	// Backup Operations
 	CreateBackup(

@@ -15,6 +15,10 @@ var (
 	ErrFilterNotFound = awserr.New(errResourceNotFound, awserr.ErrNotFound)
 	// ErrFilterAlreadyExists is returned when a filter already exists.
 	ErrFilterAlreadyExists = awserr.New(errConflict, awserr.ErrConflict)
+
+	// ErrOnDemandScanInProgress is returned when an AMI already has an in-progress on-demand scan.
+	ErrOnDemandScanInProgress = awserr.New(errConflict, awserr.ErrConflict)
+
 	// ErrTagsResourceNotFound is returned when the tagged resource does not exist.
 	ErrTagsResourceNotFound = awserr.New(errResourceNotFound, awserr.ErrNotFound)
 	// ErrValidation is returned on invalid input.

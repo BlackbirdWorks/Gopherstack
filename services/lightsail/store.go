@@ -56,6 +56,8 @@ type InMemoryBackend struct {
 	buckets                  *store.Table[Bucket]
 	distributions            *store.Table[Distribution]
 	domains                  *store.Table[Domain]
+	subdomains               *store.Table[Subdomain]
+	subdomainReservations    *store.Table[SubdomainReservation]
 	registry                 *store.Registry
 	certificates             *store.Table[Certificate]
 	instances                *store.Table[Instance]
@@ -176,6 +178,7 @@ func closeAllTags(b *InMemoryBackend) {
 	closeTagsOf(b.buckets.All(), func(v *Bucket) *tags.Tags { return v.Tags })
 	closeTagsOf(b.distributions.All(), func(v *Distribution) *tags.Tags { return v.Tags })
 	closeTagsOf(b.domains.All(), func(v *Domain) *tags.Tags { return v.Tags })
+	closeTagsOf(b.subdomains.All(), func(v *Subdomain) *tags.Tags { return v.Tags })
 	closeTagsOf(b.certificates.All(), func(v *Certificate) *tags.Tags { return v.Tags })
 	closeTagsOf(b.alarms.All(), func(v *Alarm) *tags.Tags { return v.Tags })
 	closeTagsOf(b.contactMethods.All(), func(v *ContactMethod) *tags.Tags { return v.Tags })

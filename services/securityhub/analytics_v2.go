@@ -101,7 +101,7 @@ func groupByResults(
 		// GetFindingStatisticsV2/GetResourcesStatisticsV2's own doc comment:
 		// "Orders the aggregation count in descending or ascending order.
 		// Descending order is the default" (api_op_GetFindingStatisticsV2.go).
-		ascending := sortOrder == "asc"
+		ascending := sortOrder == sortAsc
 		sort.SliceStable(order, func(i, j int) bool {
 			if ascending {
 				return counts[order[i]] < counts[order[j]]

@@ -201,6 +201,10 @@ func (h *Handler) GetSupportedOperations() []string {
 		"DeregisterPullTimeUpdateExclusion",
 		"DescribeImageReplicationStatus",
 		"DescribeImageScanFindings",
+		"DescribeReplicationBackfillResults",
+		"ListReplicationBackfills",
+		"StartReplicationBackfill",
+		"StopReplicationBackfill",
 		"DescribeImageSigningStatus",
 		"DescribeImages",
 		"DescribePullThroughCacheRules",
@@ -455,6 +459,10 @@ func (h *Handler) buildCoreOps() map[string]service.JSONOpFunc {
 		"DescribeImageReplicationStatus": service.WrapOp(
 			h.handleDescribeImageReplicationStatus,
 		),
+		"DescribeReplicationBackfillResults": service.WrapOp(h.handleDescribeReplicationBackfillResults),
+		"ListReplicationBackfills":           service.WrapOp(h.handleListReplicationBackfills),
+		"StartReplicationBackfill":           service.WrapOp(h.handleStartReplicationBackfill),
+		"StopReplicationBackfill":            service.WrapOp(h.handleStopReplicationBackfill),
 		"DescribeImageScanFindings": service.WrapOp(
 			h.handleDescribeImageScanFindings,
 		),
@@ -606,6 +614,10 @@ func (h *Handler) classifyError(err error) (int, string) {
 		},
 		{ErrRepositoryCreationTemplateNotFound, "TemplateNotFoundException", http.StatusNotFound},
 		{ErrRegistryPolicyNotFound, "RegistryPolicyNotFoundException", http.StatusNotFound},
+		{ErrReplicationBackfillNotFound, "ReplicationBackfillNotFoundException", http.StatusBadRequest},
+		{ErrReplicationBackfillInProgress, "ReplicationBackfillInProgressException", http.StatusBadRequest},
+		{ErrReplicationBackfillInvalidStatus, "ReplicationBackfillInvalidStatusException", http.StatusBadRequest},
+		{ErrBackfillValidation, "ValidationException", http.StatusBadRequest},
 	}
 
 	for _, e := range singleErrStatus {

@@ -138,6 +138,7 @@ func registerAllTables(b *InMemoryBackend) {
 	b.cisScansByConfig = b.cisScans.AddIndex("byConfig", cisScanConfigARNKeyFn)
 
 	b.sbomExports = store.Register(b.registry, "sbomExports", store.New(sbomExportKeyFn))
+	b.onDemandScans = store.Register(b.registry, "onDemandScans", store.New(onDemandScanKeyFn))
 
 	b.findingsReports = store.Register(b.registry, "findingsReports", store.New(findingsReportKeyFn))
 

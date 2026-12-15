@@ -15,8 +15,8 @@
 
 ### Known gaps
 
+- CreateOAuth2TokenWithTokenExchange jwt-bearer Scope: the IAM managed policy ARNs are validated and echoed but not applied as session policies to the issued token (no IAM evaluation exists to scope it).
 - IAM / resource-policy evaluation: permission statements are stored and rendered by GetResourcePolicy but never evaluated (out of scope).
-- SDK-bump ops not routed (sdk_completeness_test.go notImplemented): BatchRevokeSessions, CreateBearerToken, CreateOAuth2TokenWithTokenExchange, GetSession, ListSessions. Not implemented; no handler exists.
 
 ### Structural gaps
 

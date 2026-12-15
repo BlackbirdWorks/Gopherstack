@@ -20,6 +20,11 @@ func operationTable() map[string]dispatchFunc {
 		opPutResourcePermissionStatement:          (*Handler).putStatement,
 		opDeleteResourcePermissionStatement:       (*Handler).deleteStatement,
 		opListResourcePermissionStatements:        (*Handler).listStatements,
+		opCreateBearerToken:                       (*Handler).createBearerToken,
+		opCreateOAuth2TokenWithTokenExchange:      (*Handler).createTokenExchange,
+		opBatchRevokeSessions:                     (*Handler).batchRevokeSessions,
+		opGetSession:                              (*Handler).getSession,
+		opListSessions:                            (*Handler).listSessions,
 	}
 }
 
@@ -41,7 +46,10 @@ func (h *Handler) createOAuth2Token(_ context.Context, body []byte, r *http.Requ
 		return 0, nil, err
 	}
 
-	res, err := h.Backend.CreateOAuth2Token(in.request())
+	req := in.request()
+	req.UserAgent = r.UserAgent()
+
+	res, err := h.Backend.CreateOAuth2Token(req)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -207,6 +215,109 @@ func (h *Handler) listStatements(ctx context.Context, body []byte, _ *http.Reque
 	}
 	for i, s := range pg.Data {
 		out.PermissionStatements[i] = statementSummaryWire{SID: s.SID, Condition: s.Condition}
+	}
+
+	return http.StatusOK, out, nil
+}
+
+func (h *Handler) createBearerToken(ctx context.Context, body []byte, _ *http.Request) (int, any, error) {
+	var in createBearerInputWire
+	if err := decode(body, &in); err != nil {
+		return 0, nil, err
+	}
+
+	res, err := h.Backend.CreateBearerToken(ctx, in.GrantType, in.Resource, in.Duration)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	return http.StatusOK, createBearerOutputWire{
+		AccessToken: res.AccessToken, TokenType: tokenTypeBearer, ExpiresIn: res.ExpiresIn,
+	}, nil
+}
+
+func (h *Handler) createTokenExchange(_ context.Context, body []byte, _ *http.Request) (int, any, error) {
+	var in tokenExchangeInputWire
+	if err := decode(body, &in); err != nil {
+		return 0, nil, err
+	}
+
+	res, err := h.Backend.CreateOAuth2TokenWithTokenExchange(ExchangeRequest(in))
+	if err != nil {
+		return 0, nil, err
+	}
+
+	return http.StatusOK, tokenExchangeOutputWire{
+		AccessToken: res.AccessToken, TokenType: tokenTypeBearer, IssuedTokenType: res.IssuedTokenType,
+		Resource: res.Resource, Scope: res.Scope, ExpiresIn: res.ExpiresIn,
+	}, nil
+}
+
+func (h *Handler) batchRevokeSessions(ctx context.Context, body []byte, _ *http.Request) (int, any, error) {
+	var in batchRevokeInputWire
+	if err := decode(body, &in); err != nil {
+		return 0, nil, err
+	}
+
+	revoked, failed, err := h.Backend.BatchRevokeSessions(ctx, in.SessionArns, in.PrincipalArn)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	out := batchRevokeOutputWire{
+		RevokedSessions: make([]revokedSessionWire, len(revoked)), Errors: make([]revokeErrorWire, len(failed)),
+	}
+
+	for i, a := range revoked {
+		out.RevokedSessions[i] = revokedSessionWire{SessionArn: a}
+	}
+
+	for i, f := range failed {
+		out.Errors[i] = revokeErrorWire{Code: f.Code, Message: f.Message, SessionArn: f.SessionArn}
+	}
+
+	return http.StatusOK, out, nil
+}
+
+func (h *Handler) getSession(ctx context.Context, body []byte, _ *http.Request) (int, any, error) {
+	var in sessionRefInputWire
+	if err := decode(body, &in); err != nil {
+		return 0, nil, err
+	}
+
+	v, err := h.Backend.GetSession(ctx, in.SessionArn, in.PrincipalArn)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	return http.StatusOK, sessionDetailWire{
+		sessionWire: sessionToWire(*v), LastUsedAt: ptrIf(v.LastUsedAt), IssuedInRegion: v.IssuedInRegion,
+		OriginSessionArn: v.OriginSessionArn, UserAgent: v.UserAgent,
+	}, nil
+}
+
+func (h *Handler) listSessions(ctx context.Context, body []byte, _ *http.Request) (int, any, error) {
+	var in listSessionsInputWire
+	if err := decode(body, &in); err != nil {
+		return 0, nil, err
+	}
+
+	maxResults := 0
+	if in.MaxResults != nil {
+		maxResults = int(*in.MaxResults)
+	}
+
+	pg, err := h.Backend.ListSessions(ctx, SessionFilter{
+		ClientID: in.ClientID, IssuedAfter: in.IssuedAfter, IssuedBefore: in.IssuedBefore, Status: in.Status,
+		PrincipalArn: in.PrincipalArn,
+	}, in.NextToken, maxResults)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	out := listSessionsOutputWire{Items: make([]sessionWire, len(pg.Data)), NextToken: pg.Next}
+	for i, v := range pg.Data {
+		out.Items[i] = sessionToWire(v)
 	}
 
 	return http.StatusOK, out, nil

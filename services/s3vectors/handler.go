@@ -110,10 +110,27 @@ func (h *Handler) Handler() echo.HandlerFunc { return h.server.Handler() }
 
 func routes() []restroute.Route {
 	posts := []string{
-		"CreateIndex", "CreateVectorBucket", "DeleteIndex", "DeleteVectorBucket", "DeleteVectorBucketPolicy",
-		"DeleteVectors", "GetIndex", "GetVectorBucket", "GetVectorBucketPolicy", "GetVectors", "ListIndexes",
-		"ListVectorBuckets", "ListVectors", "PutVectorBucketDefaultIndexMode", "PutVectorBucketPolicy", "PutVectors",
-		"QueryVectors", "UpdateIndexMode",
+		"CreateIndex",
+		"CreateVectorBucket",
+		"DeleteIndex",
+		"DeleteVectorBucket",
+		"DeleteVectorBucketPolicy",
+		"DeleteVectors",
+		"GetIndex",
+		"GetVectorBucket",
+		"GetVectorBucketPolicy",
+		"GetVectors",
+		"ListIndexes",
+		"ListVectorBuckets",
+		"ListVectors",
+		"PutVectorBucketDefaultIndexMode",
+		"PutVectorBucketPolicy",
+		"PutVectors",
+		"QueryVectors",
+		"UpdateIndexMode",
+		"GetVectorBucketLogging",
+		"PutVectorBucketLogging",
+		"UpdateMetadataConfiguration",
 	}
 
 	out := make([]restroute.Route, 0, len(posts)+tagRoutes)
@@ -169,6 +186,12 @@ func (h *Handler) ops() map[string]restroute.OpFunc {
 			h,
 			func(sc scope, in *bucketRef) (any, error) { return b.deleteBucketPolicy(sc, *in) },
 		),
+		"PutVectorBucketLogging": call(h, b.putBucketLogging),
+		"GetVectorBucketLogging": call(
+			h,
+			func(sc scope, in *bucketRef) (any, error) { return b.getBucketLogging(sc, *in) },
+		),
+		"UpdateMetadataConfiguration":     call(h, b.updateMetadataConfiguration),
 		"PutVectorBucketDefaultIndexMode": call(h, b.putDefaultIndexMode),
 		"CreateIndex":                     call(h, b.createIndex),
 		"GetIndex": call(

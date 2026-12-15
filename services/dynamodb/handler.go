@@ -249,6 +249,10 @@ func (h *DynamoDBHandler) GetSupportedOperations() []string {
 		opGetItem,
 		opGetResourcePolicy,
 		opImportTable,
+		opStartBulkPutItems,
+		opDescribeBulkOperation,
+		opCancelBulkOperation,
+		opListBulkOperations,
 		opListBackups,
 		opListContributorInsights,
 		"ListExports",
@@ -572,7 +576,11 @@ func (h *DynamoDBHandler) dispatch(ctx context.Context, action string, body []by
 		opPutResourcePolicy,
 		opDescribeImport,
 		opImportTable,
-		opListImports:
+		opListImports,
+		opStartBulkPutItems,
+		opDescribeBulkOperation,
+		opCancelBulkOperation,
+		opListBulkOperations:
 		return h.dispatchExtraOps(ctx, action, body)
 	case "ExecuteTransaction":
 		return h.handleExecuteTransaction(ctx, body)
@@ -1103,6 +1111,14 @@ func (h *DynamoDBHandler) dispatchImportOps(
 		return h.handleImportTable(ctx, body)
 	case opListImports:
 		return h.handleListImports(ctx, body)
+	case opStartBulkPutItems:
+		return h.handleStartBulkPutItems(ctx, body)
+	case opDescribeBulkOperation:
+		return h.handleDescribeBulkOperation(ctx, body)
+	case opCancelBulkOperation:
+		return h.handleCancelBulkOperation(ctx, body)
+	case opListBulkOperations:
+		return h.handleListBulkOperations(ctx, body)
 	default:
 		return nil, ErrUnknownOperation
 	}
