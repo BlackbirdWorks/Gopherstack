@@ -8,7 +8,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/blackbirdworks/gopherstack/pkgs/container"
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
 )
 
@@ -90,16 +89,8 @@ func (b *InMemoryBackend) syncClusterEndpointsLocked(lb *liveDB) {
 func (b *InMemoryBackend) openEndpointListenerLocked(lb *liveDB, id string) error {
 	e := b.engine
 
-	port, err := e.acquirePort()
+	ln, port, err := e.listen()
 	if err != nil {
-		return err
-	}
-
-	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp",
-		net.JoinHostPort(container.BindHostFor(e.cfg.Host), strconv.Itoa(port)))
-	if err != nil {
-		e.releasePort(port)
-
 		return err //nolint:wrapcheck // net error is self-describing
 	}
 

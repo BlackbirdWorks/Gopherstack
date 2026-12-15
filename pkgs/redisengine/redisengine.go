@@ -114,25 +114,29 @@ func StartGated(alloc *portalloc.Allocator, label string) (*Engine, error) {
 	}
 
 	e := &Engine{Mini: mr, alloc: alloc, Gate: &Gate{}}
-	bind := "127.0.0.1:0"
+
+	var (
+		ln  net.Listener
+		err error
+	)
 
 	if alloc != nil {
-		port, err := alloc.Acquire(label)
-		if err != nil {
-			mr.Close()
+		var port int
 
-			return nil, fmt.Errorf("allocate redis port: %w", err)
-		}
-
-		e.AllocatedPort, bind = port, net.JoinHostPort("0.0.0.0", strconv.Itoa(port))
+		ln, port, err = alloc.Listen(context.Background(), label, "0.0.0.0")
+		e.AllocatedPort = port
+	} else {
+		ln, err = (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	}
 
-	front, err := sgfilter.Front(context.Background(), bind, mr.Addr(), e.Gate.Admit)
 	if err != nil {
-		e.Close()
+		mr.Close()
 
 		return nil, fmt.Errorf("start redis relay: %w", err)
 	}
+
+	front := sgfilter.NewProxy(ln, mr.Addr(), e.Gate.Admit, nil)
+	front.Start()
 
 	e.Front = front
 	e.setAddr(front.Addr())

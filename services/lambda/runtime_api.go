@@ -121,15 +121,20 @@ func (s *runtimeServer) routes() http.Handler {
 
 // start begins listening on the configured port and serves the Runtime API.
 func (s *runtimeServer) start(ctx context.Context) error {
+	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", fmt.Sprintf(":%d", s.port))
+	if err != nil {
+		return fmt.Errorf("runtime server listen on :%d: %w", s.port, err)
+	}
+
+	return s.serve(ctx, ln)
+}
+
+// serve runs the Runtime API on an already-bound ln.
+func (s *runtimeServer) serve(ctx context.Context, ln net.Listener) error {
 	s.srv = &http.Server{
 		Addr:              fmt.Sprintf(":%d", s.port),
 		Handler:           s.routes(),
 		ReadHeaderTimeout: runtimeReadHeaderTimeout,
-	}
-
-	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", s.srv.Addr)
-	if err != nil {
-		return fmt.Errorf("runtime server listen on :%d: %w", s.port, err)
 	}
 
 	log := logger.Load(ctx)
