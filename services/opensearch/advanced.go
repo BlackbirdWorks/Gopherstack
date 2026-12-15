@@ -345,6 +345,12 @@ func (b *InMemoryBackend) UpgradeDomain(domainName, upgradeName string) error {
 		return fmt.Errorf("%w: Domain not found: %s", ErrDomainNotFound, domainName)
 	}
 
+	b.settleClonedLocked(d)
+
+	if d.ClonedUpgrade != nil {
+		return fmt.Errorf("%w: a cloned blue/green upgrade is already in progress on %s", ErrValidation, domainName)
+	}
+
 	if _, valid := parseEngineVersionNum(upgradeName); valid {
 		d.EngineVersion = upgradeName
 	}
@@ -407,12 +413,15 @@ func (b *InMemoryBackend) CheckUpgradeDomain(domainName, target string) error {
 
 // GetUpgradeHistory returns the upgrade history for a domain, newest first.
 func (b *InMemoryBackend) GetUpgradeHistory(domainName string) ([]*UpgradeHistory, error) {
-	b.mu.RLock("GetUpgradeHistory")
-	defer b.mu.RUnlock()
+	b.mu.Lock("GetUpgradeHistory")
+	defer b.mu.Unlock()
 
-	if !b.domains.Has(domainName) {
+	d, ok := b.domains.Get(domainName)
+	if !ok {
 		return nil, fmt.Errorf("%w: Domain not found: %s", ErrDomainNotFound, domainName)
 	}
+
+	b.settleClonedLocked(d)
 
 	src := b.upgradeHistory[upgradeHistoryKey(domainName)]
 	out := make([]*UpgradeHistory, len(src))
@@ -427,12 +436,15 @@ func (b *InMemoryBackend) GetUpgradeHistory(domainName string) ([]*UpgradeHistor
 
 // GetUpgradeStatus returns the most recent upgrade status for a domain.
 func (b *InMemoryBackend) GetUpgradeStatus(domainName string) (string, string, string, error) {
-	b.mu.RLock("GetUpgradeStatus")
-	defer b.mu.RUnlock()
+	b.mu.Lock("GetUpgradeStatus")
+	defer b.mu.Unlock()
 
-	if !b.domains.Has(domainName) {
+	d, ok := b.domains.Get(domainName)
+	if !ok {
 		return "", "", "", fmt.Errorf("%w: Domain not found: %s", ErrDomainNotFound, domainName)
 	}
+
+	b.settleClonedLocked(d)
 
 	history := b.upgradeHistory[upgradeHistoryKey(domainName)]
 	if len(history) == 0 {

@@ -980,7 +980,7 @@ func (h *Handler) domainStatusToJSON(d *Domain) domainStatusJSON {
 		ElasticsearchVersion:   d.ElasticsearchVersion,
 		Endpoint:               d.Endpoint,
 		Processing:             processing,
-		UpgradeProcessing:      processing && dps == dpsUpgrading,
+		UpgradeProcessing:      processing && dps == dpsUpgrading || h.Backend.clonedActive(d),
 		Created:                true,
 		Deleted:                d.Deleted,
 		DomainProcessingStatus: dps,

@@ -19,6 +19,8 @@ func (h *Handler) dispatchAssumeRole(r *http.Request) (*AssumeRoleResponse, erro
 		SerialNumber:    r.FormValue("SerialNumber"),
 		TokenCode:       r.FormValue("TokenCode"),
 		SourceIP:        remoteIP(r),
+		SourceAccount:   r.Header.Get(headerSourceAccount),
+		SourceArn:       r.Header.Get(headerSourceArn),
 	}
 
 	durationStr := r.FormValue("DurationSeconds")

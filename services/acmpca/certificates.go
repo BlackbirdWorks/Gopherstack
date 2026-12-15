@@ -25,6 +25,7 @@ const hexBase = 16
 type issueCertOptions struct {
 	validityNotBefore time.Time
 	apiPassthrough    *APIPassthrough
+	service           *ServiceCertificate
 	idempotencyToken  string
 	templateArn       string
 	resolvedTemplate  resolvedTemplate
@@ -58,6 +59,19 @@ func WithIssueCertAPIPassthrough(ap *APIPassthrough) IssueCertOption {
 // (default: issuance time).
 func WithIssueCertValidityNotBefore(notBefore time.Time) IssueCertOption {
 	return func(o *issueCertOptions) { o.validityNotBefore = notBefore }
+}
+
+// ServiceCertificate is the profile of a certificate a service issues for a workload: an explicit validity
+// window, an empty subject and one URI subject alternative name.
+type ServiceCertificate struct {
+	NotBefore time.Time
+	NotAfter  time.Time
+	URI       string
+}
+
+// WithIssueCertServiceProfile issues a service certificate; validityDays is ignored.
+func WithIssueCertServiceProfile(sc ServiceCertificate) IssueCertOption {
+	return func(o *issueCertOptions) { o.service = &sc }
 }
 
 // IssueCertificate issues a new certificate signed by the given CA.
@@ -198,6 +212,11 @@ func (b *InMemoryBackend) signAndStoreCertificateLocked(
 		notBefore = now
 	}
 
+	notAfter := notBefore.Add(time.Duration(validityDays) * 24 * time.Hour)
+	if o.service != nil {
+		notBefore, notAfter = o.service.NotBefore, o.service.NotAfter
+	}
+
 	cert := &IssuedCertificate{
 		ARN:       certARN,
 		CAARN:     caARN,
@@ -206,7 +225,7 @@ func (b *InMemoryBackend) signAndStoreCertificateLocked(
 		CertBody:  certPEM,
 		IssuedAt:  now,
 		NotBefore: notBefore,
-		NotAfter:  notBefore.Add(time.Duration(validityDays) * 24 * time.Hour),
+		NotAfter:  notAfter,
 		region:    region,
 	}
 

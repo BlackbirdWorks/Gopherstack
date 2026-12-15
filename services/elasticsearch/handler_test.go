@@ -123,7 +123,7 @@ func TestElasticsearchHandler_Metadata(t *testing.T) {
 	assert.Equal(t, "es", h.ChaosServiceName())
 	assert.Equal(t, []string{"us-east-1"}, h.ChaosRegions())
 	assert.Equal(t, h.GetSupportedOperations(), h.ChaosOperations())
-	assert.Len(t, h.GetSupportedOperations(), 51)
+	assert.Len(t, h.GetSupportedOperations(), 52)
 
 	c := newEchoContext(http.MethodGet, "/2015-01-01/es/domain/my-domain")
 	assert.Equal(t, "my-domain", h.ExtractResource(c))
@@ -172,5 +172,5 @@ func TestElasticsearchHandler_SupportedOperationsIncludeTags(t *testing.T) {
 
 	assert.Contains(t, ops, "ListTags")
 	assert.Contains(t, ops, "RemoveTags")
-	assert.Len(t, ops, 51)
+	assert.Len(t, ops, 52)
 }

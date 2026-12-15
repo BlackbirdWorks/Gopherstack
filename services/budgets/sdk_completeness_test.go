@@ -13,8 +13,5 @@ func TestSDKCompleteness(t *testing.T) {
 	t.Parallel()
 
 	h := budgets.NewHandler(budgets.NewInMemoryBackend("123456789012", "us-east-1"))
-	sdkcheck.CheckCompleteness(t, &bsdk.Client{}, h.GetSupportedOperations(), []string{
-		"DescribeBudgetSpend",
-		"DescribeBudgetSpendForPrincipal",
-	})
+	sdkcheck.CheckCompleteness(t, &bsdk.Client{}, h.GetSupportedOperations(), nil)
 }

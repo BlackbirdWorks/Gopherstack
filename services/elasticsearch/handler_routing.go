@@ -270,6 +270,8 @@ func extractSubDomainConfigOp(rest, method string) string {
 	switch {
 	case strings.HasSuffix(rest, "/config/cancel") && method == http.MethodPost:
 		return "CancelDomainConfigChange"
+	case strings.HasSuffix(rest, "/clone") && method == http.MethodPost:
+		return "UpdateClone"
 	case strings.HasSuffix(rest, "/authorizeVpcEndpointAccess") && method == http.MethodPost:
 		return "AuthorizeVpcEndpointAccess"
 	case strings.HasSuffix(rest, "/revokeVpcEndpointAccess") && method == http.MethodPost:

@@ -18,11 +18,6 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := sts.NewInMemoryBackend()
 	h := sts.NewHandler(backend)
-	notImplemented := []string{
-		"GetCertificate",
-		"GetTrustBundles",
-		"IssueWorkloadIdentityContext",
-	}
 
-	sdkcheck.CheckCompleteness(t, &stssdk.Client{}, h.GetSupportedOperations(), notImplemented)
+	sdkcheck.CheckCompleteness(t, &stssdk.Client{}, h.GetSupportedOperations(), nil)
 }

@@ -103,6 +103,9 @@ type InMemoryBackend struct {
 	issuerKeys            IssuerKeyResolver
 	accountSettingsLookup AccountSettingsLookup
 	sessions              *store.Table[SessionInfo]
+	workloadContexts      *store.Table[WorkloadContext]
+	workloadLookup        WorkloadIdentityLookup
+	certIssuer            CertificateIssuer
 	registry              *store.Registry
 	mu                    *lockmetrics.RWMutex
 	accountID             string
@@ -153,6 +156,7 @@ func NewInMemoryBackendWithConfig(accountID string) *InMemoryBackend {
 		mu:                lockmetrics.New("sts"),
 	}
 	b.sessions = store.Register(b.registry, "sessions", store.New(sessionTableKey))
+	b.workloadContexts = store.Register(b.registry, "workloadContexts", store.New(workloadContextKey))
 
 	return b
 }

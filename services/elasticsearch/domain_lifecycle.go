@@ -48,13 +48,15 @@ func (b *InMemoryBackend) DeleteElasticsearchServiceRole() error {
 // GetUpgradeHistory returns the domain's recorded upgrades, newest first.
 func (b *InMemoryBackend) GetUpgradeHistory(ctx context.Context, domainName string) ([]UpgradeRecord, error) {
 	region := getRegion(ctx, b.region)
-	b.mu.RLock("GetUpgradeHistory")
-	defer b.mu.RUnlock()
+	b.mu.Lock("GetUpgradeHistory")
+	defer b.mu.Unlock()
 
 	d, exists := b.domainGet(region, domainName)
 	if !exists {
 		return nil, fmt.Errorf("%w: Domain not found: %s", ErrDomainNotFound, domainName)
 	}
+
+	b.settleClonedLocked(d)
 
 	out := make([]UpgradeRecord, 0, len(d.Upgrades))
 	for _, rec := range slices.Backward(d.Upgrades) {
@@ -68,13 +70,15 @@ func (b *InMemoryBackend) GetUpgradeHistory(ctx context.Context, domainName stri
 // GetUpgradeStatus returns the most recent upgrade record; ok is false when none exists.
 func (b *InMemoryBackend) GetUpgradeStatus(ctx context.Context, domainName string) (UpgradeRecord, bool, error) {
 	region := getRegion(ctx, b.region)
-	b.mu.RLock("GetUpgradeStatus")
-	defer b.mu.RUnlock()
+	b.mu.Lock("GetUpgradeStatus")
+	defer b.mu.Unlock()
 
 	d, exists := b.domainGet(region, domainName)
 	if !exists {
 		return UpgradeRecord{}, false, fmt.Errorf("%w: Domain not found: %s", ErrDomainNotFound, domainName)
 	}
+
+	b.settleClonedLocked(d)
 
 	if len(d.Upgrades) == 0 {
 		return UpgradeRecord{}, false, nil
@@ -113,6 +117,16 @@ func (b *InMemoryBackend) UpgradeElasticsearchDomain(
 	d, exists := b.domainGet(region, domainName)
 	if !exists {
 		return nil, fmt.Errorf("%w: Domain not found: %s", ErrDomainNotFound, domainName)
+	}
+
+	b.settleClonedLocked(d)
+
+	if d.ClonedUpgrade != nil {
+		return nil, fmt.Errorf(
+			"%w: a cloned blue/green upgrade is already in progress on %s",
+			ErrValidation,
+			domainName,
+		)
 	}
 
 	if err := validateUpgradeTarget(d.ElasticsearchVersion, targetVersion); err != nil {

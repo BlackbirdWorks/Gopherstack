@@ -44,6 +44,7 @@ leaks: {status: clean, note: "no goroutines/janitors in this service; all state 
 ---
 
 ## Notes
+Service certificates: IssueCertificate takes an in-process WithIssueCertServiceProfile option (explicit NotBefore/NotAfter, empty subject, one URI SAN) that STS GetCertificate uses for X.509-SVIDs; it has no wire member and cannot be set through the API.
 
 ### 2026-10-10 realism pass
 

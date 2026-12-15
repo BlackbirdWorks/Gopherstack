@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/clonedupgrade"
 	"github.com/blackbirdworks/gopherstack/pkgs/httputils"
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/pkgs/ptrconv"
@@ -271,6 +272,9 @@ func (h *Handler) handleDescribeDomains(w http.ResponseWriter, r *http.Request) 
 
 func domainStatusToJSON(d *Domain) domainStatusJSON {
 	processing, upgradeProcessing, dps := domainProcessing(d, time.Now())
+	if d.ClonedUpgrade != nil && d.ClonedUpgrade.Settle(time.Now()) == clonedupgrade.Active {
+		upgradeProcessing = true
+	}
 
 	out := domainStatusJSON{
 		DomainName:             d.Name,
