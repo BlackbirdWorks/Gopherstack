@@ -170,5 +170,74 @@ func (h *Handler) cimdPolicyOps() map[string]service.JSONOpFunc {
 		"UpdateCIMDPolicy":   service.WrapOp(h.handleUpdateCIMDPolicy),
 		"DeleteCIMDPolicy":   service.WrapOp(h.handleDeleteCIMDPolicy),
 		"ListCIMDPolicies":   service.WrapOp(h.handleListCIMDPolicies),
+
+		"ListClientMetadataURLs":       service.WrapOp(h.handleListClientMetadataURLs),
+		"UpdateClientMetadataURLState": service.WrapOp(h.handleUpdateClientMetadataURLState),
 	}
+}
+
+type listClientMetadataURLsInput struct {
+	CIMDPolicyID string `json:"CIMDPolicyId"`
+	UserPoolID   string `json:"UserPoolId"`
+	NextToken    string `json:"NextToken,omitempty"`
+	MaxResults   int    `json:"MaxResults,omitempty"`
+}
+
+type clientMetadataURLWire struct {
+	URL            string  `json:"URL"`
+	CachedDate     float64 `json:"CachedDate"`
+	ExpirationDate float64 `json:"ExpirationDate"`
+}
+
+type listClientMetadataURLsOutput struct {
+	NextToken          string                  `json:"NextToken,omitempty"`
+	ClientMetadataURLs []clientMetadataURLWire `json:"ClientMetadataURLs"`
+}
+
+type updateClientMetadataURLStateInput struct {
+	Action       string `json:"Action"`
+	CIMDPolicyID string `json:"CIMDPolicyId"`
+	URL          string `json:"URL"`
+	UserPoolID   string `json:"UserPoolId"`
+}
+
+func (h *Handler) handleListClientMetadataURLs(
+	_ context.Context,
+	in *listClientMetadataURLsInput,
+) (*listClientMetadataURLsOutput, error) {
+	limit, err := validateCognitoMaxResults(in.MaxResults)
+	if err != nil {
+		return nil, err
+	}
+
+	urls, token, err := h.Backend.ListClientMetadataURLs(in.UserPoolID, in.CIMDPolicyID, limit, in.NextToken)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]clientMetadataURLWire, len(urls))
+	for i, u := range urls {
+		out[i] = clientMetadataURLWire{
+			URL: u.URL, CachedDate: awstime.Epoch(u.CachedAt), ExpirationDate: awstime.Epoch(u.ExpiresAt),
+		}
+	}
+
+	return &listClientMetadataURLsOutput{ClientMetadataURLs: out, NextToken: token}, nil
+}
+
+func (h *Handler) handleUpdateClientMetadataURLState(
+	ctx context.Context,
+	in *updateClientMetadataURLStateInput,
+) (*emptyCIMDOutput, error) {
+	if err := h.Backend.UpdateClientMetadataURLState(
+		ctx,
+		in.UserPoolID,
+		in.CIMDPolicyID,
+		in.URL,
+		in.Action,
+	); err != nil {
+		return nil, err
+	}
+
+	return &emptyCIMDOutput{}, nil
 }

@@ -180,12 +180,15 @@ func extendedSupportedOperations() []string {
 		"DescribeCIMDPolicy",
 		"GetUserPoolClientSessionConfiguration",
 		"GetUserPoolSessionConfiguration",
+		"GetDerivedToken",
 		"ListCIMDPolicies",
+		"ListClientMetadataURLs",
 		"ListUserSessions",
 		"RevokeUserSession",
 		"SetUserPoolClientSessionConfiguration",
 		"SetUserPoolSessionConfiguration",
 		"UpdateCIMDPolicy",
+		"UpdateClientMetadataURLState",
 		"CreateUserPoolReplica",
 		"DeleteUserPoolReplica",
 		"GetProvisionedLimit",
@@ -418,6 +421,7 @@ func (h *Handler) dispatchTable() map[string]service.JSONOpFunc {
 	maps.Copy(table, h.provisionedLimitsOps())
 	maps.Copy(table, h.sessionOps())
 	maps.Copy(table, h.cimdPolicyOps())
+	maps.Copy(table, h.derivedTokenOps())
 
 	return table
 }

@@ -7,15 +7,17 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 55 (55 ok) |
+| PARITY entries audited | 64 (60 ok, 4 partial) |
 | Feature families | 3 (3 ok) |
-| Known gaps | 1 |
+| Known gaps | 3 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- service/s3tables@v1.30.0 operations not implemented. PutRows and GetChannel: rows must be committed as Parquet data files into the table's Iceberg metadata, and no row writer exists for table buckets. StartTableMigration, SyncTableMigration, GetTableMigration, ListTableMigrations, UpdateTableMigration, CompleteTableMigration: migrating an AWS Glue table needs a Glue source resolver and a data copy into Iceberg files, neither of which is wired. DisassociateTableReplication: replication creates no replica tables here (only the configuration and a status), so no table can be a replica to disassociate.
+- PutRows: rows are validated against the table schema and buffered on the table channel, but never written out as Parquet data files in an Iceberg snapshot, so GetChannel's approximateNumberOfBufferedRows never drains and the rows are not readable through the table metadata.
+- GetChannel: state is always active; the failing state with kms_* error codes needs a KMS key lifecycle check on the table encryption key, which S3 Tables does not evaluate.
+- StartTableMigration/SyncTableMigration: the destination table is created with the Iceberg schema derived from the Glue table (or the supplied schema) and the migration reports are written to the output bucket, but no source data file is registered in an Iceberg snapshot, so migrated objects are counted but the destination table holds no data; dataMigration.migrationPolicies.incompatibleValuesPolicy is recorded and echoed only because no values are converted; the migration role's trust policy is not evaluated.
 
 ## More
 

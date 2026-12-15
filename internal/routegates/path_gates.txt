@@ -63,7 +63,7 @@ Route53	/2013-04-01
 RUM	/appmonitor /appmonitors /rummetrics /tags
 S3Control	/v20180820
 S3Vectors	/CreateIndex /CreateVectorBucket /DeleteIndex /DeleteVectorBucket /DeleteVectorBucketPolicy /DeleteVectors /GetIndex /GetVectorBucket /GetVectorBucketLogging /GetVectorBucketPolicy /GetVectors /ListIndexes /ListVectorBuckets /ListVectors /PutVectorBucketDefaultIndexMode /PutVectorBucketLogging /PutVectorBucketPolicy /PutVectors /QueryVectors /UpdateIndexMode /UpdateMetadataConfiguration /tags
-S3tables	/buckets /get-table /namespaces /replication-status /storagelens /table-bucket-replication /table-record-expiration /table-replication /tables /tag
+S3tables	/buckets /complete-table-migration /get-table /list-table-migrations /namespaces /replication-status /start-table-migration /storagelens /sync-table-migration /table-bucket-replication /table-record-expiration /table-replication /tables /tag /update-table-migration
 SESv2	/v2
 SageMakerRuntime	/endpoints
 SecurityHub	/accounts /actionTargets /administrator /aggregatorv2 /associations /automationrules /configurationPolicy /connectors /exportjobsv2 /findingAggregator /findingHistory /findings /freetrial /hubv2 /insights /invitations /master /members /organization /productSubscriptions /products /recommendedPolicyV2 /resourcesTrendsv2 /resourcesv2 /securityControl /softwarev2 /standards /tags /ticketsv2

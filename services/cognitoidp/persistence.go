@@ -320,6 +320,7 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 	store.Register(dtoReg, "userPoolSessionConfigs", b.userPoolSessionConfigs)
 	store.Register(dtoReg, "clientSessionConfigs", b.clientSessionConfigs)
 	store.Register(dtoReg, "cimdPolicies", b.cimdPolicies)
+	store.Register(dtoReg, "clientMetadataURLs", b.clientMetadataURLs)
 	store.Register(dtoReg, "tokenSessions", b.tokenSessions)
 
 	tables, err := dtoReg.SnapshotAll()
@@ -449,6 +450,7 @@ func (b *InMemoryBackend) restoreTablesLocked(tables map[string]jsontext.Value) 
 	store.Register(dtoReg, "userPoolSessionConfigs", b.userPoolSessionConfigs)
 	store.Register(dtoReg, "clientSessionConfigs", b.clientSessionConfigs)
 	store.Register(dtoReg, "cimdPolicies", b.cimdPolicies)
+	store.Register(dtoReg, "clientMetadataURLs", b.clientMetadataURLs)
 	store.Register(dtoReg, "tokenSessions", b.tokenSessions)
 
 	if err := dtoReg.RestoreAll(tables); err != nil {

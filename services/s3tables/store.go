@@ -4,6 +4,7 @@ import (
 	"maps"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/arn"
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
@@ -74,6 +75,13 @@ type InMemoryBackend struct {
 	bucketReplication *store.Table[BucketReplicationConfig] // keyed by bucket ARN
 	tableReplication  *store.Table[TableReplicationConfig]  // keyed by table ARN
 	tableRecordExpiry *store.Table[TableRecordExpiryConfig] // keyed by table ARN
+
+	tableChannels *store.Table[TableChannel] // keyed by table ARN; guarded by muState
+
+	tableMigrations *store.Table[TableMigration] // keyed by migration ID; guarded by muState
+
+	migrationSource atomic.Pointer[MigrationSource]
+	clock           atomic.Pointer[func() time.Time]
 
 	// tags (a non-*T value map) does not fit store.Table's keyed-*T shape,
 	// so it remains a plain map -- see persistence.go for how it round-trips

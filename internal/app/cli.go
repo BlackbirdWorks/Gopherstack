@@ -5057,7 +5057,7 @@ func wireStorageAndSecretsIntegrations(byName map[string]service.Registerable) {
 	// destination and never delivering anything (gopherstack-eouu).
 	wireDynamoDBKinesis(byName["DynamoDB"], byName["Kinesis"])
 	wireDynamoDBKMS(byName["DynamoDB"], byName["KMS"])
-	wireS3TablesS3(byName["S3tables"], byName["S3"])
+	wireS3TablesIntegrations(byName)
 	wireCloudFrontKVSImport(byName["CloudFront"], byName["S3"])
 	wireCloudFrontDataPlane(byName)
 

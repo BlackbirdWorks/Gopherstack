@@ -220,6 +220,7 @@ var tableRegistrations = []func(*InMemoryBackend){
 	func(b *InMemoryBackend) {
 		b.cimdPolicies = store.Register(b.registry, "cimdPolicies", store.New(cimdPolicyKeyFn))
 		b.cimdPoliciesByPool = b.cimdPolicies.AddIndex("byPool", cimdPolicyPoolIndexFn)
+		b.clientMetadataURLs = store.Register(b.registry, "clientMetadataURLs", store.New(clientMetadataURLKey))
 	},
 	func(b *InMemoryBackend) {
 		b.tokenSessions = store.Register(b.registry, "tokenSessions", store.New(tokenSessionKeyFn))

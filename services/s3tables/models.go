@@ -129,7 +129,15 @@ type Table struct {
 	Policy            string   `json:"policy"`
 	Name              string   `json:"name"`
 	StorageClass      string   `json:"storageClass"`
+	ReplicaOf         string   `json:"replicaOf,omitempty"`
 	Namespace         []string `json:"namespace"`
+}
+
+// TableChannel is the PutRows write channel of a table.
+type TableChannel struct {
+	TableARN     string `json:"tableARN"`
+	BufferedRows int64  `json:"bufferedRows"`
+	AcceptedRows int64  `json:"acceptedRows"`
 }
 
 // CreateTableBucketOptions holds the optional settings a caller may supply

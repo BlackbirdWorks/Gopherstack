@@ -76,6 +76,10 @@ func tableReplicationKeyFn(v *TableReplicationConfig) string { return v.TableARN
 
 func tableRecordExpiryKeyFn(v *TableRecordExpiryConfig) string { return v.TableARN }
 
+func tableChannelKeyFn(v *TableChannel) string { return v.TableARN }
+
+func tableMigrationKeyFn(v *TableMigration) string { return v.MigrationID }
+
 // registerAllTables registers every converted resource collection exactly
 // once. It must be called during construction only (immediately after
 // b.registry is created -- see NewInMemoryBackend), never on every Reset()
@@ -87,6 +91,8 @@ func registerAllTables(b *InMemoryBackend) {
 
 	b.storageLenses = store.Register(b.registry, "storageLenses", store.New(storageLensKeyFn))
 	b.bucketLogging = store.Register(b.registry, "bucketLogging", store.New(bucketLoggingKeyFn))
+	b.tableChannels = store.Register(b.registry, "tableChannels", store.New(tableChannelKeyFn))
+	b.tableMigrations = store.Register(b.registry, "tableMigrations", store.New(tableMigrationKeyFn))
 
 	b.namespaces = store.Register(b.registry, "namespaces", store.New(namespaceKeyFn))
 	b.namespacesByBucket = b.namespaces.AddIndex("byBucket", namespaceBucketIndexKeyFn)

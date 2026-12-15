@@ -1,6 +1,7 @@
 package cognitoidp
 
 import (
+	"sync/atomic"
 	"time"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/quotalimit"
@@ -118,6 +119,8 @@ type InMemoryBackend struct {
 	clientSessionConfigs          *store.Table[ClientSessionConfig]
 	cimdPolicies                  *store.Table[CIMDPolicy]
 	cimdPoliciesByPool            *store.Index[CIMDPolicy]
+	clientMetadataURLs            *store.Table[ClientMetadataURL]
+	cimdFetcher                   atomic.Pointer[CIMDFetcher]
 	tokenSessions                 *store.Table[TokenSession]
 	tokenSessionsByPool           *store.Index[TokenSession]
 	tokenSessionsByUser           *store.Index[TokenSession]
