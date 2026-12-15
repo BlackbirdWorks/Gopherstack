@@ -22,4 +22,6 @@ var (
 	// to just the three Batch ops, broadened after the same InvalidRequestException
 	// mistake was found across the rest of the family).
 	ErrBatchValidation = awserr.New("ValidationException", awserr.ErrInvalidParameter)
+
+	ErrConflict = awserr.New("ConflictException", awserr.ErrConflict)
 )

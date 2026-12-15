@@ -188,7 +188,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Route 53 Recovery Cluster](services/route53recoverycluster/README.md) | A | 4 | clean |
 | [Route 53 Recovery Control Config](services/route53recoverycontrolconfig/README.md) | A | 25 | 1 structural gap |
 | [Route 53 Recovery Readiness](services/route53recoveryreadiness/README.md) | A | 32 | 1 structural gap |
-| [Route 53 Resolver](services/route53resolver/README.md) | A | 72 | 3 gaps; 1 structural gap; 1 deferred |
+| [Route 53 Resolver](services/route53resolver/README.md) | A | 73 | 2 gaps; 1 structural gap; 1 deferred |
 | [VPC Lattice](services/vpclattice/README.md) | A | 73 | 3 structural gaps |
 
 </details>

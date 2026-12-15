@@ -41,6 +41,7 @@ const (
 	domainUpdateOpReplace = "REPLACE"
 	domainUpdateOpAdd     = "ADD"
 	domainUpdateOpRemove  = "REMOVE"
+	domainUpdateOpDeny    = "DENY"
 
 	firewallFailOpenEnabled  = "ENABLED"
 	firewallFailOpenDisabled = "DISABLED"
@@ -212,20 +213,24 @@ type FirewallRuleGroupAssociation struct {
 
 // FirewallDomainList represents a DNS Firewall domain list.
 type FirewallDomainList struct {
-	ID               string `json:"id"`
-	ARN              string `json:"arn"`
-	Name             string `json:"name"`
-	CreatorRequestID string `json:"creatorRequestId"`
-	Status           string `json:"status"`
-	StatusMessage    string `json:"statusMessage,omitempty"`
-	ManagedOwnerName string `json:"managedOwnerName,omitempty"`
-	CreationTime     string `json:"creationTime,omitempty"`
-	ModificationTime string `json:"modificationTime,omitempty"`
-	// Region -- see FirewallRuleGroup.Region doc comment.
-	Region      string       `json:"region"`
-	Tags        []svcTags.KV `json:"tags,omitempty"`
-	Domains     []string     `json:"domains,omitempty"`
-	DomainCount int32        `json:"domainCount"`
+	importUntil                time.Time
+	ModificationTime           string       `json:"modificationTime,omitempty"`
+	FirewallRuleGroupID        string       `json:"firewallRuleGroupId,omitempty"`
+	CreatorRequestID           string       `json:"creatorRequestId"`
+	Status                     string       `json:"status"`
+	StatusMessage              string       `json:"statusMessage,omitempty"`
+	ManagedOwnerName           string       `json:"managedOwnerName,omitempty"`
+	CreationTime               string       `json:"creationTime,omitempty"`
+	ID                         string       `json:"id"`
+	Name                       string       `json:"name"`
+	FirewallThreatProtectionID string       `json:"firewallThreatProtectionId,omitempty"`
+	ManagedListType            string       `json:"managedListType,omitempty"`
+	ImportFromListID           string       `json:"importFromListId,omitempty"`
+	Region                     string       `json:"region"`
+	ARN                        string       `json:"arn"`
+	Domains                    []string     `json:"domains,omitempty"`
+	Tags                       []svcTags.KV `json:"tags,omitempty"`
+	DomainCount                int32        `json:"domainCount"`
 }
 
 // FirewallRule represents a single rule within a DNS Firewall rule group.
@@ -246,27 +251,31 @@ type FirewallDomainList struct {
 // source concrete values from, so implementing them would mean inventing
 // category/partner identifiers.
 type FirewallRule struct {
-	ID                              string `json:"id"`
-	ARN                             string `json:"arn"`
-	Name                            string `json:"name"`
+	creatingUntil                   time.Time
+	CreationTime                    string `json:"creationTime,omitempty"`
+	BlockOverrideDomain             string `json:"blockOverrideDomain,omitempty"`
 	FirewallRuleGroupID             string `json:"firewallRuleGroupId"`
 	FirewallDomainListID            string `json:"firewallDomainListId"`
 	Action                          string `json:"action"`
 	BlockResponse                   string `json:"blockResponse,omitempty"`
-	BlockOverrideDomain             string `json:"blockOverrideDomain,omitempty"`
+	ID                              string `json:"id"`
 	BlockOverrideDNSType            string `json:"blockOverrideDnsType,omitempty"`
 	Qtype                           string `json:"qtype,omitempty"`
 	ConfidenceThreshold             string `json:"confidenceThreshold,omitempty"`
+	Name                            string `json:"name"`
 	CreatorRequestID                string `json:"creatorRequestId,omitempty"`
-	CreationTime                    string `json:"creationTime,omitempty"`
-	ModificationTime                string `json:"modificationTime,omitempty"`
+	AutoAllowlistDomainListID       string `json:"autoAllowlistDomainListId,omitempty"`
 	DNSThreatProtection             string `json:"dnsThreatProtection,omitempty"`
 	FirewallThreatProtectionID      string `json:"firewallThreatProtectionId,omitempty"`
 	FirewallDomainRedirectionAction string `json:"firewallDomainRedirectionAction,omitempty"`
-	// Region -- see FirewallRuleGroup.Region doc comment.
-	Region           string `json:"region"`
-	BlockOverrideTTL int32  `json:"blockOverrideTtl,omitempty"`
-	Priority         int32  `json:"priority"`
+	ModificationTime                string `json:"modificationTime,omitempty"`
+	AutoAllowlistImportFromListID   string `json:"autoAllowlistImportFromListId,omitempty"`
+	Status                          string `json:"-"`
+	Region                          string `json:"region"`
+	ARN                             string `json:"arn"`
+	Priority                        int32  `json:"priority"`
+	AutoAllowlistInitialHours       int32  `json:"autoAllowlistInitialHours,omitempty"`
+	BlockOverrideTTL                int32  `json:"blockOverrideTtl,omitempty"`
 }
 
 // OutpostResolver represents a Resolver on an Outpost.

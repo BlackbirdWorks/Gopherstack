@@ -160,7 +160,7 @@ func TestCensusService_RealServices(t *testing.T) {
 		getOps     int
 	}{
 		{name: "ssm", total: 154, ldg: 80, listOps: 19, describe: 33, getOps: 28},
-		{name: "route53resolver", total: 72, ldg: 32, listOps: 17, describe: 0, getOps: 15},
+		{name: "route53resolver", total: 73, ldg: 33, listOps: 18, describe: 0, getOps: 15},
 		// bedrock previously declared GetSupportedOperations twice (Handler
 		// in handler.go, AgentsHandler in handler_agents_dispatch.go), for a
 		// union total of 179 (gopherstack-1t0m). AgentsHandler was deleted as

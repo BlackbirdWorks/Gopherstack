@@ -96,6 +96,7 @@ type StorageBackend interface {
 	ListFirewallDomainLists(ctx context.Context) []*FirewallDomainList
 	DeleteFirewallDomainList(ctx context.Context, id string) (*FirewallDomainList, error)
 	ListFirewallDomains(ctx context.Context, id string) ([]string, error)
+	ListFirewallRuleDomains(ctx context.Context, p ListFirewallRuleDomainsParams) ([]FirewallRuleDomain, error)
 	UpdateFirewallDomains(ctx context.Context, id, operation string, domains []string) (*FirewallDomainList, error)
 	ImportFirewallDomains(ctx context.Context, id, operation, domainFileURL string) (*FirewallDomainList, error)
 
