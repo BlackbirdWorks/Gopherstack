@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 77 (77 ok) |
+| PARITY entries audited | 84 (84 ok) |
 | Feature families | 4 (4 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 3 |
 | Deferred items | 2 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/bedrockagent@v1.72.0 added 7 operations that are not implemented: CreateRetrievalInstruction, CreateRetrievalInstructionVersion, DeleteRetrievalInstruction, GetRetrievalInstruction, ListRetrievalInstructionVersions, ListRetrievalInstructions, UpdateRetrievalInstruction. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

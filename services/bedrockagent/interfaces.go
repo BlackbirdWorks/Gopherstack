@@ -157,6 +157,23 @@ type StorageBackend interface {
 		ctx context.Context, promptIdentifier string, maxResults int, nextToken string,
 	) ([]*PromptSummary, string, error)
 
+	// Retrieval instruction operations.
+	CreateRetrievalInstruction(ctx context.Context, cfg RetrievalInstructionConfig) (*RetrievalInstruction, error)
+	UpdateRetrievalInstruction(
+		ctx context.Context, id string, instruction *RetrievalInstructionContent, description string,
+	) (*RetrievalInstruction, error)
+	GetRetrievalInstruction(ctx context.Context, id, version string) (*RetrievalInstructionView, error)
+	DeleteRetrievalInstruction(ctx context.Context, id, version string) (string, string, error)
+	ListRetrievalInstructions(
+		ctx context.Context, status string, maxResults int, nextToken string,
+	) ([]*RetrievalInstructionSummary, string, error)
+	CreateRetrievalInstructionVersion(
+		ctx context.Context, id string, cfg VersionConfig,
+	) (*RetrievalInstructionVersion, string, error)
+	ListRetrievalInstructionVersions(
+		ctx context.Context, id string, maxResults int, nextToken string,
+	) ([]*RetrievalInstructionVersion, string, error)
+
 	// Prompt version operations.
 	CreatePromptVersion(ctx context.Context, promptID string, cfg VersionConfig) (*PromptVersion, error)
 	GetPromptVersion(ctx context.Context, promptID, version string) (*PromptVersion, error)

@@ -12,7 +12,7 @@ AppSync	/v1 /v2 /graphql /appsync-api
 Backup	/account-settings /audit /backup /copy-jobs /global-settings /indexes /legal-holds /logically-air-gapped-backup-vaults /resources /restore-access-backup-vaults /restore-jobs /restore-testing /scan /supported-resource-types /tags /tiering-configurations /untag
 Batch	/v1
 Bedrock	/advanced-prompt-optimization-job /automated-reasoning-policies /create-foundation-model-agreement /custom-models /data-retention /delete-foundation-model-agreement /enforcedGuardrailsConfiguration /evaluation-job /foundation-model-availability /foundation-models /guardrails /imported-models /inference-profiles /list-foundation-model-agreement-offers /listTagsForResource /logging /marketplace-model /model-copy-jobs /model-customization /model-import-jobs /model-invocation-job /projects /prompt-routers /provisioned-model-throughput /resource-policy /tagResource /untagResource /use-case-for-model-access /v1/data_retention /v1/projects
-BedrockAgent	/agents /flows /knowledgebases /prompts /resourcepolicy /tags
+BedrockAgent	/agents /flows /knowledgebases /prompts /resourcepolicy /retrievalinstructions /tags
 BedrockAgentCoreControl	/agent-insight-stores /browser-profiles /browsers /capacity-providers /code-interpreters /configuration-bundles /datasets /evaluators /gateways /harnesses /identities /memories /online-evaluation-configs /payments /policy-engine-summaries /policy-engines /registries /resourcepolicy /runtimes /tags
 BedrockRuntime	/async-invoke /guardrail /model
 CloudFront	/2020-05-31

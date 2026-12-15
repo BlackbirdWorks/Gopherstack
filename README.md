@@ -231,7 +231,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Kinesis Analytics v2](services/kinesisanalyticsv2/README.md) | A | 33 | 1 gap; 1 structural gap; 1 deferred |
 | [Kinesis Data Firehose](services/firehose/README.md) | A | 12 | 4 structural gaps |
 | [Lake Formation](services/lakeformation/README.md) | A | 72 | 4 structural gaps |
-| [Managed Streaming for Kafka](services/kafka/README.md) | A | 64 | 3 gaps; 1 structural gap |
+| [Managed Streaming for Kafka](services/kafka/README.md) | A | 73 | 2 gaps; 1 structural gap |
 | [Managed Workflows for Apache Airflow](services/mwaa/README.md) | A | 12 | 1 structural gap; 1 deferred |
 | [OpenSearch](services/opensearch/README.md) | A | 19 | 4 gaps; 1 structural gap |
 | [QuickSight](services/quicksight/README.md) | B | 109 | 2 gaps; 7 structural gaps |
@@ -329,7 +329,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | Service | Parity | PARITY Entries | Notes |
 |---|---|---|---|
 | [Bedrock](services/bedrock/README.md) | A | 94 | 1 gap; 3 structural gaps |
-| [Bedrock Agent](services/bedrockagent/README.md) | A | 77 | 1 gap; 3 structural gaps; 2 deferred |
+| [Bedrock Agent](services/bedrockagent/README.md) | A | 84 | 3 structural gaps; 2 deferred |
 | [Bedrock Runtime](services/bedrockruntime/README.md) | A | 11 | 5 structural gaps |
 | [Comprehend](services/comprehend/README.md) | A | 28 | 1 structural gap; 1 deferred |
 | [Forecast](services/forecast/README.md) | A | 21 | clean |
@@ -505,7 +505,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Marketplaceentitlementservice](services/marketplaceentitlementservice/README.md) | B | 1 | 1 gap; 1 structural gap |
 | [Marketplacemetering](services/marketplacemetering/README.md) | B | 4 | 2 structural gaps |
 | [Mgn](services/mgn/README.md) | A | 105 | 1 gap; 8 structural gaps; 1 deferred |
-| [Networkfirewall](services/networkfirewall/README.md) | B | 64 | 3 gaps; 4 structural gaps |
+| [Networkfirewall](services/networkfirewall/README.md) | B | 69 | 3 gaps; 4 structural gaps |
 | [Networkmanager](services/networkmanager/README.md) | A | 95 | 1 gap; 2 structural gaps |
 | [Oam](services/oam/README.md) | B | 15 | 1 structural gap |
 | [Outposts](services/outposts/README.md) | A | 45 | 7 structural gaps |

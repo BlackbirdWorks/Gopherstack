@@ -7,7 +7,7 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 64 (64 ok) |
+| PARITY entries audited | 69 (69 ok) |
 | Feature families | 7 (7 ok) |
 | Known gaps | 3 |
 | Structural gaps (can't be emulated) | 4 |
@@ -18,7 +18,7 @@
 
 - service/networkfirewall@v1.83.0 removed the Egress Proxy API (CreateProxy, UpdateProxy, DeleteProxy configuration/rule-group/rule operations), NoSourcePreservation and NatGatewayMappings; all are removed from the emulator and snapshots holding that state still load. DescribeProxy and DeleteProxy remain in the SDK but no proxy can be created, so they are not implemented.
 - Proxy mode firewalls (CreateFirewall VpcEndpoint with NatGatewayCreateMappings, TransparentFilteringNatScope, Firewall.NatGatewayCreateMappings, SyncState.NatGatewayAttachments) need Network Firewall to create NAT gateways in EC2 with several Elastic IPs and private addresses, which the EC2 backend does not model; CreateFirewall rejects them.
-- service/networkfirewall@v1.83.0 added operations that are not implemented: CreateFirewallPolicyV2, DeleteFirewallPolicyV2, DescribeFirewallPolicyV2, ListFirewallPoliciesV2, UpdateFirewallPolicyV2, ListContextStores, ListResourcesInContextStore; CreateFirewall IgwFirewallConfiguration is not modelled.
+- ListContextStores and ListResourcesInContextStore are not implemented: context stores are owned and populated outside this API (no SDK operation creates one or a resource context), so there is nothing real to list; CreateFirewall IgwFirewallConfiguration is not modelled.
 
 ### Structural gaps
 

@@ -20,71 +20,78 @@ import (
 // ---------------------------------------------------------------------------
 
 const (
-	opCreateAgent                    = "CreateAgent"
-	opGetAgent                       = "GetAgent"
-	opUpdateAgent                    = "UpdateAgent"
-	opDeleteAgent                    = "DeleteAgent"
-	opListAgents                     = "ListAgents"
-	opPrepareAgent                   = "PrepareAgent"
-	opGetAgentVersion                = "GetAgentVersion"
-	opDeleteAgentVersion             = "DeleteAgentVersion"
-	opListAgentVersions              = "ListAgentVersions"
-	opCreateAgentActionGroup         = "CreateAgentActionGroup"
-	opGetAgentActionGroup            = "GetAgentActionGroup"
-	opUpdateAgentActionGroup         = "UpdateAgentActionGroup"
-	opDeleteAgentActionGroup         = "DeleteAgentActionGroup"
-	opListAgentActionGroups          = "ListAgentActionGroups"
-	opCreateAgentAlias               = "CreateAgentAlias"
-	opGetAgentAlias                  = "GetAgentAlias"
-	opUpdateAgentAlias               = "UpdateAgentAlias"
-	opDeleteAgentAlias               = "DeleteAgentAlias"
-	opListAgentAliases               = "ListAgentAliases"
-	opAssociateAgentCollaborator     = "AssociateAgentCollaborator"
-	opGetAgentCollaborator           = "GetAgentCollaborator"
-	opUpdateAgentCollaborator        = "UpdateAgentCollaborator"
-	opDisassociateAgentCollaborator  = "DisassociateAgentCollaborator"
-	opListAgentCollaborators         = "ListAgentCollaborators"
-	opCreateKnowledgeBase            = "CreateKnowledgeBase"
-	opGetKnowledgeBase               = "GetKnowledgeBase"
-	opUpdateKnowledgeBase            = "UpdateKnowledgeBase"
-	opDeleteKnowledgeBase            = "DeleteKnowledgeBase"
-	opListKnowledgeBases             = "ListKnowledgeBases"
-	opAssociateAgentKnowledgeBase    = "AssociateAgentKnowledgeBase"
-	opGetAgentKnowledgeBase          = "GetAgentKnowledgeBase"
-	opUpdateAgentKnowledgeBase       = "UpdateAgentKnowledgeBase"
-	opDisassociateAgentKnowledgeBase = "DisassociateAgentKnowledgeBase"
-	opListAgentKnowledgeBases        = "ListAgentKnowledgeBases"
-	opCreateDataSource               = "CreateDataSource"
-	opGetDataSource                  = "GetDataSource"
-	opUpdateDataSource               = "UpdateDataSource"
-	opDeleteDataSource               = "DeleteDataSource"
-	opListDataSources                = "ListDataSources"
-	opStartIngestionJob              = "StartIngestionJob"
-	opGetIngestionJob                = "GetIngestionJob"
-	opStopIngestionJob               = "StopIngestionJob"
-	opListIngestionJobs              = "ListIngestionJobs"
-	opCreateFlow                     = "CreateFlow"
-	opGetFlow                        = "GetFlow"
-	opUpdateFlow                     = "UpdateFlow"
-	opDeleteFlow                     = "DeleteFlow"
-	opListFlows                      = "ListFlows"
-	opPrepareFlow                    = "PrepareFlow"
-	opValidateFlowDefinition         = "ValidateFlowDefinition"
-	opCreateFlowVersion              = "CreateFlowVersion"
-	opGetFlowVersion                 = "GetFlowVersion"
-	opDeleteFlowVersion              = "DeleteFlowVersion"
-	opListFlowVersions               = "ListFlowVersions"
-	opCreateFlowAlias                = "CreateFlowAlias"
-	opGetFlowAlias                   = "GetFlowAlias"
-	opUpdateFlowAlias                = "UpdateFlowAlias"
-	opDeleteFlowAlias                = "DeleteFlowAlias"
-	opListFlowAliases                = "ListFlowAliases"
-	opCreatePrompt                   = "CreatePrompt"
-	opGetPrompt                      = "GetPrompt"
-	opUpdatePrompt                   = "UpdatePrompt"
-	opDeletePrompt                   = "DeletePrompt"
-	opListPrompts                    = "ListPrompts"
-	opCreatePromptVersion            = "CreatePromptVersion"
+	opCreateAgent                       = "CreateAgent"
+	opGetAgent                          = "GetAgent"
+	opUpdateAgent                       = "UpdateAgent"
+	opDeleteAgent                       = "DeleteAgent"
+	opListAgents                        = "ListAgents"
+	opPrepareAgent                      = "PrepareAgent"
+	opGetAgentVersion                   = "GetAgentVersion"
+	opDeleteAgentVersion                = "DeleteAgentVersion"
+	opListAgentVersions                 = "ListAgentVersions"
+	opCreateAgentActionGroup            = "CreateAgentActionGroup"
+	opGetAgentActionGroup               = "GetAgentActionGroup"
+	opUpdateAgentActionGroup            = "UpdateAgentActionGroup"
+	opDeleteAgentActionGroup            = "DeleteAgentActionGroup"
+	opListAgentActionGroups             = "ListAgentActionGroups"
+	opCreateAgentAlias                  = "CreateAgentAlias"
+	opGetAgentAlias                     = "GetAgentAlias"
+	opUpdateAgentAlias                  = "UpdateAgentAlias"
+	opDeleteAgentAlias                  = "DeleteAgentAlias"
+	opListAgentAliases                  = "ListAgentAliases"
+	opAssociateAgentCollaborator        = "AssociateAgentCollaborator"
+	opGetAgentCollaborator              = "GetAgentCollaborator"
+	opUpdateAgentCollaborator           = "UpdateAgentCollaborator"
+	opDisassociateAgentCollaborator     = "DisassociateAgentCollaborator"
+	opListAgentCollaborators            = "ListAgentCollaborators"
+	opCreateKnowledgeBase               = "CreateKnowledgeBase"
+	opGetKnowledgeBase                  = "GetKnowledgeBase"
+	opUpdateKnowledgeBase               = "UpdateKnowledgeBase"
+	opDeleteKnowledgeBase               = "DeleteKnowledgeBase"
+	opListKnowledgeBases                = "ListKnowledgeBases"
+	opAssociateAgentKnowledgeBase       = "AssociateAgentKnowledgeBase"
+	opGetAgentKnowledgeBase             = "GetAgentKnowledgeBase"
+	opUpdateAgentKnowledgeBase          = "UpdateAgentKnowledgeBase"
+	opDisassociateAgentKnowledgeBase    = "DisassociateAgentKnowledgeBase"
+	opListAgentKnowledgeBases           = "ListAgentKnowledgeBases"
+	opCreateDataSource                  = "CreateDataSource"
+	opGetDataSource                     = "GetDataSource"
+	opUpdateDataSource                  = "UpdateDataSource"
+	opDeleteDataSource                  = "DeleteDataSource"
+	opListDataSources                   = "ListDataSources"
+	opStartIngestionJob                 = "StartIngestionJob"
+	opGetIngestionJob                   = "GetIngestionJob"
+	opStopIngestionJob                  = "StopIngestionJob"
+	opListIngestionJobs                 = "ListIngestionJobs"
+	opCreateFlow                        = "CreateFlow"
+	opGetFlow                           = "GetFlow"
+	opUpdateFlow                        = "UpdateFlow"
+	opDeleteFlow                        = "DeleteFlow"
+	opListFlows                         = "ListFlows"
+	opPrepareFlow                       = "PrepareFlow"
+	opValidateFlowDefinition            = "ValidateFlowDefinition"
+	opCreateFlowVersion                 = "CreateFlowVersion"
+	opGetFlowVersion                    = "GetFlowVersion"
+	opDeleteFlowVersion                 = "DeleteFlowVersion"
+	opListFlowVersions                  = "ListFlowVersions"
+	opCreateFlowAlias                   = "CreateFlowAlias"
+	opGetFlowAlias                      = "GetFlowAlias"
+	opUpdateFlowAlias                   = "UpdateFlowAlias"
+	opDeleteFlowAlias                   = "DeleteFlowAlias"
+	opListFlowAliases                   = "ListFlowAliases"
+	opCreatePrompt                      = "CreatePrompt"
+	opCreateRetrievalInstruction        = "CreateRetrievalInstruction"
+	opCreateRetrievalInstructionVersion = "CreateRetrievalInstructionVersion"
+	opDeleteRetrievalInstruction        = "DeleteRetrievalInstruction"
+	opGetRetrievalInstruction           = "GetRetrievalInstruction"
+	opListRetrievalInstructionVersions  = "ListRetrievalInstructionVersions"
+	opListRetrievalInstructions         = "ListRetrievalInstructions"
+	opUpdateRetrievalInstruction        = "UpdateRetrievalInstruction"
+	opGetPrompt                         = "GetPrompt"
+	opUpdatePrompt                      = "UpdatePrompt"
+	opDeletePrompt                      = "DeletePrompt"
+	opListPrompts                       = "ListPrompts"
+	opCreatePromptVersion               = "CreatePromptVersion"
 	// opGetPromptVersion/opDeletePromptVersion are used only for internal request
 	// classification (classifyPromptVersionPath, handler_prompts.go) -- neither is a
 	// real bedrock-agent operation name and neither is advertised via
@@ -108,11 +115,12 @@ const (
 // ---------------------------------------------------------------------------
 
 const (
-	agentsBase  = "/agents"
-	kbBase      = "/knowledgebases"
-	flowsBase   = "/flows"
-	promptsBase = "/prompts"
-	tagsBase    = "/tags/"
+	agentsBase                = "/agents"
+	kbBase                    = "/knowledgebases"
+	flowsBase                 = "/flows"
+	promptsBase               = "/prompts"
+	retrievalInstructionsBase = "/retrievalinstructions"
+	tagsBase                  = "/tags/"
 	// bedrockArnMarker narrows the /tags/ claim below to bedrock-family ARNs.
 	// /tags/{arn} is a bare prefix ~30 services register (fis, accessanalyzer,
 	// amplify, ...); without this check any unsigned request (no SigV4 Authorization
@@ -226,6 +234,9 @@ func (h *Handler) GetSupportedOperations() []string {
 		// bedrock-agent SDK client.
 		opIngestKnowledgeBaseDocuments, opGetKnowledgeBaseDocuments,
 		opDeleteKnowledgeBaseDocuments, opListKnowledgeBaseDocuments,
+		opCreateRetrievalInstruction, opCreateRetrievalInstructionVersion, opDeleteRetrievalInstruction,
+		opGetRetrievalInstruction, opListRetrievalInstructionVersions, opListRetrievalInstructions,
+		opUpdateRetrievalInstruction,
 		opListTagsForResource, opTagResource, opUntagResource,
 		opPutResourcePolicy, opGetResourcePolicy, opDeleteResourcePolicy,
 	}
@@ -267,6 +278,7 @@ func (h *Handler) RouteMatcher() service.Matcher {
 			strings.HasPrefix(path, kbBase) ||
 			strings.HasPrefix(path, flowsBase) ||
 			strings.HasPrefix(path, promptsBase) ||
+			strings.HasPrefix(path, retrievalInstructionsBase) ||
 			(strings.HasPrefix(path, tagsBase) && strings.Contains(path, bedrockArnMarker)) ||
 			strings.HasPrefix(path, resourcePolicyBase)
 	}
@@ -284,7 +296,7 @@ func (h *Handler) ExtractOperation(c *echo.Context) string {
 func (h *Handler) ExtractResource(c *echo.Context) string {
 	path := c.Request().URL.Path
 
-	for _, prefix := range []string{"/agents/", "/flows/", "/knowledgebases/", "/prompts/"} {
+	for _, prefix := range []string{"/agents/", "/flows/", "/knowledgebases/", "/prompts/", "/retrievalinstructions/"} {
 		if rest, ok := strings.CutPrefix(path, prefix); ok {
 			parts := strings.SplitN(rest, "/", splitTwo)
 
@@ -340,6 +352,8 @@ func (h *Handler) dispatch(
 		return h.dispatchFlows(ctx, c, path, method, body)
 	case strings.HasPrefix(path, promptsBase):
 		return h.dispatchPrompts(ctx, c, path, method, body)
+	case strings.HasPrefix(path, retrievalInstructionsBase):
+		return h.dispatchRetrievalInstructions(ctx, c, path, method, query, body)
 	case strings.HasPrefix(path, tagsBase):
 		return h.dispatchTags(ctx, c, path, method, query, body)
 	case strings.HasPrefix(path, resourcePolicyBase):

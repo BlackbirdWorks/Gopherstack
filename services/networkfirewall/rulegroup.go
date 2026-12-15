@@ -203,6 +203,12 @@ func (b *InMemoryBackend) ruleGroupResponseLocked(r *ruleGroupRecord) RuleGroupR
 		}
 	}
 
+	for _, p := range b.policiesV2.All() {
+		if slices.Contains(p.Policy.referencedGroupARNs(), r.ARN) {
+			users++
+		}
+	}
+
 	return RuleGroupResponse{
 		RuleGroupArn:            r.ARN,
 		RuleGroupID:             r.ID,
@@ -442,6 +448,12 @@ func (b *InMemoryBackend) DeleteRuleGroup(_ context.Context, in *DeleteRuleGroup
 
 	for _, p := range b.policies.All() {
 		if policyReferences(&p.Policy, r.ARN) {
+			return nil, invalidOp("The rule group %s is in use by firewall policy %s", r.Name, p.Name)
+		}
+	}
+
+	for _, p := range b.policiesV2.All() {
+		if slices.Contains(p.Policy.referencedGroupARNs(), r.ARN) {
 			return nil, invalidOp("The rule group %s is in use by firewall policy %s", r.Name, p.Name)
 		}
 	}

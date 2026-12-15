@@ -155,6 +155,23 @@ type StorageBackend interface {
 	ListKafkaVersions(ctx context.Context) []*MSKVersion
 	GetCompatibleKafkaVersions(ctx context.Context, clusterArn string) ([]*CompatibleKafkaVersion, error)
 
+	// Assessment and topic reassignment operations
+	CreateAssessment(
+		ctx context.Context, clusterArn, assessmentType, targetInstanceType string, tags map[string]string,
+	) (*Assessment, error)
+	DeleteAssessment(ctx context.Context, clusterArn, assessmentArn string) (*Assessment, error)
+	DescribeAssessment(ctx context.Context, clusterArn, assessmentArn string) (*Assessment, error)
+	ListAssessments(ctx context.Context, clusterArn, assessmentType string) ([]*Assessment, error)
+	ListAssessmentFindings(
+		ctx context.Context, clusterArn, assessmentArn, category, severity string,
+	) ([]AssessmentFinding, error)
+	StartTopicReassignment(
+		ctx context.Context, clusterArn, targetInstanceType, clientToken string, include, exclude []string,
+	) (*TopicReassignmentView, error)
+	StopTopicReassignment(ctx context.Context, clusterArn, operationArn string) (*TopicReassignmentView, error)
+	DescribeTopicReassignment(ctx context.Context, clusterArn, operationArn string) (*TopicReassignmentView, error)
+	ListTopicReassignments(ctx context.Context, clusterArn, statusFilter string) ([]*TopicReassignmentView, error)
+
 	// Channel operations
 	CreateChannel(
 		ctx context.Context,
