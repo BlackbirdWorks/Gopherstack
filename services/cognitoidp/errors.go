@@ -151,6 +151,12 @@ var (
 	// AddUserPoolClientSecret deserializer, which declares
 	// LimitExceededException).
 	ErrLimitExceeded = awserr.New("LimitExceededException", awserr.ErrConflict)
+
+	// ErrConcurrentModification: a write was refused because a point-in-time recovery has paused writes on the pool.
+	ErrConcurrentModification = awserr.New("ConcurrentModificationException", awserr.ErrConflict)
+
+	// ErrRestorationNotFound: no point-in-time recovery with that ID exists in the pool.
+	ErrRestorationNotFound = awserr.New("ResourceNotFoundException", awserr.ErrNotFound)
 )
 
 // ErrJWTKeyNotFound is returned when a JWT key ID is not found for a known issuer.

@@ -102,6 +102,7 @@ func (h *Handler) Name() string { return "CognitoIDP" }
 func (h *Handler) GetSupportedOperations() []string {
 	ops := baseSupportedOperations()
 	ops = append(ops, extendedSupportedOperations()...)
+	ops = append(ops, pointInTimeRecoveryOperations()...)
 
 	return ops
 }
@@ -422,6 +423,7 @@ func (h *Handler) dispatchTable() map[string]service.JSONOpFunc {
 	maps.Copy(table, h.sessionOps())
 	maps.Copy(table, h.cimdPolicyOps())
 	maps.Copy(table, h.derivedTokenOps())
+	maps.Copy(table, h.pointInTimeRecoveryOps())
 
 	return table
 }
@@ -433,6 +435,10 @@ func (h *Handler) dispatch(ctx context.Context, action string, body []byte) ([]b
 	}
 
 	if err := validateCommonIdentifiers(body); err != nil {
+		return nil, err
+	}
+
+	if err := h.Backend.checkRecoveryWriteGate(action, body); err != nil {
 		return nil, err
 	}
 
@@ -500,6 +506,8 @@ var cognitoSentinelErrors = []struct { //nolint:gochecknoglobals // package-leve
 	{ErrTermsExists, ErrTermsExists.Error()},
 	{ErrSecretNotFound, ErrSecretNotFound.Error()},
 	{ErrLimitExceeded, ErrLimitExceeded.Error()},
+	{ErrConcurrentModification, ErrConcurrentModification.Error()},
+	{ErrRestorationNotFound, ErrRestorationNotFound.Error()},
 	{ErrCodeDeliveryFailure, ErrCodeDeliveryFailure.Error()},
 	{ErrInvalidSMSRoleTrust, ErrInvalidSMSRoleTrust.Error()},
 	{ErrInvalidEmailRoleAccessPolicy, ErrInvalidEmailRoleAccessPolicy.Error()},
