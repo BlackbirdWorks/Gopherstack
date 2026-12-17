@@ -1776,10 +1776,10 @@ GET	localhost:4566	/v1/projects/xprojec/data_retention/storage/xmodelp	bedrock		
 GET	localhost:4566	/prompt-routers/xprompt	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 GET	localhost:4566	/provisioned-model-throughput/xprovis	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 GET	localhost:4566	/resource-policy/xresour	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
-GET	localhost:4566	/trusted-access-programs/xprogra	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
-GET	localhost:4566	/trusted-access-programs/xprogra/account-enrollment	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
-GET	localhost:4566	/trusted-access-programs/xprogra/organization-enrollment	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
-GET	localhost:4566	/trusted-access-programs/xprogra/project-enrollment/xprojec	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
+GET	localhost:4566	/trusted-access-programs/xprogra	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
+GET	localhost:4566	/trusted-access-programs/xprogra/account-enrollment	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
+GET	localhost:4566	/trusted-access-programs/xprogra/organization-enrollment	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
+GET	localhost:4566	/trusted-access-programs/xprogra/project-enrollment/xprojec	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 GET	localhost:4566	/use-case-for-model-access	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 GET	localhost:4566	/advanced-prompt-optimization-jobs	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 GET	localhost:4566	/automated-reasoning-policies	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
@@ -1804,7 +1804,7 @@ GET	localhost:4566	/projects	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 o
 GET	localhost:4566	/prompt-routers	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 GET	localhost:4566	/provisioned-model-throughputs	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 POST	localhost:4566	/listTagsForResource	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
-GET	localhost:4566	/trusted-access-programs	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
+GET	localhost:4566	/trusted-access-programs	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 PUT	localhost:4566	/data-retention	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 PUT	localhost:4566	/v1/data_retention/storage/xmodelp	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 PUT	localhost:4566	/enforcedGuardrailsConfiguration	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
@@ -1812,16 +1812,16 @@ PUT	localhost:4566	/logging/modelinvocations	bedrock				User-Agent:aws-sdk-go-v2
 PUT	localhost:4566	/v1/data_retention/organization-storage/xmodelp	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 PUT	localhost:4566	/v1/projects/xprojec/data_retention/storage/xmodelp	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 POST	localhost:4566	/resource-policy	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
-PUT	localhost:4566	/trusted-access-programs/xprogra/account-enrollment	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
-PUT	localhost:4566	/trusted-access-programs/xprogra/organization-enrollment	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
-PUT	localhost:4566	/trusted-access-programs/xprogra/project-enrollment/xprojec	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
+PUT	localhost:4566	/trusted-access-programs/xprogra/account-enrollment	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
+PUT	localhost:4566	/trusted-access-programs/xprogra/organization-enrollment	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
+PUT	localhost:4566	/trusted-access-programs/xprogra/project-enrollment/xprojec	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 POST	localhost:4566	/use-case-for-model-access	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 POST	localhost:4566	/marketplace-model/endpoints/xendpoi/registration	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 POST	localhost:4566	/automated-reasoning-policies/xpolicy/build-workflows/xbuildw/start	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 POST	localhost:4566	/automated-reasoning-policies/xpolicy/build-workflows/xbuildw/test-workflows	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
-POST	localhost:4566	/trusted-access-programs/xprogra/account-application	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
-POST	localhost:4566	/trusted-access-programs/xprogra/organization-application	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
-POST	localhost:4566	/trusted-access-programs/xprogra/project-application/xprojec	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	S3	S3
+POST	localhost:4566	/trusted-access-programs/xprogra/account-application	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
+POST	localhost:4566	/trusted-access-programs/xprogra/organization-application	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
+POST	localhost:4566	/trusted-access-programs/xprogra/project-application/xprojec	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 POST	localhost:4566	/advanced-prompt-optimization-jobs/xjobide/stop	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 POST	localhost:4566	/evaluation-job/xjobide/stop	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
 POST	localhost:4566	/model-customization-jobs/xjobide/stop	bedrock				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrock#1.0.0	Bedrock	Bedrock
@@ -21387,6 +21387,10 @@ GET	localhost:4566	/trustanchor/key.txt	s3					RolesAnywhere	RolesAnywhere
 PUT	localhost:4566	/trustanchor/key.txt	s3	application/octet-stream		body		RolesAnywhere	RolesAnywhere
 GET	localhost:4566	/trustanchor/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	RolesAnywhere	RolesAnywhere
 HEAD	localhost:4566	/trustanchor	s3					S3	S3
+GET	localhost:4566	/trusted-access-programs/key.txt	s3					S3	S3
+PUT	localhost:4566	/trusted-access-programs/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/trusted-access-programs/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	Bedrock	Bedrock
+HEAD	localhost:4566	/trusted-access-programs	s3					S3	S3
 GET	localhost:4566	/untag/key.txt	s3					S3	S3
 PUT	localhost:4566	/untag/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/untag/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	Backup	Backup

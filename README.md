@@ -328,7 +328,7 @@ Each service links to a page with its audited operations and known gaps, generat
 
 | Service | Parity | PARITY Entries | Notes |
 |---|---|---|---|
-| [Bedrock](services/bedrock/README.md) | A | 94 | 1 gap; 3 structural gaps |
+| [Bedrock](services/bedrock/README.md) | A | 105 | 3 structural gaps |
 | [Bedrock Agent](services/bedrockagent/README.md) | A | 84 | 3 structural gaps; 2 deferred |
 | [Bedrock Runtime](services/bedrockruntime/README.md) | A | 11 | 5 structural gaps |
 | [Comprehend](services/comprehend/README.md) | A | 28 | 1 structural gap; 1 deferred |

@@ -18,17 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := bedrock.NewInMemoryBackend("000000000000", "us-east-1")
 	h := bedrock.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &bedrocksdk.Client{}, h.GetSupportedOperations(), []string{
-		"GetTrustedAccessProgram",
-		"GetTrustedAccessProgramAccountEnrollment",
-		"GetTrustedAccessProgramOrganizationEnrollment",
-		"GetTrustedAccessProgramProjectEnrollment",
-		"ListTrustedAccessPrograms",
-		"PutTrustedAccessProgramAccountEnrollment",
-		"PutTrustedAccessProgramOrganizationEnrollment",
-		"PutTrustedAccessProgramProjectEnrollment",
-		"StartTrustedAccessProgramAccountApplication",
-		"StartTrustedAccessProgramOrganizationApplication",
-		"StartTrustedAccessProgramProjectApplication",
-	})
+	sdkcheck.CheckCompleteness(t, &bedrocksdk.Client{}, h.GetSupportedOperations(), nil)
 }

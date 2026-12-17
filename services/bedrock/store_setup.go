@@ -208,6 +208,10 @@ var tableRegistrations = []func(*InMemoryBackend){
 		b.projects = store.Register(b.registry, "projects", store.New(projectsKeyFn))
 	},
 	func(b *InMemoryBackend) {
+		b.trustedAccessEnrollments = store.Register(
+			b.registry, "trustedAccessEnrollments", store.New(trustedAccessEnrollmentKeyFn))
+	},
+	func(b *InMemoryBackend) {
 		b.dataRetentionStorages = store.Register(
 			b.registry, "dataRetentionStorages", store.New(retentionStorageKeyFn))
 	},
