@@ -375,6 +375,17 @@ func parity4SupportedOperations() []string {
 		"PutOrganizationDataRetentionStorage",
 		"PutProjectDataRetentionStorage",
 		"UpdateProject",
+		opGetTrustedAccessProgram,
+		"GetTrustedAccessProgramAccountEnrollment",
+		"GetTrustedAccessProgramOrganizationEnrollment",
+		"GetTrustedAccessProgramProjectEnrollment",
+		opListTrustedAccessPrograms,
+		"PutTrustedAccessProgramAccountEnrollment",
+		"PutTrustedAccessProgramOrganizationEnrollment",
+		"PutTrustedAccessProgramProjectEnrollment",
+		"StartTrustedAccessProgramAccountApplication",
+		"StartTrustedAccessProgramOrganizationApplication",
+		"StartTrustedAccessProgramProjectApplication",
 	}
 }
 
@@ -413,7 +424,9 @@ func matchBedrockPrefixPaths(path string) bool {
 func matchBedrockNewFamilyPrefixes(path string) bool {
 	return strings.HasPrefix(path, advancedPromptOptimizationJobSingularPrefix) ||
 		strings.HasPrefix(path, resourcePolicyPath) ||
-		matchBedrockProjectPath(path)
+		matchBedrockProjectPath(path) ||
+		path == trustedAccessProgramsPath ||
+		strings.HasPrefix(path, trustedAccessProgramsPath+"/")
 }
 
 // matchBedrockProjectPath matches the project and data-retention-storage paths.
@@ -480,6 +493,10 @@ func (h *Handler) ExtractOperation(c *echo.Context) string {
 	method := c.Request().Method
 
 	if op, ok := extractProjectOperation(c.Request()); ok {
+		return op
+	}
+
+	if op, ok := extractTrustedAccessOperation(c.Request()); ok {
 		return op
 	}
 
@@ -649,6 +666,9 @@ func (h *Handler) dispatchExtended(c *echo.Context, path, method string, body []
 // AccountDataRetention, and core-bedrock ResourcePolicy route groups.
 func (h *Handler) routeNewFamilies(c *echo.Context, path, method string, body []byte) (bool, error) {
 	if ok, err := h.routeProjects(c, body); ok {
+		return true, err
+	}
+	if ok, err := h.routeTrustedAccessPrograms(c, body); ok {
 		return true, err
 	}
 	if ok, err := h.routeAdvancedPromptOptimizationJob(c, path, method, body); ok {

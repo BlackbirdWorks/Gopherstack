@@ -169,7 +169,7 @@ func TestCensusService_RealServices(t *testing.T) {
 		// so its ops could never execute. bedrock now declares
 		// GetSupportedOperations once, hand-verified by calling
 		// NewHandler(...).GetSupportedOperations() (122).
-		{name: "bedrock", total: 122, ldg: 54, listOps: 23, describe: 0, getOps: 31},
+		{name: "bedrock", total: 133, ldg: 59, listOps: 24, describe: 0, getOps: 35},
 		// gopherstack-1t0m: redshift declares GetSupportedOperations twice
 		// (Handler in handler.go, ServerlessHandler in handler_serverless.go).
 		// 198 is the union, hand-verified the same way (Handler=145,
