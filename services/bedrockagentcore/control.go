@@ -122,9 +122,15 @@ type UserIdentifier struct{ UserID, UserToken string }
 // PaymentConnectorInfo is the control-plane view of a payment connector.
 type PaymentConnectorInfo struct{ Type string }
 
+// RegistryRecordInfo is the data-plane summary of an approved registry record; Summary is the wire form.
+type RegistryRecordInfo struct{ Summary map[string]any }
+
 // Control resolves the control-plane resources the data plane operates on.
 type Control interface {
 	PaymentConnector(sc Scope, managerARN, connectorID string) (PaymentConnectorInfo, error)
+	PaymentManager(sc Scope, managerARN string) error
+	RegistryRecords(sc Scope, registry string) ([]RegistryRecordInfo, error)
+	Gateway(sc Scope, gatewayARN string) bool
 	Runtime(sc Scope, ref, qualifier string) (RuntimeInfo, error)
 	Memory(sc Scope, id string) (MemoryInfo, bool)
 	Tool(sc Scope, kind ToolKind, id string) (ToolInfo, bool)

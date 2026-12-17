@@ -116,6 +116,14 @@ func TestPaymentsFlow(t *testing.T) {
 	_, err = seam.PaymentConnector(scope, aws.ToString(mgr.PaymentManagerArn), "ghost")
 	require.ErrorIs(t, err, dataplane.ErrNotFound)
 
+	require.NoError(t, seam.PaymentManager(scope, aws.ToString(mgr.PaymentManagerArn)))
+	require.ErrorIs(
+		t,
+		seam.PaymentManager(scope, "arn:aws:bedrock-agentcore:us-east-1:000000000000:payment-manager/none"),
+		dataplane.ErrNotFound,
+	)
+	assert.False(t, seam.Gateway(scope, "arn:aws:bedrock-agentcore:us-east-1:000000000000:gateway/none"))
+
 	list, err := f.client.ListPaymentConnectors(
 		ctx,
 		&sdk.ListPaymentConnectorsInput{PaymentManagerId: mgr.PaymentManagerId},

@@ -3,6 +3,8 @@ package bedrockagentcorecontrol_test
 import (
 	"testing"
 
+	dataplane "github.com/blackbirdworks/gopherstack/services/bedrockagentcore"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	sdk "github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol"
 	"github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol/document"
@@ -434,6 +436,18 @@ func TestRegistryApprovalFlow(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, types.RegistryRecordStatusApproved, ok.Status)
+
+	seam := f.backend.DataPlane()
+	scope := dataplane.Scope{Account: testAccount, Region: "us-east-1"}
+
+	found, err := seam.RegistryRecords(scope, regID)
+	require.NoError(t, err)
+	require.Len(t, found, 1)
+	assert.Equal(t, "tool", found[0].Summary["name"])
+	assert.Equal(t, "APPROVED", found[0].Summary["status"])
+
+	_, err = seam.RegistryRecords(scope, "ghost")
+	require.ErrorIs(t, err, dataplane.ErrNotFound)
 
 	approved, err := f.client.ListRegistryRecords(
 		ctx,

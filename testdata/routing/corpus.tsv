@@ -1972,28 +1972,28 @@ POST	localhost:4566	/payments/capturePaymentIntent	bedrock-agentcore				User-Age
 POST	localhost:4566	/payments/capturePaymentIntent						S3	S3
 POST	localhost:4566	/identities/CompleteResourceTokenAuth	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/identities/CompleteResourceTokenAuth						S3	S3
-POST	localhost:4566	/ab-tests	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+POST	localhost:4566	/ab-tests	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/ab-tests						S3	S3
 POST	localhost:4566	/payments/createBuyerApprovalUrl	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/payments/createBuyerApprovalUrl						S3	S3
 POST	localhost:4566	/memories/xmemory/events	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/memories/xmemory/events						S3	S3
-POST	localhost:4566	/payments/createPaymentInstrument	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+POST	localhost:4566	/payments/createPaymentInstrument	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/payments/createPaymentInstrument						S3	S3
 POST	localhost:4566	/payments/createPaymentIntent	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/payments/createPaymentIntent						S3	S3
-POST	localhost:4566	/payments/createPaymentSession	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
-DELETE	localhost:4566	/ab-tests/xabtest	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+POST	localhost:4566	/payments/createPaymentSession	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
+DELETE	localhost:4566	/ab-tests/xabtest	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 DELETE	localhost:4566	/evaluations/batch-evaluate/xbatche	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 DELETE	localhost:4566	/capacity-providers/xcapaci/sessions/xsessio	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 DELETE	localhost:4566	/datasets/xdatase/generations/xgenera	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 DELETE	localhost:4566	/memories/xmemory/actor/xactori/sessions/xsessio/events/xeventi	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 DELETE	localhost:4566	/memories/xmemory/memoryRecords/xmemory	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
-POST	localhost:4566	/payments/deletePaymentInstrument	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
-POST	localhost:4566	/payments/deletePaymentSession	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+POST	localhost:4566	/payments/deletePaymentInstrument	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
+POST	localhost:4566	/payments/deletePaymentSession	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 DELETE	localhost:4566	/recommendations/xrecomm	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 POST	localhost:4566	/evaluations/evaluate/xevalua	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
-GET	localhost:4566	/ab-tests/xabtest	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+GET	localhost:4566	/ab-tests/xabtest	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 GET	localhost:4566	/runtimes/xagentr/invocations/.well-known/agent-card.json	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 GET	localhost:4566	/agentinsights/xagenti	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 GET	localhost:4566	/evaluations/batch-evaluate/xbatche	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
@@ -2002,10 +2002,10 @@ GET	localhost:4566	/code-interpreters/xcodein/sessions/get	bedrock-agentcore				
 GET	localhost:4566	/datasets/xdatase/generations/xgenera	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 GET	localhost:4566	/memories/xmemory/actor/xactori/sessions/xsessio/events/xeventi	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 GET	localhost:4566	/memories/xmemory/memoryRecord/xmemory	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
-POST	localhost:4566	/payments/getPaymentInstrument	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+POST	localhost:4566	/payments/getPaymentInstrument	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/payments/getPaymentInstrumentBalance	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 POST	localhost:4566	/payments/getPaymentIntent	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
-POST	localhost:4566	/payments/getPaymentSession	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+POST	localhost:4566	/payments/getPaymentSession	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 GET	localhost:4566	/recommendations/xrecomm	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 POST	localhost:4566	/identities/api-key	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/identities/oauth2/token	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
@@ -2021,7 +2021,7 @@ POST	localhost:4566	/browsers/xbrowse/sessions/invoke	bedrock-agentcore				User-
 POST	localhost:4566	/code-interpreters/xcodein/tools/invoke	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/harnesses/invoke	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
 POST	localhost:4566	/web-search/xwebsea/invoke	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
-GET	localhost:4566	/ab-tests	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+GET	localhost:4566	/ab-tests	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/memories/xmemory/actors	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 GET	localhost:4566	/agentinsights	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 GET	localhost:4566	/evaluations/batch-evaluate	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
@@ -2031,14 +2031,14 @@ GET	localhost:4566	/datasets/xdatase/generations	bedrock-agentcore				User-Agent
 POST	localhost:4566	/memories/xmemory/actor/xactori/sessions/xsessio	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/memories/xmemory/extractionJobs	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 POST	localhost:4566	/memories/xmemory/memoryRecords	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
-POST	localhost:4566	/payments/listPaymentInstruments	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
-POST	localhost:4566	/payments/listPaymentSessions	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+POST	localhost:4566	/payments/listPaymentInstruments	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
+POST	localhost:4566	/payments/listPaymentSessions	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 GET	localhost:4566	/recommendations	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	Personalize	Personalize
 POST	localhost:4566	/memories/xmemory/actor/xactori/sessions	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/payments/processPayment	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 POST	localhost:4566	/memories/xmemory/retrieve	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 PUT	localhost:4566	/browser-profiles/xprofil/save	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
-POST	localhost:4566	/registry-records/search	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+POST	localhost:4566	/registry-records/search	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/evaluations/batch-evaluate	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 PUT	localhost:4566	/browsers/xbrowse/sessions/start	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 PUT	localhost:4566	/code-interpreters/xcodein/sessions/start	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
@@ -2049,7 +2049,7 @@ POST	localhost:4566	/evaluations/batch-evaluate/xbatche/stop	bedrock-agentcore		
 PUT	localhost:4566	/browsers/xbrowse/sessions/stop	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 PUT	localhost:4566	/code-interpreters/xcodein/sessions/stop	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 POST	localhost:4566	/runtimes/xagentr/stopruntimesession	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
-PUT	localhost:4566	/ab-tests/xabtest	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
+PUT	localhost:4566	/ab-tests/xabtest	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	BedrockAgentCore	BedrockAgentCore
 PUT	localhost:4566	/agentinsights/xagenti	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 PUT	localhost:4566	/browsers/xbrowse/sessions/streams/update	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcore#1.0.0	S3	S3
 POST	localhost:4566	/datasets/xdatase/examples/add	bedrock-agentcore				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/bedrockagentcorecontrol#1.0.0	BedrockAgentCoreControl	BedrockAgentCoreControl
@@ -19423,6 +19423,10 @@ GET	localhost:4566	/_gopherstack/key.txt	s3					-	-
 PUT	localhost:4566	/_gopherstack/key.txt	s3	application/octet-stream		body		-	-
 GET	localhost:4566	/_gopherstack/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	-	-
 HEAD	localhost:4566	/_gopherstack	s3					S3	S3
+GET	localhost:4566	/ab-tests/key.txt	s3					S3	S3
+PUT	localhost:4566	/ab-tests/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/ab-tests/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
+HEAD	localhost:4566	/ab-tests	s3					S3	S3
 GET	localhost:4566	/accept-/key.txt	s3					S3	S3
 PUT	localhost:4566	/accept-/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/accept-/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
@@ -20923,6 +20927,10 @@ GET	localhost:4566	/registries/key.txt	s3					S3	S3
 PUT	localhost:4566	/registries/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/registries/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
 HEAD	localhost:4566	/registries	s3					S3	S3
+GET	localhost:4566	/registry-records/key.txt	s3					S3	S3
+PUT	localhost:4566	/registry-records/key.txt	s3	application/octet-stream		body		S3	S3
+GET	localhost:4566	/registry-records/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3
+HEAD	localhost:4566	/registry-records	s3					S3	S3
 GET	localhost:4566	/reject-/key.txt	s3					S3	S3
 PUT	localhost:4566	/reject-/key.txt	s3	application/octet-stream		body		S3	S3
 GET	localhost:4566	/reject-/key.txt					User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/s3#1.0.0	S3	S3

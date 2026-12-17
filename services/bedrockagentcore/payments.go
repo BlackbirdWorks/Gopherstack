@@ -40,6 +40,9 @@ const (
 	keyCapture          = "capture"
 	amountModeUpto      = "UPTO"
 	keyTotalAmount      = "totalAmount"
+	keyCurrency         = "currency"
+	keyVersion          = "version"
+	keyValue            = "value"
 )
 
 var (
@@ -108,7 +111,7 @@ func intentKey(account, region, manager, id string) string {
 }
 
 func parseMoney(m doc, field string) (*big.Rat, string, error) {
-	cur, val := strOf(m, "currency"), strOf(m, "value")
+	cur, val := strOf(m, keyCurrency), strOf(m, keyValue)
 
 	if !slices.Contains([]string{"USD", "EUR"}, cur) {
 		return nil, "", invalid("%s.currency must be one of USD, EUR", field)
@@ -268,22 +271,22 @@ func moneyDoc(m *Money) doc {
 		return nil
 	}
 
-	return doc{"value": m.Value, "currency": m.Currency}
+	return doc{keyValue: m.Value, keyCurrency: m.Currency}
 }
 
 func (c *PaymentCapture) toDoc() doc {
 	return doc{
 		"captureId": c.ID, "captureAmount": moneyDoc(&c.Amount), keyStatus: c.Status,
-		"partnerCaptureReference": c.PartnerRef, keyCreatedAt: isoTime(c.Created), "updatedAt": isoTime(c.Updated),
+		"partnerCaptureReference": c.PartnerRef, keyCreatedAt: isoTime(c.Created), keyUpdatedAt: isoTime(c.Updated),
 	}
 }
 
 func (pi *PaymentIntent) toDoc() doc {
 	d := doc{
-		keyIntentID: pi.ID, keyPaymentManager: pi.Manager, "version": pi.Version,
+		keyIntentID: pi.ID, keyPaymentManager: pi.Manager, keyVersion: pi.Version,
 		"buyerApprovalStatus": pi.Approval, "paymentConnectorId": pi.ConnectorID, "checkoutDetails": pi.Checkout,
 		keyStatus: pi.Status, "captureStrategy": pi.Strategy,
-		keyCreatedAt: isoTime(pi.Created), "updatedAt": isoTime(pi.Updated),
+		keyCreatedAt: isoTime(pi.Created), keyUpdatedAt: isoTime(pi.Updated),
 	}
 
 	if pi.Authorized != nil {

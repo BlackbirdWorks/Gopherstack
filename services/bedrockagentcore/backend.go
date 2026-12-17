@@ -19,19 +19,22 @@ const (
 
 // InMemoryBackend is the AgentCore data-plane state; one coarse lock guards every table.
 type InMemoryBackend struct {
-	registry       *store.Registry
-	events         *store.Table[Event]
-	records        *store.Table[MemoryRecord]
-	sessions       *store.Table[ToolSession]
-	tokens         *store.Table[AccessToken]
-	paymentIntents *store.Table[PaymentIntent]
-	mu             *lockmetrics.RWMutex
-	control        atomic.Pointer[controlBox]
-	clock          atomic.Pointer[clockBox]
-	engine         *engine
-	account        string
-	region         string
-	seq            uint64
+	registry           *store.Registry
+	events             *store.Table[Event]
+	records            *store.Table[MemoryRecord]
+	sessions           *store.Table[ToolSession]
+	tokens             *store.Table[AccessToken]
+	paymentIntents     *store.Table[PaymentIntent]
+	paymentInstruments *store.Table[PaymentInstrument]
+	paymentSessions    *store.Table[PaymentSession]
+	abTests            *store.Table[ABTest]
+	mu                 *lockmetrics.RWMutex
+	control            atomic.Pointer[controlBox]
+	clock              atomic.Pointer[clockBox]
+	engine             *engine
+	account            string
+	region             string
+	seq                uint64
 }
 
 // NewInMemoryBackend creates an empty backend.
@@ -62,6 +65,19 @@ func NewInMemoryBackend(accountID, region string) *InMemoryBackend {
 	b.tokens = store.Register(b.registry, "accessTokens", store.New(func(t *AccessToken) string { return t.Token }))
 	b.paymentIntents = store.Register(b.registry, "paymentIntents", store.New(func(p *PaymentIntent) string {
 		return intentKey(p.Account, p.Region, p.Manager, p.ID)
+	}))
+	b.paymentInstruments = store.Register(
+		b.registry,
+		"paymentInstruments",
+		store.New(func(p *PaymentInstrument) string {
+			return instrumentKey(p.Account, p.Region, p.Manager, p.ID)
+		}),
+	)
+	b.paymentSessions = store.Register(b.registry, "paymentSessions", store.New(func(p *PaymentSession) string {
+		return paymentSessionKey(p.Account, p.Region, p.Manager, p.ID)
+	}))
+	b.abTests = store.Register(b.registry, "abTests", store.New(func(t *ABTest) string {
+		return abTestKey(t.Account, t.Region, t.ID)
 	}))
 
 	return b

@@ -8,11 +8,12 @@ import (
 
 func routes() []restroute.Route {
 	const (
-		mem   = "/memories/{memoryId}"
-		ci    = "/code-interpreters/{codeInterpreterIdentifier}"
-		br    = "/browsers/{browserIdentifier}"
-		rt    = "/runtimes/{agentRuntimeArn}"
-		event = mem + "/actor/{actorId}/sessions/{sessionId}"
+		abTestPath = "/ab-tests/{abTestId}"
+		mem        = "/memories/{memoryId}"
+		ci         = "/code-interpreters/{codeInterpreterIdentifier}"
+		br         = "/browsers/{browserIdentifier}"
+		rt         = "/runtimes/{agentRuntimeArn}"
+		event      = mem + "/actor/{actorId}/sessions/{sessionId}"
 	)
 
 	return []restroute.Route{
@@ -57,6 +58,22 @@ func routes() []restroute.Route {
 		{Method: http.MethodPost, Path: "/payments/capturePaymentIntent", Op: "CapturePaymentIntent"},
 		{Method: http.MethodPost, Path: "/payments/cancelPaymentIntent", Op: "CancelPaymentIntent"},
 		{Method: http.MethodPost, Path: "/payments/createBuyerApprovalUrl", Op: "CreateBuyerApprovalUrl"},
+
+		{Method: http.MethodPost, Path: "/payments/createPaymentInstrument", Op: "CreatePaymentInstrument"},
+		{Method: http.MethodPost, Path: "/payments/getPaymentInstrument", Op: "GetPaymentInstrument"},
+		{Method: http.MethodPost, Path: "/payments/listPaymentInstruments", Op: "ListPaymentInstruments"},
+		{Method: http.MethodPost, Path: "/payments/deletePaymentInstrument", Op: "DeletePaymentInstrument"},
+		{Method: http.MethodPost, Path: "/payments/createPaymentSession", Op: "CreatePaymentSession"},
+		{Method: http.MethodPost, Path: "/payments/getPaymentSession", Op: "GetPaymentSession"},
+		{Method: http.MethodPost, Path: "/payments/listPaymentSessions", Op: "ListPaymentSessions"},
+		{Method: http.MethodPost, Path: "/payments/deletePaymentSession", Op: "DeletePaymentSession"},
+
+		{Method: http.MethodPost, Path: "/registry-records/search", Op: "SearchRegistryRecords"},
+		{Method: http.MethodPost, Path: "/ab-tests", Op: "CreateABTest"},
+		{Method: http.MethodGet, Path: "/ab-tests", Op: "ListABTests"},
+		{Method: http.MethodGet, Path: abTestPath, Op: "GetABTest"},
+		{Method: http.MethodPut, Path: abTestPath, Op: "UpdateABTest"},
+		{Method: http.MethodDelete, Path: abTestPath, Op: "DeleteABTest"},
 
 		{Method: http.MethodPost, Path: "/identities/GetWorkloadAccessToken", Op: "GetWorkloadAccessToken"},
 		{Method: http.MethodPost, Path: "/identities/GetWorkloadAccessTokenForJWT", Op: "GetWorkloadAccessTokenForJWT"},
@@ -103,6 +120,20 @@ func (b *InMemoryBackend) ops() map[string]restroute.OpFunc {
 		"CapturePaymentIntent":            b.capturePaymentIntent,
 		"CancelPaymentIntent":             b.cancelPaymentIntent,
 		"CreateBuyerApprovalUrl":          b.createBuyerApprovalURL,
+		"CreatePaymentInstrument":         b.createPaymentInstrument,
+		"GetPaymentInstrument":            b.getPaymentInstrument,
+		"ListPaymentInstruments":          b.listPaymentInstruments,
+		"DeletePaymentInstrument":         b.deletePaymentInstrument,
+		"CreatePaymentSession":            b.createPaymentSession,
+		"GetPaymentSession":               b.getPaymentSession,
+		"ListPaymentSessions":             b.listPaymentSessions,
+		"DeletePaymentSession":            b.deletePaymentSession,
+		"SearchRegistryRecords":           b.searchRegistryRecords,
+		"CreateABTest":                    b.createABTest,
+		"GetABTest":                       b.getABTest,
+		"ListABTests":                     b.listABTests,
+		"UpdateABTest":                    b.updateABTest,
+		"DeleteABTest":                    b.deleteABTest,
 		"GetWorkloadAccessToken":          b.workloadToken(noUser),
 		"GetWorkloadAccessTokenForJWT":    b.workloadToken(b.userFromJWT),
 		"GetWorkloadAccessTokenForUserId": b.workloadToken(userFromID),
