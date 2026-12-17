@@ -206,12 +206,30 @@ func (b *InMemoryBackend) federatedSignIn(
 		user, _ = b.users.Get(userKey(poolID, idp.ProviderName+"_"+subject))
 	}
 
+	paused := b.pitr.writesPaused(poolID)
+
 	if user == nil {
+		if paused {
+			return "", errRecoveryPaused(poolID)
+		}
+
 		return b.createFederatedUserLocked(pool, clientID, idp, subject, issuer, attrs)
 	}
 
 	if !user.Enabled {
 		return "", fmt.Errorf("%w: user %q account is disabled", ErrNotAuthorized, user.Username)
+	}
+
+	if paused {
+		if !federatedAttributesUnchanged(
+			user,
+			attrs,
+			addIdentity(user.Attributes[attrIdentities], idp, subject, issuer),
+		) {
+			return "", errRecoveryPaused(poolID)
+		}
+
+		return user.Username, nil
 	}
 
 	if user.Attributes == nil {
