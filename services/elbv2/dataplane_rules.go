@@ -17,6 +17,10 @@ const (
 )
 
 func (h *Handler) route(w http.ResponseWriter, req *dpRequest) {
+	if h.enforceWAF(req.r.Context(), w, req) {
+		return
+	}
+
 	rules, err := req.be.DescribeRules(req.listener.ListenerArn, nil)
 	if err != nil {
 		writeDPError(w, http.StatusServiceUnavailable, msgNoTargets)

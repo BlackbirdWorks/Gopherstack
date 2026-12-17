@@ -5159,7 +5159,7 @@ func wireStorageAndSecretsIntegrations(byName map[string]service.Registerable) {
 	wireSWFLambda(byName)
 	wireELBv2DataPlane(byName)
 	wireWorkMailDirectory(byName)
-	wireAppSyncWAF(byName)
+	wireWAF(byName)
 	wireAWSConfigTemplates(byName)
 	wireCleanRoomsGlue(byName)
 

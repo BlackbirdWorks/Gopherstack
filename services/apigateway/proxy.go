@@ -210,6 +210,10 @@ func (h *Handler) proxyHandler(apiID, stageName string) http.HandlerFunc {
 
 		obs.setStage(stage)
 
+		if h.enforceWAF(w, r, apiID, stageName) {
+			return
+		}
+
 		// Resolve the stage's deployment snapshot: real API Gateway serves the
 		// resources/methods/integrations captured at CreateDeployment time, not
 		// whatever has been edited live since (api-gateway-basic-concept.html).
