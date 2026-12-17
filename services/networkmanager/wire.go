@@ -492,14 +492,17 @@ type coreNetworkPolicyErrorWire struct {
 }
 
 type coreNetworkPolicyWire struct {
-	CreatedAt       *float64                     `json:"CreatedAt,omitempty"`
-	Alias           string                       `json:"Alias,omitempty"`
-	ChangeSetState  string                       `json:"ChangeSetState,omitempty"`
-	CoreNetworkID   string                       `json:"CoreNetworkId,omitempty"`
-	Description     string                       `json:"Description,omitempty"`
-	PolicyDocument  string                       `json:"PolicyDocument,omitempty"`
-	PolicyErrors    []coreNetworkPolicyErrorWire `json:"PolicyErrors,omitempty"`
-	PolicyVersionID int32                        `json:"PolicyVersionId,omitempty"`
+	CreatedAt           *float64                     `json:"CreatedAt,omitempty"`
+	DryRunUpdatedAt     *float64                     `json:"DryRunUpdatedAt,omitempty"`
+	DryRunState         string                       `json:"DryRunState,omitempty"`
+	DryRunFailureReason string                       `json:"DryRunFailureReason,omitempty"`
+	Alias               string                       `json:"Alias,omitempty"`
+	ChangeSetState      string                       `json:"ChangeSetState,omitempty"`
+	CoreNetworkID       string                       `json:"CoreNetworkId,omitempty"`
+	Description         string                       `json:"Description,omitempty"`
+	PolicyDocument      string                       `json:"PolicyDocument,omitempty"`
+	PolicyErrors        []coreNetworkPolicyErrorWire `json:"PolicyErrors,omitempty"`
+	PolicyVersionID     int32                        `json:"PolicyVersionId,omitempty"`
 }
 
 type coreNetworkPolicyEnvelope struct {

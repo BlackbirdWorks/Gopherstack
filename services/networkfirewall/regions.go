@@ -16,6 +16,7 @@ func (h *Handler) EnableRegions() {
 		bk.SetSubnetResolver(h.Backend.resolver())
 		bk.SetTransitionDelay(h.Backend.transitionDelay())
 		bk.SetTransitGatewayResolver(h.Backend.tgwResolver())
+		bk.SetContextStoreResolver(h.Backend.contextStoreResolver())
 		bk.SetNetworkResolver(h.Backend.netResolver())
 
 		p := NewHandler(bk)

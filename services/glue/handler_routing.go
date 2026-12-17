@@ -834,6 +834,10 @@ var glueOpBindings = []struct {
 			return service.WrapOp(h.handleGetJobBookmark)
 		},
 	},
+	{
+		name: "GetJobUpgradeAnalysis",
+		bind: func(h *Handler) service.JSONOpFunc { return service.WrapOp(h.handleGetJobUpgradeAnalysis) },
+	},
 	{name: "GetJobRun", bind: func(h *Handler) service.JSONOpFunc { return service.WrapOp(h.handleGetJobRun) }},
 	{name: "GetJobRuns", bind: func(h *Handler) service.JSONOpFunc { return service.WrapOp(h.handleGetJobRuns) }},
 	{name: "GetJobs", bind: func(h *Handler) service.JSONOpFunc { return service.WrapOp(h.handleGetJobs) }},
@@ -1325,6 +1329,14 @@ var glueOpBindings = []struct {
 		bind: func(h *Handler) service.JSONOpFunc {
 			return service.WrapOp(h.handleStartImportLabelsTaskRun)
 		},
+	},
+	{
+		name: "StartJobUpgradeAnalysis",
+		bind: func(h *Handler) service.JSONOpFunc { return service.WrapOp(h.handleStartJobUpgradeAnalysis) },
+	},
+	{
+		name: "StopJobUpgradeAnalysis",
+		bind: func(h *Handler) service.JSONOpFunc { return service.WrapOp(h.handleStopJobUpgradeAnalysis) },
 	},
 	{name: "StartJobRun", bind: func(h *Handler) service.JSONOpFunc { return service.WrapOp(h.handleStartJobRun) }},
 	{

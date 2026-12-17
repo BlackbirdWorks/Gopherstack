@@ -544,6 +544,7 @@ var tableRegistrars = map[string]func(*InMemoryBackend, string){
 	"globalInferenceGateways":        func(b *InMemoryBackend, r string) { b.globalGatewaysStore(r) },
 	"inferenceRouters":               func(b *InMemoryBackend, r string) { b.inferenceRoutersStore(r) },
 	"modelMonitorConfigs":            func(b *InMemoryBackend, r string) { b.modelMonitorConfigsStore(r) },
+	"modelMonitorExecutions":         func(b *InMemoryBackend, r string) { b.modelMonitorExecutionsStore(r) },
 	"trainingSessions":               func(b *InMemoryBackend, r string) { b.trainingSessionsStore(r) },
 	"clusterExtensions":              func(b *InMemoryBackend, r string) { b.clusterExtensionsStore(r) },
 	"clusterOperations":              func(b *InMemoryBackend, r string) { b.clusterOperationsStore(r) },

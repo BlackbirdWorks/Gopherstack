@@ -17,6 +17,7 @@ import (
 	mqbackend "github.com/blackbirdworks/gopherstack/services/mq"
 	neptunebackend "github.com/blackbirdworks/gopherstack/services/neptune"
 	networkfirewallbackend "github.com/blackbirdworks/gopherstack/services/networkfirewall"
+	networkmanagerbackend "github.com/blackbirdworks/gopherstack/services/networkmanager"
 	rambackend "github.com/blackbirdworks/gopherstack/services/ram"
 	secretsmanagerbackend "github.com/blackbirdworks/gopherstack/services/secretsmanager"
 	timestreaminfluxdbbackend "github.com/blackbirdworks/gopherstack/services/timestreaminfluxdb"
@@ -215,6 +216,11 @@ func wireSubnetLookups(byName map[string]service.Registerable) {
 	if h, hok := byName["NetworkFirewall"].(*networkfirewallbackend.Handler); hok {
 		h.SetSubnetResolver(adapter)
 		h.SetTransitGatewayResolver(adapter)
+
+		if nm, nok := byName["NetworkManager"].(*networkmanagerbackend.Handler); nok {
+			h.SetContextStoreResolver(networkFirewallContextStores{nm: nm.Backend})
+		}
+
 		h.SetNetworkResolver(firewallReferences(adapter, byName))
 	}
 
@@ -319,4 +325,38 @@ func wireMediaStoreDataContainers(byName map[string]service.Registerable) {
 	if h, hok := byName["MediaStoreData"].(*mediastoredatabackend.Handler); hok {
 		h.SetContainerResolver(mediaStoreContainers{backend: msH.Backend})
 	}
+}
+
+// networkFirewallContextStores backs Network Firewall's context store listings with Network Manager.
+type networkFirewallContextStores struct {
+	nm *networkmanagerbackend.InMemoryBackend
+}
+
+func (c networkFirewallContextStores) ContextStoresForTransitGateway(
+	transitGatewayID string,
+) []networkfirewallbackend.ContextStoreRef {
+	ids := c.nm.ContextStoreIDsForTransitGateway(transitGatewayID)
+	out := make([]networkfirewallbackend.ContextStoreRef, len(ids))
+
+	for i, id := range ids {
+		out[i] = networkfirewallbackend.ContextStoreRef{ID: id, OwnerAccount: c.nm.AccountID()}
+	}
+
+	return out
+}
+
+func (c networkFirewallContextStores) ContextStoreResources(
+	contextStoreID string,
+) []networkfirewallbackend.ContextStoreResource {
+	entries := c.nm.ContextStoreEntries(contextStoreID)
+	out := make([]networkfirewallbackend.ContextStoreResource, len(entries))
+
+	for i, e := range entries {
+		out[i] = networkfirewallbackend.ContextStoreResource{
+			ContextType: e.ContextType, PublicID: e.PublicID, Region: e.Region,
+			AvailabilityZone: e.AvailabilityZone, AttachmentType: e.AttachmentType,
+		}
+	}
+
+	return out
 }

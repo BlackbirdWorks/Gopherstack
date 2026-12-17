@@ -268,8 +268,10 @@ type MoveClusterNodesFailure struct {
 
 // MoveClusterNodesResult is the outcome of a MoveClusterNodes request.
 type MoveClusterNodesResult struct {
-	Failed     []MoveClusterNodesFailure `json:"Failed,omitempty"`
-	Successful []string                  `json:"Successful,omitempty"`
+	Failed                   []MoveClusterNodesFailure `json:"Failed,omitempty"`
+	Successful               []string                  `json:"Successful,omitempty"`
+	FailedNodeLogicalIDs     []MoveClusterNodesFailure `json:"FailedNodeLogicalIds,omitempty"`
+	SuccessfulNodeLogicalIDs []string                  `json:"SuccessfulNodeLogicalIds,omitempty"`
 }
 
 // MoveClusterNodesOptions holds MoveClusterNodes input.
@@ -309,10 +311,6 @@ func (o MoveClusterNodesOptions) validate() error {
 
 	if o.InstanceCount != nil && (*o.InstanceCount < 1 || *o.InstanceCount > moveMaxNodes) {
 		return validationErr("InstanceCount must be between 1 and %d", moveMaxNodes)
-	}
-
-	if len(o.NodeLogicalIDs) > 0 {
-		return validationErr("NodeLogicalIds are not supported: cluster nodes carry no logical IDs")
 	}
 
 	return nil
@@ -496,24 +494,21 @@ func (b *InMemoryBackend) MoveClusterNodes(
 		return nil, validationErr("the target instance group must differ from the source instance group")
 	}
 
+	byLogical := len(o.NodeLogicalIDs) > 0
+	if byLogical {
+		o.NodeIDs = o.NodeLogicalIDs
+	}
+
 	ids, failed, err := selectMoveNodesLocked(src, dst, o)
 	if err != nil {
 		return nil, err
 	}
 
 	srcBefore, dstBefore := groupCountsLocked(src), groupCountsLocked(dst)
+	moveNodesLocked(src, dst, ids, o.TargetInstanceGroup)
 
-	for _, id := range ids {
-		node := src.Nodes[id]
-		node.InstanceGroupName = o.TargetInstanceGroup
+	result := newMoveResult(ids, failed, byLogical)
 
-		if src != dst {
-			delete(src.Nodes, id)
-			adoptNodeLocked(dst, node)
-		}
-	}
-
-	result := &MoveClusterNodesResult{Successful: ids, Failed: failed}
 	b.recordMoveLocked(region, src, srcBefore, o, result)
 
 	if dst != src {
@@ -521,6 +516,26 @@ func (b *InMemoryBackend) MoveClusterNodes(
 	}
 
 	return result, nil
+}
+
+func moveNodesLocked(src, dst *Cluster, ids []string, targetGroup string) {
+	for _, id := range ids {
+		node := src.Nodes[id]
+		node.InstanceGroupName = targetGroup
+
+		if src != dst {
+			delete(src.Nodes, id)
+			adoptNodeLocked(dst, node)
+		}
+	}
+}
+
+func newMoveResult(ids []string, failed []MoveClusterNodesFailure, byLogical bool) *MoveClusterNodesResult {
+	if byLogical {
+		return &MoveClusterNodesResult{SuccessfulNodeLogicalIDs: ids, FailedNodeLogicalIDs: failed}
+	}
+
+	return &MoveClusterNodesResult{Successful: ids, Failed: failed}
 }
 
 func (b *InMemoryBackend) recordMoveLocked(
@@ -535,10 +550,29 @@ func (b *InMemoryBackend) recordMoveLocked(
 
 // marshalMoveResult renders the result for the wire.
 func marshalMoveResult(r *MoveClusterNodesResult) ([]byte, error) {
-	out := map[string]any{"Successful": r.Successful}
+	out := map[string]any{}
+	if r.SuccessfulNodeLogicalIDs != nil || r.FailedNodeLogicalIDs != nil {
+		out["SuccessfulNodeLogicalIds"] = r.SuccessfulNodeLogicalIDs
+	} else {
+		out["Successful"] = r.Successful
+	}
+
 	if len(r.Failed) > 0 {
 		out["Failed"] = r.Failed
 	}
 
+	if len(r.FailedNodeLogicalIDs) > 0 {
+		out["FailedNodeLogicalIds"] = logicalFailures(r.FailedNodeLogicalIDs)
+	}
+
 	return json.Marshal(out, jsonx.V1())
+}
+
+func logicalFailures(in []MoveClusterNodesFailure) []map[string]string {
+	out := make([]map[string]string, len(in))
+	for i, f := range in {
+		out[i] = map[string]string{"Code": f.Code, "Message": f.Message, "NodeLogicalId": f.NodeID}
+	}
+
+	return out
 }

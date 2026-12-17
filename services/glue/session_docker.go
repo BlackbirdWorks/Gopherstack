@@ -94,7 +94,7 @@ func (e *dockerSessionEngine) image(glueVersion string) string {
 	return glueImages["5.0"]
 }
 
-func sparkCommand(name string) bool { return name == "glueetl" || name == "gluestreaming" }
+func sparkCommand(name string) bool { return name == "glueetl" || name == commandStreaming }
 
 func sessionEnv(spec SessionSpec) ([]string, error) {
 	args, err := json.Marshal(spec.DefaultArguments, jsonx.V1())

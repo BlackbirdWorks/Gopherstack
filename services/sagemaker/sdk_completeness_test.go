@@ -22,9 +22,7 @@ func TestSDKCompleteness(t *testing.T) {
 		"DescribeCapacityReservation",
 		"DescribeResourceAssociations",
 		"GetCapacityReservationUsage",
-		"GetModelMonitorExecution",
 		"ListCapacityReservations",
 		"ListClusterExtensionVersions",
-		"ListModelMonitorExecutions",
 	})
 }

@@ -19,7 +19,7 @@ func TestRoundTrip_GlobalNetworkLifecycle(t *testing.T) {
 	ctx := t.Context()
 
 	require.Equal(t, "NetworkManager", h.Name())
-	require.Len(t, h.GetSupportedOperations(), 127)
+	require.Len(t, h.GetSupportedOperations(), 132)
 
 	created, err := client.CreateGlobalNetwork(ctx, &networkmanagersdk.CreateGlobalNetworkInput{
 		Description: aws.String("my network"),

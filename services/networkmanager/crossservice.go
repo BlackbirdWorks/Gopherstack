@@ -62,6 +62,27 @@ type EC2PeeringResolver interface {
 	TransitGatewayPeerAttachment(attachmentID, fromAttachmentArn string) (peerAttachmentArn string, ok bool)
 }
 
+// EC2ContextEntry is one EC2 resource behind a transit gateway, as seen by a context store.
+type EC2ContextEntry struct {
+	ContextType      string
+	PublicID         string
+	Region           string
+	AvailabilityZone string
+	AttachmentType   string
+	SegmentType      string
+}
+
+// EC2ContextResolver is an optional EC2Resolver capability listing the attachments, subnets and security groups
+// behind a transit gateway.
+type EC2ContextResolver interface {
+	TransitGatewayContexts(transitGatewayArn string) []EC2ContextEntry
+}
+
+// EC2VpcCidrResolver is an optional EC2Resolver capability returning a VPC's CIDR blocks.
+type EC2VpcCidrResolver interface {
+	VpcCidrBlocks(vpcArn string) []string
+}
+
 // EC2TransitGatewayRoute is the subset of services/ec2's
 // TransitGatewayRoute this package's route-analysis walk needs, decoupled
 // from ec2's own type so this package does not import services/ec2

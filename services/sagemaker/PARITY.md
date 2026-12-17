@@ -305,10 +305,8 @@ families:
 gaps: []
 
 items_still_open:
-  - "DescribeCapacityReservation, ListCapacityReservations, GetCapacityReservationUsage, DescribeResourceAssociations: capacity reservations have no creating operation in the SDK, so there is no backend state to read."
-  - "GetModelMonitorExecution, ListModelMonitorExecutions: no monitoring engine produces executions to read."
-  - "ListClusterExtensionVersions: the AWS-side extension catalog is not available to the emulator."
-  - "MoveClusterNodes NodeLogicalIds: nodes carry no logical IDs, so the request form is rejected with ValidationException."
+  - "DescribeCapacityReservation, ListCapacityReservations, GetCapacityReservationUsage, DescribeResourceAssociations: SageMaker Capacity Reservations (smcr- IDs) are provisioned outside the SageMaker API and the SDK has no operation that creates one (training plan reserved capacity has its own reservedCapacities resource with a different ARN type), so there is no resource to describe, list or measure and any smcr- ID or usage count would be fabricated."
+  - "ListClusterExtensionVersions: the installable version list of a HyperPod extension is AWS's own release catalog (no SDK operation publishes or reads versions, and CreateClusterExtension only echoes the version the caller names), so a version list would be invented."
 structural_gaps:
   - "Container-backed workloads need a reachable container runtime (SAGEMAKER_ENGINE=docker, or --engines=docker/auto): with the default stub engine endpoints and jobs stay control-plane objects and InvokeEndpoint returns ServiceUnavailable. Files created by containers running as root in new sub-directories of the staging area may not be removable by the emulator user."
   - "Presigned URL expiry (2026-10-07): ExpiresInSeconds/SessionExpirationDurationInSeconds are range-checked against the API reference but not enforced; the synthetic AuthorizedUrl is not served by anything that could expire or single-use it."
@@ -358,6 +356,12 @@ Probed with the AWS CLI against a built binary.
 - Open: DeleteEndpoint removes the endpoint immediately (no `Deleting` state).
 
 ## Notes
+
+### 2026-12-15: model monitor executions and node logical IDs
+
+GetModelMonitorExecution/ListModelMonitorExecutions (model_monitor_executions.go): a configuration's schedule (rate() or six-field cron()) fires from its creation time while the config is Active; executions are settled lazily on the next read or update and persisted. Each execution counts the target's invocations in its window (previous run to this run) from the runtime services in-process (sagemakerruntime for SageMakerEndpoint sources, bedrockruntime for BedrockModel, wired in internal/app/sagemaker_monitor_wiring.go) as TracesRead; sampling keeps floor(read*SamplingPercentage/100) capped by MaxRecords per criteria, in time order. The SDK does not describe the scoring; the emulator runs no LLM judge, so a scorer invocation succeeds when the recorded request and response bodies are both non-empty and fails otherwise. ReasonCode: NoTraffic (nothing read), SamplingExcludedAll (nothing sampled), AllUnevaluable (every scorer invocation failed), MostlyUnparsable (more than half failed). A run lasts one minute (InProgress until then, then Completed); Failed is never produced. Traffic history is bounded by the runtime services' own retention. Updating a config settles first, and an Inactive config skips the schedule slots it was inactive for.
+
+MoveClusterNodes NodeLogicalIds are resolved as node IDs, the convention the Batch* node operations already use (nodes carry no separate logical identifier), and reported in SuccessfulNodeLogicalIds/FailedNodeLogicalIds.
 
 **2026-10-07 (UserContext):** `CreatedBy`/`LastModifiedBy` (IamIdentity from the request principal; omitted when unresolved) on Experiment, Trial, TrialComponent, Pipeline and `AssociationSummary.CreatedBy`. The SDK documents IamIdentity for model package groups/packages/projects only, so real Studio-less callers may see `{}`; this follows the repo-wide caller-identity convention. Tests: `user_context_resources_test.go`.
 

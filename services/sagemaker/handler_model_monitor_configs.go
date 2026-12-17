@@ -1,11 +1,15 @@
 package sagemaker
 
-import "context"
+import (
+	"context"
+
+	"github.com/blackbirdworks/gopherstack/pkgs/awstime"
+)
 
 func modelMonitorConfigOpsSupported() []string {
 	return []string{
 		"CreateModelMonitorConfig", "GetModelMonitorConfig", "UpdateModelMonitorConfig",
-		"DeleteModelMonitorConfig", "ListModelMonitorConfigs",
+		"DeleteModelMonitorConfig", "ListModelMonitorConfigs", "GetModelMonitorExecution", "ListModelMonitorExecutions",
 	}
 }
 
@@ -173,4 +177,116 @@ func (h *Handler) handleListModelMonitorConfigs(ctx context.Context, body []byte
 	}
 
 	return listResp("ModelMonitorConfigSummaries", items, next)
+}
+
+type modelMonitorExecutionRequest struct {
+	ScheduledAt                 awstime.EpochTime `json:"ScheduledAt"`
+	ModelMonitorConfigNameOrArn string            `json:"ModelMonitorConfigNameOrArn"`
+}
+
+func monitorExecutionWire(x *ModelMonitorExecution) map[string]any {
+	m := map[string]any{
+		"ScheduledAt": x.ScheduledAt, "Status": x.Status, "StartedAt": x.StartedAt, "EndedAt": x.EndedAt,
+		"TracesSampled": x.TracesSampled,
+	}
+
+	if x.ReasonCode != "" {
+		m["ReasonCode"] = x.ReasonCode
+	}
+
+	return m
+}
+
+func (h *Handler) handleGetModelMonitorExecution(ctx context.Context, body []byte) ([]byte, error) {
+	req, err := decodeBody[modelMonitorExecutionRequest](body)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = requireStrings("ModelMonitorConfigNameOrArn", req.ModelMonitorConfigNameOrArn); err != nil {
+		return nil, err
+	}
+
+	if req.ScheduledAt.IsZero() {
+		return nil, validationErr("ScheduledAt is required")
+	}
+
+	x, err := h.Backend.GetModelMonitorExecution(ctx, req.ModelMonitorConfigNameOrArn, req.ScheduledAt.Time)
+	if err != nil {
+		return nil, err
+	}
+
+	m := monitorExecutionWire(x)
+	m[keyModelMonitorConfigArn] = x.ConfigArn
+	m["ModelMonitorConfigName"] = x.ConfigName
+	m["ConfigVersion"] = x.ConfigVersion
+	m["ScorerCount"] = x.ScorerCount
+	m["TracesRead"] = x.TracesRead
+
+	var run, ok, failed int64
+
+	for _, s := range x.PerScorer {
+		run += s.ScorerInvocationsRun
+		ok += s.ScorerInvocationsSucceeded
+		failed += s.ScorerInvocationsFailed
+	}
+
+	m["ScorerInvocationsRun"], m["ScorerInvocationsSucceeded"], m["ScorerInvocationsFailed"] = run, ok, failed
+
+	if x.EvalCriteriaVersion != "" {
+		m["EvalCriteriaVersion"] = x.EvalCriteriaVersion
+	}
+
+	if x.FailureReason != "" {
+		m["FailureReason"] = x.FailureReason
+	}
+
+	if len(x.PerScorer) > 0 {
+		m["PerScorer"] = x.PerScorer
+	}
+
+	return marshalWire(m)
+}
+
+type listModelMonitorExecutionsRequest struct {
+	ScheduledAfter              *awstime.EpochTime `json:"ScheduledAfter"`
+	ScheduledBefore             *awstime.EpochTime `json:"ScheduledBefore"`
+	ModelMonitorConfigNameOrArn string             `json:"ModelMonitorConfigNameOrArn"`
+	StatusEquals                string             `json:"StatusEquals"`
+	NextToken                   string             `json:"NextToken"`
+	MaxResults                  int32              `json:"MaxResults"`
+}
+
+func (h *Handler) handleListModelMonitorExecutions(ctx context.Context, body []byte) ([]byte, error) {
+	req, err := decodeBody[listModelMonitorExecutionsRequest](body)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = requireStrings("ModelMonitorConfigNameOrArn", req.ModelMonitorConfigNameOrArn); err != nil {
+		return nil, err
+	}
+
+	f := ModelMonitorExecutionFilter{StatusEquals: req.StatusEquals}
+
+	if req.ScheduledAfter != nil {
+		f.ScheduledAfter = &req.ScheduledAfter.Time
+	}
+
+	if req.ScheduledBefore != nil {
+		f.ScheduledBefore = &req.ScheduledBefore.Time
+	}
+
+	list, next, err := h.Backend.ListModelMonitorExecutions(
+		ctx, req.ModelMonitorConfigNameOrArn, f, req.NextToken, req.MaxResults)
+	if err != nil {
+		return nil, err
+	}
+
+	items := make([]map[string]any, len(list))
+	for i, x := range list {
+		items[i] = monitorExecutionWire(x)
+	}
+
+	return listResp("ModelMonitorExecutionSummaries", items, next)
 }

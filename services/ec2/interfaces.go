@@ -189,6 +189,12 @@ type Backend interface {
 
 	// SetVolumePerformance sets the IOPS and throughput (MB/s) on a volume.
 	SetVolumePerformance(volumeID string, iops, throughput int) error
+	// ResolveMultiAZStandby validates a Multi-AZ volume configuration and returns the standby zone.
+	ResolveMultiAZStandby(activeAZ, cfgType, zone, zoneID string) (string, error)
+	// SetVolumeMultiAZStandby makes a volume Multi-AZ with the given standby zone.
+	SetVolumeMultiAZStandby(volumeID, standbyAZ string) error
+	// FailoverVolumes swaps the active and standby zones of Multi-AZ volumes.
+	FailoverVolumes(volumeID, instanceID, sourceActiveAZ, sourceActiveAZID string) ([]VolumeFailover, error)
 
 	// DescribeVolumes returns volumes, optionally filtered by IDs.
 	DescribeVolumes(ids []string) []*Volume

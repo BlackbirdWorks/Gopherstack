@@ -11799,7 +11799,7 @@ GET	localhost:4566	/connect-peers/xconnec	networkmanager				User-Agent:aws-sdk-g
 GET	localhost:4566	/global-networks/xglobal/connect-peer-associations	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/context-stores/xcontex	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/context-stores/xcontex/associations/xtransi	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
-GET	localhost:4566	/context-stores/xcontex/context-version	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	S3	S3
+GET	localhost:4566	/context-stores/xcontex/context-version	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/core-networks/xcorene	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/core-networks/xcorene/core-network-change-events/xpolicy	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/core-networks/xcorene/core-network-change-sets/xpolicy	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
@@ -11832,11 +11832,11 @@ POST	localhost:4566	/nat-configurations	networkmanager				User-Agent:aws-sdk-go-
 GET	localhost:4566	/routing-policy-label/core-network/xcorene	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/attachments	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/connect-peers	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
-GET	localhost:4566	/context-stores/xcontex/context-changes	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	S3	S3
-GET	localhost:4566	/context-stores/xcontex/contexts	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	S3	S3
+GET	localhost:4566	/context-stores/xcontex/context-changes	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
+GET	localhost:4566	/context-stores/xcontex/contexts	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/context-stores/xcontex/associations	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/context-stores	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
-POST	localhost:4566	/core-networks/xcorene/core-network-dry-run-routes	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	S3	S3
+POST	localhost:4566	/core-networks/xcorene/core-network-dry-run-routes	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/core-networks/xcorene/core-network-policy-versions	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 GET	localhost:4566	/prefix-list/core-network/xcorene	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 POST	localhost:4566	/core-networks/xcorene/core-network-routing-information	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
@@ -11856,7 +11856,7 @@ POST	localhost:4566	/global-networks/xglobal/transit-gateway-registrations	netwo
 POST	localhost:4566	/attachments/xattach/reject	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 DELETE	localhost:4566	/routing-policy-label/core-network/xcorene/attachment/xattach	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 POST	localhost:4566	/core-networks/xcorene/core-network-policy-versions/xpolicy/restore	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
-POST	localhost:4566	/core-networks/xcorene/core-network-policy-versions/xpolicy/dry-run	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	S3	S3
+POST	localhost:4566	/core-networks/xcorene/core-network-policy-versions/xpolicy/dry-run	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 POST	localhost:4566	/organizations/service-access	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 POST	localhost:4566	/global-networks/xglobal/route-analyses	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	NetworkManager	NetworkManager
 POST	localhost:4566	/tags/xresour	networkmanager				User-Agent:aws-sdk-go-v2/1.41.0 ua/2.1 os/linux lang/go#1.26 api/networkmanager#1.0.0	S3	S3

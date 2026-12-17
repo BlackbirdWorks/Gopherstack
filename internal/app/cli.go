@@ -4193,6 +4193,11 @@ func wireDAXDynamoDB(ctx context.Context, daxReg, ddbReg service.Registerable) {
 	daxH.SetDynamoDBBackend(db)
 }
 
+func wireNetworkManager(byName map[string]service.Registerable) {
+	wireNetworkManagerEC2(byName["NetworkManager"], byName["EC2"])
+	wireNetworkManagerDirectConnect(byName["NetworkManager"], byName["DirectConnect"])
+}
+
 // wireComputeAndObservabilityIntegrations wires Lambda async destinations,
 // CloudWatch alarm/infra actions, Auto Scaling/ECS ELBv2 target
 // registration, and CloudWatch Logs delivery from Lambda.
@@ -4330,8 +4335,8 @@ func wireComputeAndObservabilityIntegrations(appCtx *service.AppContext, byName 
 	// DirectConnectGatewayArn) are validated against real backend state
 	// instead of accepted as opaque strings, and StartRouteAnalysis can walk
 	// real EC2 Transit Gateway route-table state.
-	wireNetworkManagerEC2(byName["NetworkManager"], byName["EC2"])
-	wireNetworkManagerDirectConnect(byName["NetworkManager"], byName["DirectConnect"])
+	wireNetworkManager(byName)
+	wireSageMakerMonitoredTraffic(byName)
 
 	// Wire ELB (Classic) → EC2/ACM/IAM so ApplySecurityGroupsToLoadBalancer/
 	// AttachLoadBalancerToSubnets validate SecurityGroups/Subnets against
@@ -4504,6 +4509,60 @@ func (a *networkManagerEC2ResolverAdapter) TransitGatewayPeerAttachment(
 	}
 
 	return "", false
+}
+
+// VpcCidrBlocks implements networkmanager.EC2VpcCidrResolver.
+func (a *networkManagerEC2ResolverAdapter) VpcCidrBlocks(vpcArn string) []string {
+	vpcs := a.regions.forARN(vpcArn).DescribeVpcs([]string{arnResourceID(vpcArn)})
+	out := make([]string, 0, len(vpcs))
+
+	for _, v := range vpcs {
+		out = append(out, v.CIDRBlock)
+	}
+
+	return out
+}
+
+// TransitGatewayContexts implements networkmanager.EC2ContextResolver: the available VPC attachments of the
+// transit gateway, their VPCs, subnets, and the security groups of the attached VPCs.
+func (a *networkManagerEC2ResolverAdapter) TransitGatewayContexts(
+	transitGatewayArn string,
+) []networkmanagerbackend.EC2ContextEntry {
+	backend := a.regions.forARN(transitGatewayArn)
+	region := arnRegion(transitGatewayArn)
+	tgwID := arnResourceID(transitGatewayArn)
+
+	var out []networkmanagerbackend.EC2ContextEntry
+
+	for _, att := range backend.DescribeTransitGatewayVpcAttachments(nil) {
+		if att.TransitGatewayID != tgwID || att.State != tgwAttachmentAvailable {
+			continue
+		}
+
+		out = append(out,
+			networkmanagerbackend.EC2ContextEntry{
+				ContextType: "Attachment", PublicID: att.TransitGatewayAttachmentID, Region: region,
+				AttachmentType: "VPC",
+			},
+			networkmanagerbackend.EC2ContextEntry{ContextType: "ResourceId", PublicID: att.VpcID, Region: region},
+		)
+
+		for _, s := range backend.DescribeSubnets(att.SubnetIDs) {
+			out = append(out, networkmanagerbackend.EC2ContextEntry{
+				ContextType: "Subnet", PublicID: s.ID, Region: region, AvailabilityZone: s.AvailabilityZone,
+			})
+		}
+
+		for _, sg := range backend.DescribeSecurityGroups(nil) {
+			if sg.VPCID == att.VpcID {
+				out = append(out, networkmanagerbackend.EC2ContextEntry{
+					ContextType: "SegmentId", PublicID: sg.ID, Region: region, SegmentType: "SecurityGroup",
+				})
+			}
+		}
+	}
+
+	return out
 }
 
 // TransitGatewayRouteTableForAttachment resolves a TGW VPC or peering attachment to
