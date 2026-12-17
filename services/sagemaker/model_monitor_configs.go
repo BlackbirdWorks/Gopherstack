@@ -78,6 +78,8 @@ type ModelMonitorConfig struct {
 	EvaluationConfig *EvaluationConfig `json:"EvaluationConfig,omitempty"`
 	Tags             map[string]string `json:"Tags,omitempty"`
 	LastUpdate       idemKey           `json:"LastUpdate"`
+
+	ExecutionsSettledThrough awstime.EpochTime `json:"ExecutionsSettledThrough,omitzero"`
 	idemKey
 	Arn            string                     `json:"ModelMonitorConfigArn"`
 	Name           string                     `json:"ModelMonitorConfigName"`
@@ -333,6 +335,8 @@ func (b *InMemoryBackend) UpdateModelMonitorConfig(
 		return cloneModelMonitorConfig(c), nil
 	}
 
+	b.settleMonitorExecutionsLocked(region, c, time.Now())
+
 	if opts.Enabled != nil {
 		c.Status = monitorStatusInactive
 		if *opts.Enabled {
@@ -373,6 +377,7 @@ func (b *InMemoryBackend) DeleteModelMonitorConfig(ctx context.Context, nameOrAr
 
 	name := c.Name
 	c.Status = monitorStatusDeleting
+	b.deleteMonitorExecutionsLocked(region, name)
 	b.advanceLocked("DeleteModelMonitorConfig.transition", func() {
 		if cur, ok := b.modelMonitorConfigsStore(region).Get(name); ok && cur.Status == monitorStatusDeleting {
 			b.modelMonitorConfigsStore(region).Delete(name)

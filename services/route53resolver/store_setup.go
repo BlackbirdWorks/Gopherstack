@@ -108,6 +108,9 @@ func registerAllTables(b *InMemoryBackend) {
 	b.firewallRules = store.Register(b.registry, "firewallRules", store.New(firewallRuleKeyFn))
 	b.firewallRulesByRegion = b.firewallRules.AddIndex("byRegion", firewallRuleRegionFn)
 
+	b.autoAllowlistDomains = store.Register(b.registry, "autoAllowlistDomains", store.New(autoAllowlistDomainKey))
+	b.autoAllowlistDomainsByRule = b.autoAllowlistDomains.AddIndex("byRule", autoAllowlistDomainRuleKey)
+
 	b.outpostResolvers = store.Register(b.registry, "outpostResolvers", store.New(outpostResolverKeyFn))
 	b.outpostResolversByRegion = b.outpostResolvers.AddIndex("byRegion", outpostResolverRegionFn)
 

@@ -52,6 +52,7 @@ func (r *DNSResolver) Intercept(src net.Addr, req *dns.Msg, local func() *dns.Ms
 	ctx := context.WithValue(context.Background(), regionContextKey{}, region)
 
 	resp, fw := r.applyFirewall(ctx, vpcID, req, name, q.Qtype)
+	r.b.observeFirewallQuery(ctx, vpcID, name, resp != nil)
 	if resp == nil {
 		resp = r.resolve(ctx, region, vpcID, req, name, local)
 	}

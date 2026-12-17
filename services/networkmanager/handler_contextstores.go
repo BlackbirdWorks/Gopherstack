@@ -126,6 +126,18 @@ func (h *Handler) contextStoreRoutes() []route {
 			method: http.MethodGet, pattern: []string{segContextStores, idParam, segAssociations},
 			op: "ListContextStoreAssociations", fn: h.dispatchListContextStoreAssociations,
 		},
+		{
+			method: http.MethodGet, pattern: []string{segContextStores, idParam, "context-version"},
+			op: "GetContextVersion", fn: h.dispatchGetContextVersion,
+		},
+		{
+			method: http.MethodGet, pattern: []string{segContextStores, idParam, "contexts"},
+			op: "ListContexts", fn: h.dispatchListContexts,
+		},
+		{
+			method: http.MethodGet, pattern: []string{segContextStores, idParam, "context-changes"},
+			op: "ListContextChanges", fn: h.dispatchListContextChanges,
+		},
 	}
 }
 
@@ -286,4 +298,93 @@ func (h *Handler) dispatchListContextStoreAssociations(
 	}
 
 	return marshalResponse(listContextStoreAssociationsResponse{ContextStoreAssociations: out, NextToken: p.Next})
+}
+
+type contextEntryWire struct {
+	AttachmentType   string `json:"AttachmentType,omitempty"`
+	AvailabilityZone string `json:"AvailabilityZone,omitempty"`
+	ContextID        string `json:"ContextId"`
+	ContextType      string `json:"ContextType"`
+	PublicID         string `json:"PublicId"`
+	Region           string `json:"Region"`
+	SegmentType      string `json:"SegmentType,omitempty"`
+}
+
+type contextChangeWire struct {
+	ChangeType string           `json:"ChangeType"`
+	Context    contextEntryWire `json:"Context"`
+}
+
+type getContextVersionResponse struct {
+	VersionID string `json:"VersionId"`
+}
+
+type listContextsResponse struct {
+	NextToken string             `json:"NextToken,omitempty"`
+	VersionID string             `json:"VersionId"`
+	Contexts  []contextEntryWire `json:"Contexts"`
+}
+
+type listContextChangesResponse struct {
+	NextToken      string              `json:"NextToken,omitempty"`
+	FromVersionID  string              `json:"FromVersionId"`
+	ToVersionID    string              `json:"ToVersionId"`
+	ContextChanges []contextChangeWire `json:"ContextChanges"`
+}
+
+func toContextEntryWire(e ContextEntry) contextEntryWire {
+	return contextEntryWire{
+		AttachmentType: e.AttachmentType, AvailabilityZone: e.AvailabilityZone, ContextID: e.ContextID,
+		ContextType: e.ContextType, PublicID: e.PublicID, Region: e.Region, SegmentType: e.SegmentType,
+	}
+}
+
+func (h *Handler) dispatchGetContextVersion(
+	_ context.Context, _ *http.Request, params routeParams, _ []byte,
+) ([]byte, error) {
+	v, err := h.Backend.GetContextVersion(params["ContextStoreId"])
+	if err != nil {
+		return nil, err
+	}
+
+	return marshalResponse(getContextVersionResponse{VersionID: v})
+}
+
+func (h *Handler) dispatchListContexts(
+	_ context.Context, r *http.Request, params routeParams, _ []byte,
+) ([]byte, error) {
+	q := r.URL.Query()
+
+	p, version, err := h.Backend.ListContexts(params["ContextStoreId"], queryNextToken(q), queryMaxResults(q))
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]contextEntryWire, len(p.Data))
+	for i, e := range p.Data {
+		out[i] = toContextEntryWire(e)
+	}
+
+	return marshalResponse(listContextsResponse{Contexts: out, NextToken: p.Next, VersionID: version})
+}
+
+func (h *Handler) dispatchListContextChanges(
+	_ context.Context, r *http.Request, params routeParams, _ []byte,
+) ([]byte, error) {
+	q := r.URL.Query()
+
+	p, from, to, err := h.Backend.ListContextChanges(
+		params["ContextStoreId"], q.Get("fromVersionId"), queryNextToken(q), queryMaxResults(q))
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]contextChangeWire, len(p.Data))
+	for i, c := range p.Data {
+		out[i] = contextChangeWire{ChangeType: c.ChangeType, Context: toContextEntryWire(c.Context)}
+	}
+
+	return marshalResponse(listContextChangesResponse{
+		ContextChanges: out, NextToken: p.Next, FromVersionID: from, ToVersionID: to,
+	})
 }

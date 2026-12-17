@@ -89,6 +89,9 @@ type StorageBackend interface {
 	GetJobs() []*Job
 	UpdateJob(name string, input Job) error
 	DeleteJob(name string) error
+	StartJobUpgradeAnalysis(jobName, analysisID, consent string) (string, error)
+	GetJobUpgradeAnalysis(jobName, analysisID string) (*JobUpgradeAnalysis, error)
+	StopJobUpgradeAnalysis(jobName, analysisID string) error
 	UpdateJobFromSourceControl(jobName string, details SourceControlDetails) error
 	UpdateSourceControlFromJob(jobName string, details SourceControlDetails) error
 

@@ -52,7 +52,12 @@ func (r *DNSResolver) applyFirewall(
 
 func (r *DNSResolver) matchFirewallRule(ctx context.Context, groupID, name string, qtype uint16) *FirewallRule {
 	for _, rule := range r.b.ListFirewallRules(ctx, groupID) {
-		if rule.FirewallDomainListID == "" {
+		listID := rule.FirewallDomainListID
+		if listID == "" {
+			listID = rule.AutoAllowlistDomainListID
+		}
+
+		if listID == "" {
 			continue
 		}
 
@@ -60,7 +65,7 @@ func (r *DNSResolver) matchFirewallRule(ctx context.Context, groupID, name strin
 			continue
 		}
 
-		domains, err := r.b.ListFirewallDomains(ctx, rule.FirewallDomainListID)
+		domains, err := r.b.ListFirewallDomains(ctx, listID)
 		if err == nil && domainListMatches(domains, name) {
 			return rule
 		}

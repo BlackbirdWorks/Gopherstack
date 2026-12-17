@@ -180,6 +180,10 @@ func (h *Handler) handleError(_ context.Context, c *echo.Context, _ string, err 
 		payload := errorPayload("ValidationException", msg)
 
 		return c.JSONBlob(http.StatusBadRequest, payload)
+	case errors.Is(err, ErrConflict):
+		payload := errorPayload("ConflictException", msg)
+
+		return c.JSONBlob(http.StatusBadRequest, payload)
 	// route53resolver@v1.48.4 splits its bad-request vocabulary by resource
 	// family: the singular Resolver* ops model InvalidRequestException (see
 	// ErrValidation) while the Firewall/Outpost ops and the three Batch*
@@ -203,7 +207,11 @@ func (h *Handler) handleError(_ context.Context, c *echo.Context, _ string, err 
 func wireMessage(err error) string {
 	msg := err.Error()
 
-	for _, s := range []error{ErrNotFound, ErrAlreadyExists, ErrValidation, ErrInvalidParameter, ErrBatchValidation} {
+	sentinels := []error{
+		ErrNotFound, ErrAlreadyExists, ErrValidation, ErrInvalidParameter, ErrBatchValidation, ErrConflict,
+	}
+
+	for _, s := range sentinels {
 		if errors.Is(err, s) {
 			return strings.TrimPrefix(msg, s.Error()+": ")
 		}

@@ -9,17 +9,15 @@
 | --- | --- |
 | PARITY entries audited | 70 (70 ok) |
 | Feature families | 34 (10 ok, 24 partial) |
-| Known gaps | 4 |
+| Known gaps | 2 |
 | Structural gaps (can't be emulated) | 19 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- DescribeCapacityReservation, ListCapacityReservations, GetCapacityReservationUsage, DescribeResourceAssociations: capacity reservations have no creating operation in the SDK, so there is no backend state to read.
-- GetModelMonitorExecution, ListModelMonitorExecutions: no monitoring engine produces executions to read.
-- ListClusterExtensionVersions: the AWS-side extension catalog is not available to the emulator.
-- MoveClusterNodes NodeLogicalIds: nodes carry no logical IDs, so the request form is rejected with ValidationException.
+- DescribeCapacityReservation, ListCapacityReservations, GetCapacityReservationUsage, DescribeResourceAssociations: SageMaker Capacity Reservations (smcr- IDs) are provisioned outside the SageMaker API and the SDK has no operation that creates one (training plan reserved capacity has its own reservedCapacities resource with a different ARN type), so there is no resource to describe, list or measure and any smcr- ID or usage count would be fabricated.
+- ListClusterExtensionVersions: the installable version list of a HyperPod extension is AWS's own release catalog (no SDK operation publishes or reads versions, and CreateClusterExtension only echoes the version the caller names), so a version list would be invented.
 
 ### Structural gaps
 

@@ -20,18 +20,19 @@ import (
 // tagged union (FirewallAdvancedContentCategory/FirewallAdvancedThreatCategory/
 // PartnerThreatProtection) is intentionally not modeled -- see PARITY.md.
 type CreateFirewallRuleParams struct {
-	FirewallRuleGroupID             string
-	Name                            string
-	Action                          string
+	AutoAllowlist                   *AutoAllowlistParams
+	Qtype                           string
+	CreatorRequestID                string
 	BlockResponse                   string
 	BlockOverrideDomain             string
 	BlockOverrideDNSType            string
-	Qtype                           string
+	FirewallRuleGroupID             string
 	ConfidenceThreshold             string
-	CreatorRequestID                string
+	Action                          string
 	FirewallDomainListID            string
 	DNSThreatProtection             string
 	FirewallDomainRedirectionAction string
+	Name                            string
 	BlockOverrideTTL                int32
 	Priority                        int32
 }
@@ -240,19 +241,7 @@ func (b *InMemoryBackend) CreateFirewallRule(ctx context.Context, p CreateFirewa
 	}
 	regionRules := b.firewallRulesByRegion.Get(region)
 
-	if err := validateFirewallRuleBlockOverride(p); err != nil {
-		return nil, err
-	}
-
-	if err := validateFirewallRuleMatchSource(p); err != nil {
-		return nil, err
-	}
-
-	if err := validateFirewallRuleConfidenceThreshold(p); err != nil {
-		return nil, err
-	}
-
-	if err := validateFirewallDomainRedirectionAction(p.FirewallDomainRedirectionAction); err != nil {
+	if err := b.validateCreateFirewallRule(region, p, regionRules); err != nil {
 		return nil, err
 	}
 
@@ -279,7 +268,7 @@ func (b *InMemoryBackend) CreateFirewallRule(ctx context.Context, p CreateFirewa
 	// system-generated FirewallThreatProtectionId instead (see
 	// CreateFirewallRuleParams's doc comment).
 	var threatProtectionID string
-	if p.DNSThreatProtection != "" {
+	if p.DNSThreatProtection != "" || p.AutoAllowlist != nil {
 		threatProtectionID = awsid.New("rslvr-ftp-")
 	}
 
@@ -308,14 +297,38 @@ func (b *InMemoryBackend) CreateFirewallRule(ctx context.Context, p CreateFirewa
 		Priority:                        p.Priority,
 		Region:                          region,
 	}
+	if p.AutoAllowlist != nil {
+		b.attachAutoAllowlistLocked(region, rule, p.AutoAllowlist)
+	}
+
 	b.firewallRules.Put(rule)
 
 	// Increment rule count on the group.
 	group.RuleCount++
 
-	cp := *rule
+	return b.ruleView(rule), nil
+}
 
-	return &cp, nil
+func (b *InMemoryBackend) validateCreateFirewallRule(
+	region string, p CreateFirewallRuleParams, regionRules []*FirewallRule,
+) error {
+	if p.AutoAllowlist != nil {
+		return b.validateAutoAllowlistCreate(region, p, regionRules)
+	}
+
+	if err := validateFirewallRuleBlockOverride(p); err != nil {
+		return err
+	}
+
+	if err := validateFirewallRuleMatchSource(p); err != nil {
+		return err
+	}
+
+	if err := validateFirewallRuleConfidenceThreshold(p); err != nil {
+		return err
+	}
+
+	return validateFirewallDomainRedirectionAction(p.FirewallDomainRedirectionAction)
 }
 
 // AddFirewallRuleInternal adds a firewall rule directly to the backend (demo seed helper).
@@ -462,14 +475,15 @@ func (b *InMemoryBackend) DeleteFirewallRule(
 			firewallRuleGroupID,
 		)
 	}
-	cp := *rule
+	cp := b.ruleView(rule)
 	grp, exists := b.firewallRuleGroups.Get(regionalKey(region, rule.FirewallRuleGroupID))
 	if exists && grp.RuleCount > 0 {
 		grp.RuleCount--
 	}
 	b.firewallRules.Delete(regionalKey(region, rule.ID))
+	b.deleteAutoAllowlistLocked(region, rule)
 
-	return &cp, nil
+	return cp, nil
 }
 
 // UpdateFirewallRuleParams holds all updatable fields for a firewall rule.
@@ -535,11 +549,17 @@ func (b *InMemoryBackend) UpdateFirewallRule(ctx context.Context, p UpdateFirewa
 		return nil, matchSourceErr
 	}
 
-	applyFirewallRuleUpdate(rule, p)
-	rule.ModificationTime = currentTime()
-	cp := *rule
+	if rule.AutoAllowlistDomainListID != "" {
+		if autoErr := b.validateAutoAllowlistUpdate(rule, p); autoErr != nil {
+			return nil, autoErr
+		}
+	}
 
-	return &cp, nil
+	applyFirewallRuleUpdate(rule, p)
+	b.renameAutoAllowlistLocked(region, rule)
+	rule.ModificationTime = currentTime()
+
+	return b.ruleView(rule), nil
 }
 
 // applyFirewallRuleUpdate mutates rule in place with every non-zero
@@ -590,8 +610,7 @@ func (b *InMemoryBackend) ListFirewallRules(ctx context.Context, firewallRuleGro
 		if firewallRuleGroupID != "" && r.FirewallRuleGroupID != firewallRuleGroupID {
 			continue
 		}
-		cp := *r
-		list = append(list, &cp)
+		list = append(list, b.ruleView(r))
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].Priority < list[j].Priority })
 

@@ -20,11 +20,5 @@ func TestSDKCompleteness(t *testing.T) {
 	t.Cleanup(backend.Close)
 
 	h := networkmanager.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &networkmanagersdk.Client{}, h.GetSupportedOperations(), []string{
-		"GetContextVersion",
-		"ListContextChanges",
-		"ListContexts",
-		"ListCoreNetworkDryRunRoutes",
-		"StartCoreNetworkPolicyDryRun",
-	})
+	sdkcheck.CheckCompleteness(t, &networkmanagersdk.Client{}, h.GetSupportedOperations(), nil)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"time"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/service"
 	svcTags "github.com/blackbirdworks/gopherstack/pkgs/tags"
@@ -20,6 +21,7 @@ type firewallDomainListOutput struct {
 	ManagedOwnerName string `json:"ManagedOwnerName,omitempty"`
 	CreationTime     string `json:"CreationTime,omitempty"`
 	ModificationTime string `json:"ModificationTime,omitempty"`
+	ManagedListType  string `json:"ManagedListType,omitempty"`
 	DomainCount      int32  `json:"DomainCount"`
 }
 
@@ -45,6 +47,7 @@ func firewallDomainListToOutput(dl *FirewallDomainList) firewallDomainListOutput
 		ManagedOwnerName: dl.ManagedOwnerName,
 		CreationTime:     dl.CreationTime,
 		ModificationTime: dl.ModificationTime,
+		ManagedListType:  dl.ManagedListType,
 	}
 }
 
@@ -62,6 +65,11 @@ type firewallDomainListMetadataOutput struct {
 	Name             string `json:"Name"`
 	CreatorRequestID string `json:"CreatorRequestId"`
 	ManagedOwnerName string `json:"ManagedOwnerName,omitempty"`
+
+	ManagedListType            string `json:"ManagedListType,omitempty"`
+	FirewallRuleGroupID        string `json:"FirewallRuleGroupId,omitempty"`
+	FirewallThreatProtectionID string `json:"FirewallThreatProtectionId,omitempty"`
+	Status                     string `json:"Status,omitempty"`
 }
 
 func firewallDomainListToMetadataOutput(dl *FirewallDomainList) firewallDomainListMetadataOutput {
@@ -71,7 +79,20 @@ func firewallDomainListToMetadataOutput(dl *FirewallDomainList) firewallDomainLi
 		Name:             dl.Name,
 		CreatorRequestID: dl.CreatorRequestID,
 		ManagedOwnerName: dl.ManagedOwnerName,
+
+		ManagedListType:            dl.ManagedListType,
+		FirewallRuleGroupID:        dl.FirewallRuleGroupID,
+		FirewallThreatProtectionID: dl.FirewallThreatProtectionID,
+		Status:                     metadataStatus(dl),
 	}
+}
+
+func metadataStatus(dl *FirewallDomainList) string {
+	if dl.ManagedListType == "" {
+		return ""
+	}
+
+	return dl.Status
 }
 
 func (h *Handler) handleCreateFirewallDomainList(
@@ -176,6 +197,69 @@ func (h *Handler) handleListFirewallDomainLists(
 	data, next := paginate(items, in.NextToken, in.MaxResults, defaultPageSizeLarge)
 
 	return &listFirewallDomainListsOutput{FirewallDomainLists: data, NextToken: next}, nil
+}
+
+// --- ListFirewallRuleDomains ---
+
+type listFirewallRuleDomainsQueryOptions struct {
+	DomainNameFilter string `json:"DomainNameFilter"`
+	DomainStatus     string `json:"DomainStatus"`
+	SortBy           string `json:"SortBy"`
+	SortOrder        string `json:"SortOrder"`
+}
+
+type listFirewallRuleDomainsInput struct {
+	QueryOptions               *listFirewallRuleDomainsQueryOptions `json:"QueryOptions"`
+	FirewallRuleGroupID        string                               `json:"FirewallRuleGroupId"`
+	FirewallDomainListID       string                               `json:"FirewallDomainListId"`
+	FirewallThreatProtectionID string                               `json:"FirewallThreatProtectionId"`
+	NextToken                  string                               `json:"NextToken"`
+	MaxResults                 int32                                `json:"MaxResults"`
+}
+
+type firewallRuleDomainOutput struct {
+	AddedTime          string `json:"AddedTime"`
+	DomainName         string `json:"DomainName"`
+	DomainStatus       string `json:"DomainStatus"`
+	Last24HourRequests int64  `json:"Last24HourRequests"`
+	TotalRequests      int64  `json:"TotalRequests"`
+}
+
+type listFirewallRuleDomainsOutput struct {
+	NextToken *string                    `json:"NextToken,omitempty"`
+	Domains   []firewallRuleDomainOutput `json:"Domains"`
+}
+
+func (h *Handler) handleListFirewallRuleDomains(
+	ctx context.Context,
+	in *listFirewallRuleDomainsInput,
+) (*listFirewallRuleDomainsOutput, error) {
+	p := ListFirewallRuleDomainsParams{
+		FirewallRuleGroupID:        in.FirewallRuleGroupID,
+		FirewallDomainListID:       in.FirewallDomainListID,
+		FirewallThreatProtectionID: in.FirewallThreatProtectionID,
+	}
+	if q := in.QueryOptions; q != nil {
+		p.DomainNameFilter, p.DomainStatus, p.SortBy, p.SortOrder = q.DomainNameFilter, q.DomainStatus, q.SortBy, q.SortOrder
+	}
+
+	rows, err := h.Backend.ListFirewallRuleDomains(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+
+	items := mapSlice(rows, func(r FirewallRuleDomain) firewallRuleDomainOutput {
+		return firewallRuleDomainOutput{
+			AddedTime:          r.AddedTime.UTC().Format(time.RFC3339),
+			DomainName:         r.DomainName,
+			DomainStatus:       r.DomainStatus,
+			Last24HourRequests: r.Last24HourRequests,
+			TotalRequests:      r.TotalRequests,
+		}
+	})
+	data, next := paginate(items, in.NextToken, in.MaxResults, defaultPageSizeLarge)
+
+	return &listFirewallRuleDomainsOutput{Domains: data, NextToken: next}, nil
 }
 
 // --- ListFirewallDomains ---
@@ -285,6 +369,7 @@ func (h *Handler) opsFirewallDomainLists() map[string]service.JSONOpFunc {
 		"ImportFirewallDomains":    service.WrapOp(h.handleImportFirewallDomains),
 		"ListFirewallDomainLists":  service.WrapOp(h.handleListFirewallDomainLists),
 		"ListFirewallDomains":      service.WrapOp(h.handleListFirewallDomains),
+		"ListFirewallRuleDomains":  service.WrapOp(h.handleListFirewallRuleDomains),
 		"UpdateFirewallDomains":    service.WrapOp(h.handleUpdateFirewallDomains),
 	}
 }

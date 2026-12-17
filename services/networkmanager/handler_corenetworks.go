@@ -96,6 +96,18 @@ func (h *Handler) corePolicyRoutes() []route {
 			fn: h.dispatchRestoreCoreNetworkPolicyVersion,
 		},
 		{
+			method:  http.MethodPost,
+			pattern: []string{segCoreNetworks, paramCoreNetworkID, segPolicyVersions, paramPolicyVersionID, "dry-run"},
+			op:      "StartCoreNetworkPolicyDryRun",
+			fn:      h.dispatchStartCoreNetworkPolicyDryRun,
+		},
+		{
+			method:  http.MethodPost,
+			pattern: []string{segCoreNetworks, paramCoreNetworkID, "core-network-dry-run-routes"},
+			op:      "ListCoreNetworkDryRunRoutes",
+			fn:      h.dispatchListCoreNetworkDryRunRoutes,
+		},
+		{
 			method:  http.MethodGet,
 			pattern: []string{segCoreNetworks, paramCoreNetworkID, "core-network-change-sets", paramPolicyVersionID},
 			op:      "GetCoreNetworkChangeSet",
@@ -617,4 +629,113 @@ func (h *Handler) dispatchListAttachmentRoutingPolicyAssociations(
 	return marshalResponse(listAttachmentRoutingPolicyAssociationsResponse{
 		AttachmentRoutingPolicyAssociations: out, NextToken: p.Next,
 	})
+}
+
+type startCoreNetworkPolicyDryRunReq struct {
+	ClientToken string `json:"ClientToken,omitempty"`
+}
+
+type startCoreNetworkPolicyDryRunResponse struct {
+	CoreNetworkID   string `json:"CoreNetworkId"`
+	DryRunState     string `json:"DryRunState"`
+	PolicyVersionID int32  `json:"PolicyVersionId"`
+}
+
+type listCoreNetworkDryRunRoutesReq struct {
+	DestinationFilters       map[string][]string `json:"DestinationFilters,omitempty"`
+	EdgeLocation             string              `json:"EdgeLocation,omitempty"`
+	NetworkFunctionGroupName string              `json:"NetworkFunctionGroupName,omitempty"`
+	SegmentName              string              `json:"SegmentName,omitempty"`
+	ExactCidrMatches         []string            `json:"ExactCidrMatches,omitempty"`
+	LongestPrefixMatches     []string            `json:"LongestPrefixMatches,omitempty"`
+	SubnetOfMatches          []string            `json:"SubnetOfMatches,omitempty"`
+	SupernetOfMatches        []string            `json:"SupernetOfMatches,omitempty"`
+	PrefixListIDs            []string            `json:"PrefixListIds,omitempty"`
+	States                   []string            `json:"States,omitempty"`
+	Types                    []string            `json:"Types,omitempty"`
+	DryRunChangeStates       []string            `json:"DryRunChangeStates,omitempty"`
+	PolicyVersionID          int32               `json:"PolicyVersionId"`
+	IsOverlappingRoute       bool                `json:"IsOverlappingRoute,omitempty"`
+}
+
+type networkRouteDestinationWire struct {
+	CoreNetworkAttachmentID  string `json:"CoreNetworkAttachmentId,omitempty"`
+	EdgeLocation             string `json:"EdgeLocation,omitempty"`
+	NetworkFunctionGroupName string `json:"NetworkFunctionGroupName,omitempty"`
+	ResourceID               string `json:"ResourceId,omitempty"`
+	ResourceType             string `json:"ResourceType,omitempty"`
+	SegmentName              string `json:"SegmentName,omitempty"`
+}
+
+type dryRunNetworkRouteWire struct {
+	DestinationCidrBlock string                        `json:"DestinationCidrBlock"`
+	DryRunChangeState    string                        `json:"DryRunChangeState"`
+	State                string                        `json:"State"`
+	Type                 string                        `json:"Type"`
+	Destinations         []networkRouteDestinationWire `json:"Destinations"`
+	IsOverlappingRoute   bool                          `json:"IsOverlappingRoute"`
+}
+
+type listCoreNetworkDryRunRoutesResponse struct {
+	NextToken     string                   `json:"NextToken,omitempty"`
+	NetworkRoutes []dryRunNetworkRouteWire `json:"NetworkRoutes"`
+}
+
+func (h *Handler) dispatchStartCoreNetworkPolicyDryRun(
+	_ context.Context, _ *http.Request, params routeParams, body []byte,
+) ([]byte, error) {
+	var req startCoreNetworkPolicyDryRunReq
+	if err := decodeJSONBody(body, &req); err != nil {
+		return nil, err
+	}
+
+	version := parsePolicyVersionID(params["PolicyVersionId"])
+
+	state, err := h.Backend.StartCoreNetworkPolicyDryRun(params["CoreNetworkId"], version, req.ClientToken)
+	if err != nil {
+		return nil, err
+	}
+
+	return marshalResponse(startCoreNetworkPolicyDryRunResponse{
+		CoreNetworkID: params["CoreNetworkId"], DryRunState: state, PolicyVersionID: version,
+	})
+}
+
+func (h *Handler) dispatchListCoreNetworkDryRunRoutes(
+	_ context.Context, r *http.Request, params routeParams, body []byte,
+) ([]byte, error) {
+	var req listCoreNetworkDryRunRoutesReq
+	if err := decodeJSONBody(body, &req); err != nil {
+		return nil, err
+	}
+
+	q := r.URL.Query()
+	f := &DryRunRouteFilter{
+		DestinationFilters: req.DestinationFilters, EdgeLocation: req.EdgeLocation, SegmentName: req.SegmentName,
+		NetworkFunctionGroupName: req.NetworkFunctionGroupName, ExactCidrMatches: req.ExactCidrMatches,
+		LongestPrefixMatches: req.LongestPrefixMatches, SubnetOfMatches: req.SubnetOfMatches,
+		SupernetOfMatches: req.SupernetOfMatches, PrefixListIDs: req.PrefixListIDs, States: req.States,
+		Types: req.Types, DryRunChangeStates: req.DryRunChangeStates, IsOverlappingRoute: req.IsOverlappingRoute,
+	}
+
+	p, err := h.Backend.ListCoreNetworkDryRunRoutes(
+		params["CoreNetworkId"], req.PolicyVersionID, f, queryNextToken(q), queryMaxResults(q))
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]dryRunNetworkRouteWire, len(p.Data))
+	for i, r := range p.Data {
+		dests := make([]networkRouteDestinationWire, len(r.Dests))
+		for j, d := range r.Dests {
+			dests[j] = networkRouteDestinationWire(d)
+		}
+
+		out[i] = dryRunNetworkRouteWire{
+			DestinationCidrBlock: r.Cidr, Destinations: dests, DryRunChangeState: r.ChangeState,
+			IsOverlappingRoute: r.Overlapping, State: r.State, Type: r.Type,
+		}
+	}
+
+	return marshalResponse(listCoreNetworkDryRunRoutesResponse{NetworkRoutes: out, NextToken: p.Next})
 }

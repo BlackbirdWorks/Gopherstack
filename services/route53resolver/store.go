@@ -60,6 +60,8 @@ type InMemoryBackend struct {
 	firewallRules                         *store.Table[FirewallRule]
 	firewallRulesByRegion                 *store.Index[FirewallRule]
 	outpostResolvers                      *store.Table[OutpostResolver]
+	autoAllowlistDomains                  *store.Table[AutoAllowlistDomain]
+	autoAllowlistDomainsByRule            *store.Index[AutoAllowlistDomain]
 	clock                                 func() time.Time
 	mu                                    *lockmetrics.RWMutex
 	resolverDnssecConfigsByRegion         *store.Index[ResolverDnssecConfig]
@@ -76,6 +78,7 @@ type InMemoryBackend struct {
 	// tags and the policy maps are plain region-nested maps (not store.Table): their values are
 	// not *T, so store.Table's map[string]*V shape does not fit (see store_setup.go).
 	tags                      map[string]map[string][]svcTags.KV
+	queryHistory              map[string]map[string][]hourCount
 	firewallRuleGroupPolicies map[string]map[string]string
 	queryLogConfigPolicies    map[string]map[string]string
 	resolverRulePolicies      map[string]map[string]string
@@ -88,6 +91,7 @@ func NewInMemoryBackend(accountID, region string) *InMemoryBackend {
 	b := &InMemoryBackend{
 		registry:                  store.NewRegistry(),
 		tags:                      make(map[string]map[string][]svcTags.KV),
+		queryHistory:              make(map[string]map[string][]hourCount),
 		firewallRuleGroupPolicies: make(map[string]map[string]string),
 		queryLogConfigPolicies:    make(map[string]map[string]string),
 		resolverRulePolicies:      make(map[string]map[string]string),
@@ -115,6 +119,7 @@ func (b *InMemoryBackend) Reset() {
 	b.registry.ResetAll()
 
 	b.tags = make(map[string]map[string][]svcTags.KV)
+	b.queryHistory = make(map[string]map[string][]hourCount)
 	b.firewallRuleGroupPolicies = make(map[string]map[string]string)
 	b.queryLogConfigPolicies = make(map[string]map[string]string)
 	b.resolverRulePolicies = make(map[string]map[string]string)

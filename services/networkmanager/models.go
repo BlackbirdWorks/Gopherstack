@@ -2,6 +2,7 @@ package networkmanager
 
 import (
 	"maps"
+	"slices"
 	"time"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/tags"
@@ -395,12 +396,17 @@ type CoreNetworkPolicyError struct {
 // PutCoreNetworkPolicy/RestoreCoreNetworkPolicyVersion call -- the versioned
 // half of types.CoreNetworkPolicy plus types.CoreNetworkPolicyVersion.
 type CoreNetworkPolicyVersion struct {
-	CreatedAt       time.Time
-	CoreNetworkID   string
-	Description     string
-	PolicyDocument  string
-	ChangeSetState  string
-	PolicyVersionID int32
+	CreatedAt           time.Time
+	DryRunUpdatedAt     time.Time
+	CoreNetworkID       string
+	Description         string
+	PolicyDocument      string
+	ChangeSetState      string
+	DryRunState         string
+	DryRunFailureReason string
+	DryRunClientToken   string
+	DryRunRoutes        []CoreRoute
+	PolicyVersionID     int32
 }
 
 func (v *CoreNetworkPolicyVersion) clone() *CoreNetworkPolicyVersion {
@@ -409,6 +415,7 @@ func (v *CoreNetworkPolicyVersion) clone() *CoreNetworkPolicyVersion {
 	}
 
 	cp := *v
+	cp.DryRunRoutes = slices.Clone(v.DryRunRoutes)
 
 	return &cp
 }

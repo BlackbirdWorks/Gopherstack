@@ -188,7 +188,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Route 53 Recovery Cluster](services/route53recoverycluster/README.md) | A | 4 | clean |
 | [Route 53 Recovery Control Config](services/route53recoverycontrolconfig/README.md) | A | 25 | 1 structural gap |
 | [Route 53 Recovery Readiness](services/route53recoveryreadiness/README.md) | A | 32 | 1 structural gap |
-| [Route 53 Resolver](services/route53resolver/README.md) | A | 72 | 3 gaps; 1 structural gap; 1 deferred |
+| [Route 53 Resolver](services/route53resolver/README.md) | A | 73 | 2 gaps; 1 structural gap; 1 deferred |
 | [VPC Lattice](services/vpclattice/README.md) | A | 73 | 3 structural gaps |
 
 </details>
@@ -336,7 +336,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Personalize](services/personalize/README.md) | A | 74 | clean |
 | [Polly](services/polly/README.md) | B | 10 | clean |
 | [Rekognition](services/rekognition/README.md) | A | 50 | 3 structural gaps; 3 deferred |
-| [SageMaker](services/sagemaker/README.md) | A | 70 | 4 gaps; 19 structural gaps |
+| [SageMaker](services/sagemaker/README.md) | A | 70 | 2 gaps; 19 structural gaps |
 | [SageMaker Runtime](services/sagemakerruntime/README.md) | A | 3 | 1 structural gap |
 | [Textract](services/textract/README.md) | A | 38 | 2 structural gaps; 1 deferred |
 | [Transcribe](services/transcribe/README.md) | A | 45 | 7 gaps; 2 structural gaps |
@@ -505,8 +505,8 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Marketplaceentitlementservice](services/marketplaceentitlementservice/README.md) | B | 1 | 1 gap; 1 structural gap |
 | [Marketplacemetering](services/marketplacemetering/README.md) | B | 4 | 2 structural gaps |
 | [Mgn](services/mgn/README.md) | A | 105 | 1 gap; 8 structural gaps; 1 deferred |
-| [Networkfirewall](services/networkfirewall/README.md) | B | 69 | 3 gaps; 4 structural gaps |
-| [Networkmanager](services/networkmanager/README.md) | A | 95 | 1 gap; 2 structural gaps |
+| [Networkfirewall](services/networkfirewall/README.md) | B | 71 | 3 gaps; 4 structural gaps |
+| [Networkmanager](services/networkmanager/README.md) | A | 95 | 2 structural gaps |
 | [Oam](services/oam/README.md) | B | 15 | 1 structural gap |
 | [Outposts](services/outposts/README.md) | A | 45 | 7 structural gaps |
 | [Pricing](services/pricing/README.md) | B | 5 | 4 gaps |

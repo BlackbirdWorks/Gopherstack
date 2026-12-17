@@ -160,6 +160,8 @@ func (h *Handler) buildOps() map[string]service.JSONOpFunc {
 		"DescribeFirewall":                      service.WrapOp(b.DescribeFirewall),
 		"DescribeFirewallMetadata":              service.WrapOp(b.DescribeFirewallMetadata),
 		"ListFirewalls":                         service.WrapOp(b.ListFirewalls),
+		"ListContextStores":                     service.WrapOp(b.ListContextStores),
+		"ListResourcesInContextStore":           service.WrapOp(b.ListResourcesInContextStore),
 		"DeleteFirewall":                        service.WrapOp(b.DeleteFirewall),
 		"UpdateFirewallDescription":             service.WrapOp(b.UpdateFirewallDescription),
 		"UpdateFirewallDeleteProtection":        service.WrapOp(b.UpdateFirewallDeleteProtection),

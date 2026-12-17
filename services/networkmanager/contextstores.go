@@ -211,6 +211,7 @@ func (b *InMemoryBackend) DeleteContextStore(id string) (*ContextStore, error) {
 	}
 
 	c.State = contextStoreDeleting
+	b.deleteContextVersionsLocked(id)
 	scheduleRemoval(b, "ContextStoreDeleted", b.contextStores, id)
 
 	return c.clone(), nil

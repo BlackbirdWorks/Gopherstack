@@ -474,6 +474,8 @@ type Volume struct {
 	VolumeType string            `json:"volumeType,omitempty"`
 	State      string            `json:"state,omitempty"`
 	KmsKeyID   string            `json:"kmsKeyId,omitempty"`
+	// MultiAZStandbyAZ is the standby replica's zone of a Multi-AZ volume; AZ is the active zone.
+	MultiAZStandbyAZ string `json:"multiAzStandbyAz,omitempty"`
 	// AvailableAt is when a creating volume becomes available.
 	AvailableAt time.Time `json:"availableAt,omitzero"`
 	// SnapshotID is the EBS snapshot this volume was restored from, or empty

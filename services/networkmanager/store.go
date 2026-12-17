@@ -32,6 +32,7 @@ type InMemoryBackend struct {
 	networkScopePrincipals                *store.Table[NetworkScopePrincipal]
 	contextStores                         *store.Table[ContextStore]
 	contextStoreAssociations              *store.Table[ContextStoreAssociation]
+	contextVersions                       *store.Table[ContextVersion]
 	devices                               *store.Table[Device]
 	linkAssociations                      *store.Table[LinkAssociation]
 	connections                           *store.Table[Connection]

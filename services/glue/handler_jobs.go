@@ -528,3 +528,76 @@ func (h *Handler) handleUpdateSourceControlFromJob(
 
 	return &updateSourceControlFromJobOutput{JobName: in.JobName}, nil
 }
+
+// Wire names are lowerCamel: glue@v1.179.0 schemas.go GetJobUpgradeAnalysisResponse_*.
+type startJobUpgradeAnalysisInput struct {
+	JobName        string `json:"jobName"`
+	AnalysisID     string `json:"analysisId,omitempty"`
+	UpgradeConsent string `json:"upgradeConsent,omitempty"`
+}
+
+type startJobUpgradeAnalysisOutput struct {
+	AnalysisID string `json:"analysisId"`
+	JobName    string `json:"jobName"`
+}
+
+func (h *Handler) handleStartJobUpgradeAnalysis(
+	_ context.Context, in *startJobUpgradeAnalysisInput,
+) (*startJobUpgradeAnalysisOutput, error) {
+	id, err := h.Backend.StartJobUpgradeAnalysis(in.JobName, in.AnalysisID, in.UpgradeConsent)
+	if err != nil {
+		return nil, err
+	}
+
+	return &startJobUpgradeAnalysisOutput{AnalysisID: id, JobName: in.JobName}, nil
+}
+
+type jobUpgradeAnalysisKey struct {
+	AnalysisID string `json:"analysisId"`
+	JobName    string `json:"jobName"`
+}
+
+type getJobUpgradeAnalysisOutput struct {
+	AnalysisID                    string `json:"analysisId"`
+	JobName                       string `json:"jobName"`
+	Status                        string `json:"status"`
+	TargetVersion                 string `json:"targetVersion"`
+	AnalysisType                  string `json:"analysisType"`
+	AutoUpgradeEligibilitySummary string `json:"autoUpgradeEligibilitySummary,omitempty"`
+	AutoUpgradeEvaluationSummary  string `json:"autoUpgradeEvaluationSummary,omitempty"`
+	ErrorMessage                  string `json:"errorMessage,omitempty"`
+	SourceVersion                 string `json:"sourceVersion"`
+}
+
+func (h *Handler) handleGetJobUpgradeAnalysis(
+	_ context.Context, in *jobUpgradeAnalysisKey,
+) (*getJobUpgradeAnalysisOutput, error) {
+	a, err := h.Backend.GetJobUpgradeAnalysis(in.JobName, in.AnalysisID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &getJobUpgradeAnalysisOutput{
+		AnalysisID:                    a.AnalysisID,
+		JobName:                       a.JobName,
+		Status:                        a.Status,
+		TargetVersion:                 a.TargetVersion,
+		AnalysisType:                  upgradeAnalysisTypeAuto,
+		AutoUpgradeEligibilitySummary: a.EligibilitySummary,
+		AutoUpgradeEvaluationSummary:  a.EvaluationSummary,
+		ErrorMessage:                  a.ErrorMessage,
+		SourceVersion:                 a.SourceVersion,
+	}, nil
+}
+
+type stopJobUpgradeAnalysisOutput struct{}
+
+func (h *Handler) handleStopJobUpgradeAnalysis(
+	_ context.Context, in *jobUpgradeAnalysisKey,
+) (*stopJobUpgradeAnalysisOutput, error) {
+	if err := h.Backend.StopJobUpgradeAnalysis(in.JobName, in.AnalysisID); err != nil {
+		return nil, err
+	}
+
+	return &stopJobUpgradeAnalysisOutput{}, nil
+}

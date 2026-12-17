@@ -485,6 +485,7 @@ func (b *InMemoryBackend) ExecuteCoreNetworkChangeSet(coreNetworkID string, poli
 
 		vv.ChangeSetState = changeSetStateExecutionSucceeded
 		hh.LiveID = policyVersionID
+		markDryRunsStale(hh)
 	})
 
 	return nil

@@ -192,6 +192,27 @@ func TestMoveClusterNodes(t *testing.T) {
 			},
 		},
 		{
+			name: "by node logical ids",
+			run: func(t *testing.T, client *sagemakersdk.Client, src, _ string) {
+				t.Helper()
+
+				ids := listNodeIDs(t, client, "src", "g")
+				require.NotEmpty(t, ids)
+
+				out, err := client.MoveClusterNodes(t.Context(), &sagemakersdk.MoveClusterNodesInput{
+					SourceClusterArn: aws.String(src), SourceInstanceGroupName: aws.String("g"),
+					TargetClusterArn: aws.String(src), TargetInstanceGroupName: aws.String("h2"),
+					NodeLogicalIds: []string{ids[0], "ghost"},
+				})
+				require.NoError(t, err)
+				assert.Empty(t, out.Successful)
+				assert.Equal(t, []string{ids[0]}, out.SuccessfulNodeLogicalIds)
+				require.Len(t, out.FailedNodeLogicalIds, 1)
+				assert.Equal(t, "ghost", aws.ToString(out.FailedNodeLogicalIds[0].NodeLogicalId))
+				assert.Equal(t, smtypes.MoveClusterNodesErrorCodeNodeIdNotFound, out.FailedNodeLogicalIds[0].Code)
+			},
+		},
+		{
 			name: "idempotent by client token",
 			run: func(t *testing.T, client *sagemakersdk.Client, src, dst string) {
 				t.Helper()

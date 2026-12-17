@@ -387,6 +387,9 @@ func toCoreNetworkPolicyWire(v *CoreNetworkPolicyVersion, alias string) *coreNet
 		Description:     v.Description,
 		PolicyDocument:  v.PolicyDocument,
 		PolicyVersionID: v.PolicyVersionID,
+
+		DryRunState: v.DryRunState, DryRunFailureReason: v.DryRunFailureReason,
+		DryRunUpdatedAt: epochPtr(v.DryRunUpdatedAt),
 	}
 }
 
