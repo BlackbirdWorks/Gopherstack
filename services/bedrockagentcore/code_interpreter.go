@@ -274,7 +274,7 @@ func listFilesTool(sb *sandbox, args doc) (toolResult, error) {
 		}
 
 		blocks = append(blocks, doc{
-			keyType: "resource_link", "uri": "file:///" + e.name, "name": e.name, "description": desc,
+			keyType: "resource_link", "uri": "file:///" + e.name, keyName: e.name, "description": desc,
 		})
 	}
 

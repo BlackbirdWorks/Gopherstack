@@ -22,11 +22,12 @@ import (
 )
 
 const (
-	testAccount = awsmeta.DefaultAccount
-	testRegion  = "us-east-1"
-	testMemory  = "mem-abc"
-	testRuntime = "agent_rt-0123456789"
-	testWorkld  = "wl"
+	testAccount  = awsmeta.DefaultAccount
+	testRegion   = "us-east-1"
+	testMemory   = "mem-abc"
+	testRuntime  = "agent_rt-0123456789"
+	testWorkld   = "wl"
+	testRegistry = "reg123456789"
 )
 
 type fakeClock struct{ ns atomic.Int64 }
@@ -43,6 +44,7 @@ func (c *fakeClock) now() time.Time { return time.Unix(0, c.ns.Load()).UTC() }
 func (c *fakeClock) advance(d time.Duration) { c.ns.Add(int64(d)) }
 
 type fakeControl struct {
+	outbound   bedrockagentcore.HTTPDoer
 	runtimes   map[string]bedrockagentcore.RuntimeInfo
 	memories   map[string]bedrockagentcore.MemoryInfo
 	tools      map[string]bool
@@ -50,7 +52,8 @@ type fakeControl struct {
 	providers  map[string]bedrockagentcore.ProviderInfo
 	secrets    map[string]string
 	connectors map[string]string
-	outbound   bedrockagentcore.HTTPDoer
+	gateways   map[string]bool
+	records    []bedrockagentcore.RegistryRecordInfo
 }
 
 func (f fakeControl) Runtime(_ bedrockagentcore.Scope, ref, qualifier string) (bedrockagentcore.RuntimeInfo, error) {
@@ -72,6 +75,29 @@ func (f fakeControl) PaymentConnector(
 
 	return bedrockagentcore.PaymentConnectorInfo{Type: t}, nil
 }
+
+func (f fakeControl) PaymentManager(_ bedrockagentcore.Scope, manager string) error {
+	for k := range f.connectors {
+		if strings.HasPrefix(k, manager+"|") {
+			return nil
+		}
+	}
+
+	return bedrockagentcore.ErrNotFound
+}
+
+func (f fakeControl) RegistryRecords(
+	_ bedrockagentcore.Scope, registry string,
+) ([]bedrockagentcore.RegistryRecordInfo, error) {
+	if registry != testRegistry &&
+		registry != "arn:aws:bedrock-agentcore:us-east-1:000000000000:registry/"+testRegistry {
+		return nil, bedrockagentcore.ErrNotFound
+	}
+
+	return f.records, nil
+}
+
+func (f fakeControl) Gateway(_ bedrockagentcore.Scope, arn string) bool { return f.gateways[arn] }
 
 func (f fakeControl) Memory(_ bedrockagentcore.Scope, id string) (bedrockagentcore.MemoryInfo, bool) {
 	m, ok := f.memories[id]
