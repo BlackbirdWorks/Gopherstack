@@ -134,7 +134,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/transcribe v1.69.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/translate v1.44.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/workspaces v1.89.0 // indirect
-	github.com/aws/smithy-go v1.30.0 // indirect
+	github.com/aws/smithy-go v1.31.2 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/blevesearch/snowballstem v0.9.0 // indirect
 	github.com/cedar-policy/cedar-go v1.9.4 // indirect
@@ -354,6 +354,3 @@ require (
 )
 
 replace github.com/blackbirdworks/gopherstack => ../
-
-// closed-body WriteTo returns io.EOF (aws/smithy-go#719); fix pending in https://github.com/aws/smithy-go/pull/767
-replace github.com/aws/smithy-go => github.com/agbishop/smithy-go v1.30.1-0.20261212164245-043e43d4bd7f

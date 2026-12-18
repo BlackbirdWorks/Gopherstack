@@ -147,7 +147,7 @@ It is intermittent. It shows up with large responses (about 1 MB or more) when t
 
 The cause is in the client, not the server. The `smithy-go` request-body wrapper returns `io.EOF` from `WriteTo` once it is closed. `net/http` then fails its request write and closes the connection while the response body is still being read. It only happens when the server answers before the client's write goroutine is scheduled, which a fast loopback server does under CPU load. The rarer `unexpected EOF reading trailer` on chunked responses comes from the same client-side close, landing just before the final chunk terminator. A plain `net/http` client with a `bytes.Reader` body is not affected.
 
-Fix it by buffering the request body into a `bytes.Reader`, which `net/http` writes in one piece:
+On smithy-go older than v1.31.2, fix it by buffering the request body into a `bytes.Reader`, which `net/http` writes in one piece:
 
 ```go
 package main
@@ -186,13 +186,9 @@ func (b bufferedBody) RoundTrip(r *http.Request) (*http.Response, error) {
 //   dynamodb.Options{HTTPClient: &http.Client{Transport: bufferedBody{http.DefaultTransport}}}
 ```
 
-gopherstack itself builds against a patched smithy-go. If your own Go client binaries hit these errors against a fast local endpoint, add the same one-line `replace` to your `go.mod` until the upstream fix ([aws/smithy-go#767](https://github.com/aws/smithy-go/pull/767)) is released:
+smithy-go v1.31.2 and newer fix this ([aws/smithy-go#728](https://github.com/aws/smithy-go/pull/728)). Upgrade with `go get github.com/aws/smithy-go@latest`. The workaround above is only needed on older versions.
 
-```text
-replace github.com/aws/smithy-go => github.com/agbishop/smithy-go v1.30.1-0.20261212164245-043e43d4bd7f
-```
-
-A weaker mitigation is a higher `RetryMaxAttempts`. The SDK retries the failed call, but each retry can hit the same race.
+On older versions, a weaker mitigation is a higher `RetryMaxAttempts`. The SDK retries the failed call, but each retry can hit the same race.
 
 ## Next
 

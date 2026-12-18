@@ -7,8 +7,6 @@ description: Pick the narrowest correct build/test/lint command for a gopherstac
 
 ## What changed → narrowest command
 
-smithy-go is pinned to a patched fork via `replace` in go.mod (#719); drop it once upstream releases the fix (`test/guards` smithy tests cover that).
-
 | change | command |
 |---|---|
 | One service's Go code | `go test -race ./services/<svc>/...` |

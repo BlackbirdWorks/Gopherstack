@@ -9,17 +9,13 @@ import (
 	"net/http/httptest"
 	"net/http/httptrace"
 	"net/url"
-	"os"
 	"sync"
 	"testing"
 
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/mod/modfile"
 )
-
-const smithyModule = "github.com/aws/smithy-go"
 
 func TestSmithyClosedBodyWriteTo(t *testing.T) {
 	t.Parallel()
@@ -51,26 +47,6 @@ func TestSmithyClosedBodyWriteTo(t *testing.T) {
 			require.NoError(t, err, "closed smithy body WriteTo must not return io.EOF (aws/smithy-go#719)")
 		})
 	}
-}
-
-func TestSmithyReplaceOrFixedUpstream(t *testing.T) {
-	t.Parallel()
-
-	raw, err := os.ReadFile("go.mod")
-	require.NoError(t, err)
-
-	mf, err := modfile.Parse("go.mod", raw, nil)
-	require.NoError(t, err)
-
-	for _, r := range mf.Replace {
-		if r.Old.Path == smithyModule {
-			assert.NotEqual(t, smithyModule, r.New.Path)
-
-			return
-		}
-	}
-
-	t.Run("upstream", TestSmithyClosedBodyWriteTo)
 }
 
 // parkingConn blocks net/http's write goroutine after the last request-body byte

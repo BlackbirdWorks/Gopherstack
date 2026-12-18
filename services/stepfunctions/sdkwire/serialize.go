@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"sort"
 	"strconv"
@@ -230,15 +231,44 @@ func (in *input) writeNumber(s smithy.ShapeSerializer, ms *smithy.Schema, v any)
 	case smithy.ShapeTypeDouble:
 		s.WriteFloat64(ms, f)
 	case smithy.ShapeTypeBigInteger:
+		if err = requireFinite(f); err != nil {
+			return err
+		}
+
 		bi, _ := big.NewFloat(f).Int(nil)
 		s.WriteBigInt(ms, bi)
 	case smithy.ShapeTypeBigDecimal:
-		s.WriteBigFloat(ms, big.NewFloat(f))
+		if err = requireFinite(f); err != nil {
+			return err
+		}
+
+		s.WriteBigDecimal(ms, floatToBigDecimal(f))
 	default:
 		return fmt.Errorf("%w: unsupported shape type %d", ErrBadValue, ms.Type())
 	}
 
 	return nil
+}
+
+const decimalBase = 10
+
+func requireFinite(f float64) error {
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return fmt.Errorf("%w: %v is not representable as an arbitrary-precision number", ErrBadValue, f)
+	}
+
+	return nil
+}
+
+func floatToBigDecimal(f float64) *smithy.BigDecimal {
+	txt := strconv.FormatFloat(f, 'f', -1, 64)
+	whole, frac, _ := strings.Cut(txt, ".")
+	m, ok := new(big.Int).SetString(whole+frac, decimalBase)
+	if !ok {
+		return &smithy.BigDecimal{Mantissa: new(big.Int)}
+	}
+
+	return &smithy.BigDecimal{Mantissa: m, Exp: -int64(len(frac))}
 }
 
 func scalarString(v any) (string, error) {
