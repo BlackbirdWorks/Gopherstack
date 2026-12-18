@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/azsvcprops"
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
 	"github.com/blackbirdworks/gopherstack/pkgs/persistence"
 )
@@ -24,6 +25,7 @@ import (
 // snapshot-version guard only scans services/*/, not pkgs/.
 type backendSnapshot struct {
 	Tables  map[string]*storedTable `json:"tables"`
+	Service *azsvcprops.Properties  `json:"service,omitempty"`
 	Version int                     `json:"version"`
 }
 
@@ -39,6 +41,7 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 	snap := backendSnapshot{
 		Version: b.version,
 		Tables:  b.tables,
+		Service: b.service,
 	}
 
 	return persistence.MarshalSnapshot(ctx, "odatatable", snap)
@@ -68,6 +71,7 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 			"gotVersion", snap.Version, "wantVersion", b.version)
 
 		b.tables = make(map[string]*storedTable)
+		b.service = nil
 
 		return nil
 	}
@@ -81,6 +85,7 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 	}
 
 	b.tables = snap.Tables
+	b.service = snap.Service
 
 	return nil
 }

@@ -77,9 +77,20 @@ func (h *Handler) listTables(c *echo.Context) error {
 		top = odatatable.MaxPageSize
 	}
 
+	var filter odatatable.Node
+
+	if expr := c.QueryParam("$filter"); expr != "" {
+		node, parseErr := odatatable.ParseFilter(expr)
+		if parseErr != nil {
+			return h.writeError(c, http.StatusBadRequest, "InvalidInput", "The specified $filter is invalid.")
+		}
+
+		filter = node
+	}
+
 	start := c.QueryParam(headerNextTableNameParam)
 	level := odataLevelFromAccept(c.Request().Header.Get("Accept"))
-	tables := visibleTables(h.Backend.ListTables())
+	tables := matchingTables(visibleTables(h.Backend.ListTables()), filter)
 	values := make([]map[string]any, 0, len(tables))
 
 	for _, ti := range tables {
@@ -163,6 +174,26 @@ func visibleTables(in []TableInfo) []TableInfo {
 
 	for _, ti := range in {
 		if !strings.HasPrefix(ti.Name, "$Metrics") {
+			out = append(out, ti)
+		}
+	}
+
+	return out
+}
+
+// matchingTables keeps the tables whose TableName satisfies filter; a nil filter keeps all.
+func matchingTables(in []TableInfo, filter odatatable.Node) []TableInfo {
+	if filter == nil {
+		return in
+	}
+
+	out := make([]TableInfo, 0, len(in))
+
+	for _, ti := range in {
+		row := odatatable.EntityInfo{Properties: map[string]odatatable.EntityProperty{
+			"TableName": {Type: odatatable.EdmString, Value: ti.Name},
+		}}
+		if odatatable.EvaluateFilter(filter, row) {
 			out = append(out, ti)
 		}
 	}

@@ -7,8 +7,14 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/azsvcprops"
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
 )
+
+// neverExpiresAt is the expiration time of a message put with messagettl=-1.
+func neverExpiresAt() time.Time {
+	return time.Date(9999, time.December, 31, 23, 59, 59, 0, time.UTC)
+}
 
 // Default and bound values for Put/Get Messages query parameters, matching
 // real Azure Queue Storage's documented limits.
@@ -16,10 +22,10 @@ const (
 	// DefaultVisibilityTimeout is applied when a caller omits
 	// visibilitytimeout on Put Message / Get Messages.
 	DefaultVisibilityTimeout = 30 * time.Second
-	// DefaultMessageTTL is applied when a caller omits messagettl on Put
-	// Message (or passes -1, Azure's "infinite" sentinel is not modeled --
-	// see PARITY.md known gaps).
+	// DefaultMessageTTL is applied when a caller omits messagettl on Put Message.
 	DefaultMessageTTL = 7 * 24 * time.Hour
+	// NeverExpireTTL is the PutMessage ttl that keeps a message until it is deleted (messagettl=-1).
+	NeverExpireTTL = time.Duration(-1)
 	// MaxNumOfMessages is the largest numofmessages Get/Peek Messages
 	// accepts per call.
 	MaxNumOfMessages = 32
@@ -37,6 +43,7 @@ type InMemoryBackend struct {
 	// export_test.go's SetNowFunc) so visibility-timeout/TTL logic can be
 	// exercised deterministically instead of via real sleeps.
 	nowFunc func() time.Time
+	service *azsvcprops.Properties
 	// idFunc generates message IDs and pop receipts, overridable in tests
 	// for deterministic assertions.
 	idFunc func() string
@@ -127,16 +134,22 @@ func (b *InMemoryBackend) PutMessage(queue, text string, visibilityTimeout, ttl 
 		return MessageInfo{}, ErrQueueNotFound
 	}
 
-	if ttl <= 0 {
+	if ttl == 0 {
 		ttl = DefaultMessageTTL
 	}
 
 	now := b.now()
+
+	expiry := neverExpiresAt()
+	if ttl > 0 {
+		expiry = now.Add(ttl)
+	}
+
 	msg := &storedMessage{
 		ID:              b.idFunc(),
 		Text:            text,
 		InsertionTime:   now,
-		ExpirationTime:  now.Add(ttl),
+		ExpirationTime:  expiry,
 		NextVisibleTime: now.Add(visibilityTimeout),
 		PopReceipt:      b.idFunc(),
 	}
@@ -325,6 +338,7 @@ func (b *InMemoryBackend) Reset() {
 	defer b.mu.Unlock()
 
 	b.queues = make(map[string]*storedQueue)
+	b.service = nil
 }
 
 // findMessageLocked resolves a message by ID within q, as of now. A message
@@ -376,3 +390,65 @@ func (b *InMemoryBackend) sweepExpired(now time.Time) int {
 
 	return removed
 }
+
+// SetQueueACL replaces the stored access policies of queue.
+func (b *InMemoryBackend) SetQueueACL(queue string, ids []SignedIdentifier) error {
+	b.mu.Lock("SetQueueACL")
+	defer b.mu.Unlock()
+
+	q, ok := b.queues[queue]
+	if !ok {
+		return ErrQueueNotFound
+	}
+
+	q.ACL = append([]SignedIdentifier(nil), ids...)
+
+	return nil
+}
+
+// GetQueueACL returns the stored access policies of queue.
+func (b *InMemoryBackend) GetQueueACL(queue string) ([]SignedIdentifier, error) {
+	b.mu.RLock("GetQueueACL")
+	defer b.mu.RUnlock()
+
+	q, ok := b.queues[queue]
+	if !ok {
+		return nil, ErrQueueNotFound
+	}
+
+	return append([]SignedIdentifier(nil), q.ACL...), nil
+}
+
+// GetServiceProperties returns the Queue service properties.
+func (b *InMemoryBackend) GetServiceProperties() azsvcprops.Properties {
+	b.mu.RLock("GetServiceProperties")
+	defer b.mu.RUnlock()
+
+	return b.serviceLocked().Clone()
+}
+
+func (b *InMemoryBackend) serviceLocked() azsvcprops.Properties {
+	if b.service == nil {
+		return azsvcprops.Default()
+	}
+
+	return *b.service
+}
+
+// SetServiceProperties merges the supplied elements into the stored properties.
+func (b *InMemoryBackend) SetServiceProperties(in azsvcprops.Properties) error {
+	if err := in.Validate(); err != nil {
+		return err
+	}
+
+	b.mu.Lock("SetServiceProperties")
+	defer b.mu.Unlock()
+
+	merged := b.serviceLocked().Merge(in)
+	b.service = &merged
+
+	return nil
+}
+
+// ReplicationTime is the time the secondary last held every write; the emulator has a single copy.
+func (b *InMemoryBackend) ReplicationTime() time.Time { return b.now() }

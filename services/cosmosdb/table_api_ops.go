@@ -16,18 +16,7 @@ import (
 // the full contract. Mirrors services/azuretable/entity_ops.go's identical
 // (Handler-bound) encodeEntity wrapper.
 func (h *Handler) encodeTableEntity(info odatatable.EntityInfo, table, level, selectParam, host string) map[string]any {
-	m := odatatable.EncodeEntity(info, table, level, selectParam, tableServiceEndpoint(host), tableAPIAccountName)
-
-	if selected := odatatable.SelectSet(selectParam); selected != nil {
-		keys := [...]string{odatatable.PartitionKeyProperty, odatatable.RowKeyProperty, odatatable.TimestampProperty}
-		for _, key := range keys {
-			if !selected[key] {
-				delete(m, key)
-			}
-		}
-	}
-
-	return m
+	return odatatable.EncodeEntity(info, table, level, selectParam, tableServiceEndpoint(host), tableAPIAccountName)
 }
 
 func (h *Handler) insertEntity(c *echo.Context, table string) error {

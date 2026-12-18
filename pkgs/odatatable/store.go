@@ -4,6 +4,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/azsvcprops"
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
 )
 
@@ -52,8 +53,9 @@ func etagFor(t time.Time) string {
 // InMemoryBackend implements StorageBackend using an in-memory map guarded
 // by a single RWMutex. Shaped after services/azurequeue's InMemoryBackend.
 type InMemoryBackend struct {
-	mu     *lockmetrics.RWMutex
-	tables map[string]*storedTable
+	mu      *lockmetrics.RWMutex
+	tables  map[string]*storedTable
+	service *azsvcprops.Properties
 	// nowFunc is the backend's time source, overridable in tests (see
 	// SetNowFunc) for deterministic Timestamp/ETag assertions.
 	nowFunc func() time.Time
@@ -424,7 +426,42 @@ func (b *InMemoryBackend) Reset() {
 	defer b.mu.Unlock()
 
 	b.tables = make(map[string]*storedTable)
+	b.service = nil
 }
+
+// GetServiceProperties returns the Table service properties.
+func (b *InMemoryBackend) GetServiceProperties() azsvcprops.Properties {
+	b.mu.RLock("GetServiceProperties")
+	defer b.mu.RUnlock()
+
+	return b.serviceLocked().Clone()
+}
+
+func (b *InMemoryBackend) serviceLocked() azsvcprops.Properties {
+	if b.service == nil {
+		return azsvcprops.Default()
+	}
+
+	return *b.service
+}
+
+// SetServiceProperties merges the supplied elements into the stored Table service properties.
+func (b *InMemoryBackend) SetServiceProperties(in azsvcprops.Properties) error {
+	if err := in.Validate(); err != nil {
+		return err
+	}
+
+	b.mu.Lock("SetServiceProperties")
+	defer b.mu.Unlock()
+
+	merged := b.serviceLocked().Merge(in)
+	b.service = &merged
+
+	return nil
+}
+
+// ReplicationTime is the time the secondary last held every write; the emulator keeps a single copy.
+func (b *InMemoryBackend) ReplicationTime() time.Time { return b.nowFunc().UTC() }
 
 // info returns a read-only EntityInfo snapshot of e, including its
 // currently-derived ETag.

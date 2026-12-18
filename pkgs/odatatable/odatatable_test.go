@@ -134,6 +134,22 @@ func TestDecodeEncodeEntity_RoundTrip(t *testing.T) {
 	_, hasBig := selected["Big"]
 	assert.False(t, hasBig, "$select should drop unrequested properties")
 	assert.Equal(t, int32(42), selected["Count"])
+
+	for _, sys := range []string{"PartitionKey", "RowKey", "Timestamp"} {
+		assert.NotContains(t, selected, sys, "$select returns only the named properties")
+	}
+
+	keyed := odatatable.EncodeEntity(
+		entity,
+		"mytable",
+		odatatable.MetadataLevelMinimal,
+		"RowKey, Timestamp",
+		"http://x",
+		"acct",
+	)
+	assert.Equal(t, "r", keyed["RowKey"])
+	assert.Contains(t, keyed, "Timestamp")
+	assert.NotContains(t, keyed, "PartitionKey")
 }
 
 func TestParseEntityKeyPredicate(t *testing.T) {

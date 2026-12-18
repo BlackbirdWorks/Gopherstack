@@ -13,7 +13,6 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/blackbirdworks/gopherstack/pkgs/azureauth"
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
@@ -40,6 +39,8 @@ const dataServiceVersion = "3.0;"
 const (
 	opListTables           = "ListTables"
 	opGetServiceProperties = "GetServiceProperties"
+	opSetServiceProperties = "SetServiceProperties"
+	opGetServiceStats      = "GetServiceStats"
 	opCreateTable          = "CreateTable"
 	opDeleteTable          = "DeleteTable"
 	opGetTable             = "GetTable"
@@ -66,17 +67,9 @@ const (
 	queryComp      = "comp"
 	restypeService = "service"
 	compProperties = "properties"
+	compStats      = "stats"
 	compACL        = "acl"
 )
-
-// storageServiceProperties is the minimal (all-empty) response body for Get
-// Table Service Properties. Every field in the real schema is optional, so
-// an empty element round-trips through every SDK's XML decoder. Unlike
-// every other azuretable response (JSON/OData), this one endpoint uses XML
-// per the real Table Service REST API's own schema.
-type storageServiceProperties struct {
-	XMLName xml.Name `xml:"StorageServiceProperties"`
-}
 
 // tablesResourceName is the fixed "Tables" collection resource segment used
 // for table-CRUD operations (POST/GET /<account>/Tables, DELETE
@@ -111,18 +104,14 @@ const (
 
 // Handler is the Echo HTTP handler for Azure Table Storage operations.
 type Handler struct {
-	Backend StorageBackend
-	srvMu   *lockmetrics.RWMutex
-	srv     *http.Server
-	// Endpoint is e.g. "http://127.0.0.1:10002" -- used to build
-	// odata.metadata/odata.id URLs in entity/table responses.
-	Endpoint string
-	// Port is the TCP port StartWorker binds. Set from Settings at Init time
-	// (see provider.go); defaults to DefaultPort. Like services/azurequeue,
-	// this is a single fixed, protocol-conventional port -- there is no
-	// fallback pool, so StartWorker fails fast if it's unavailable rather
-	// than silently binding a different port.
-	Port int
+	Backend          StorageBackend
+	srvMu            *lockmetrics.RWMutex
+	srv              *http.Server
+	AccountKeys      map[string]string
+	clock            func() time.Time
+	Endpoint         string
+	Port             int
+	VerifySignatures bool
 }
 
 // NewHandler creates a new Azure Table Handler. Port defaults to
@@ -149,6 +138,8 @@ func (h *Handler) GetSupportedOperations() []string {
 	return []string{
 		opListTables,
 		opGetServiceProperties,
+		opSetServiceProperties,
+		opGetServiceStats,
 		opCreateTable,
 		opDeleteTable,
 		opGetTable,
@@ -206,7 +197,6 @@ func (h *Handler) Handler() echo.HandlerFunc {
 		resolveTunneledMergeMethod(r)
 
 		h.setCommonHeaders(c)
-		h.checkAuth(r)
 
 		account, resource := splitPath(r.URL.Path)
 		if account == "" {
@@ -214,14 +204,17 @@ func (h *Handler) Handler() echo.HandlerFunc {
 				"The requested URI does not represent any resource on the server.")
 		}
 
-		if resource == "" {
-			if r.Method == http.MethodGet && c.QueryParam(queryRestype) == restypeService &&
-				c.QueryParam(queryComp) == compProperties {
-				return h.writeXML(c, http.StatusOK, storageServiceProperties{})
-			}
+		authed, fail := h.authorize(r, account)
+		if fail != nil {
+			return h.writeError(c, fail.Status, fail.Code, fail.Message)
+		}
 
-			return h.writeError(c, http.StatusBadRequest, "InvalidUri",
-				"The requested URI does not represent any resource on the server.")
+		if authed != r {
+			c.SetRequest(authed)
+		}
+
+		if resource == "" {
+			return h.handleServiceLevel(c)
 		}
 
 		kind, name, inner := parseResource(resource)
@@ -241,24 +234,6 @@ func (h *Handler) Handler() echo.HandlerFunc {
 			return h.writeError(c, http.StatusBadRequest, "InvalidUri",
 				"The requested URI does not represent any resource on the server.")
 		}
-	}
-}
-
-// checkAuth is intentionally permissive, mirroring services/azurequeue's
-// checkAuth exactly: it neither requires nor cryptographically verifies the
-// Authorization header, matching this repo's permissive-by-default auth
-// philosophy (see services/s3/sigv4.go). Any structurally-present
-// "SharedKey ..."/"SharedKeyLite ..." header, or its absence, is accepted.
-func (h *Handler) checkAuth(r *http.Request) {
-	authHeader := r.Header.Get("Authorization")
-	if authHeader == "" {
-		return // anonymous; accepted by design at this milestone
-	}
-
-	if _, ok := azureauth.ParseAuthorizationHeader(authHeader); !ok {
-		// Structurally malformed; still accepted at this milestone, but
-		// logged so the gap is visible rather than silently swallowed.
-		logger.Load(r.Context()).DebugContext(r.Context(), "azuretable: malformed Authorization header accepted")
 	}
 }
 
@@ -385,12 +360,7 @@ func resolveTunneledMergeMethod(r *http.Request) {
 func operationFor(r *http.Request) string {
 	_, resource := splitPath(r.URL.Path)
 	if resource == "" {
-		if r.Method == http.MethodGet && r.URL.Query().Get(queryRestype) == restypeService &&
-			r.URL.Query().Get(queryComp) == compProperties {
-			return opGetServiceProperties
-		}
-
-		return unknownOperation
+		return serviceOperationFor(r)
 	}
 
 	kind, _, _ := parseResource(resource)
@@ -413,6 +383,24 @@ func operationFor(r *http.Request) string {
 		return entityCollectionOperationFor(r)
 	case resourceEntityItem:
 		return entityItemOperationFor(r.Method)
+	default:
+		return unknownOperation
+	}
+}
+
+func serviceOperationFor(r *http.Request) string {
+	q := r.URL.Query()
+	if q.Get(queryRestype) != restypeService {
+		return unknownOperation
+	}
+
+	switch {
+	case r.Method == http.MethodGet && q.Get(queryComp) == compProperties:
+		return opGetServiceProperties
+	case r.Method == http.MethodPut && q.Get(queryComp) == compProperties:
+		return opSetServiceProperties
+	case r.Method == http.MethodGet && q.Get(queryComp) == compStats:
+		return opGetServiceStats
 	default:
 		return unknownOperation
 	}

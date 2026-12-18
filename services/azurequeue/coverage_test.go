@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/azsvcprops"
 	"github.com/blackbirdworks/gopherstack/pkgs/azureauth"
 	"github.com/blackbirdworks/gopherstack/pkgs/testclient"
 	"github.com/blackbirdworks/gopherstack/services/azurequeue"
@@ -325,4 +326,11 @@ func (fakeBackend) UpdateMessage(
 	return azurequeue.MessageInfo{}, nil
 }
 func (fakeBackend) ClearMessages(string) error { return nil }
-func (fakeBackend) Reset()                     {}
+func (fakeBackend) SetQueueACL(string, []azurequeue.SignedIdentifier) error {
+	return nil
+}
+func (fakeBackend) GetQueueACL(string) ([]azurequeue.SignedIdentifier, error) { return nil, nil }
+func (fakeBackend) GetServiceProperties() azsvcprops.Properties               { return azsvcprops.Default() }
+func (fakeBackend) SetServiceProperties(azsvcprops.Properties) error          { return nil }
+func (fakeBackend) ReplicationTime() time.Time                                { return time.Time{} }
+func (fakeBackend) Reset()                                                    {}

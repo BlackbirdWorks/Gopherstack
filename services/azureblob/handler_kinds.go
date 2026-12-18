@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -18,6 +19,7 @@ const (
 	headerPageWrite         = "X-Ms-Page-Write"
 	headerRehydratePriority = "X-Ms-Rehydrate-Priority"
 	headerCopyAction        = "X-Ms-Copy-Action"
+	headerPrevSnapshotURL   = "X-Ms-Previous-Snapshot-Url"
 	headerAppendPos         = "X-Ms-Blob-Condition-Appendpos"
 	pageWriteUpdate         = "update"
 	pageWriteClear          = "clear"
@@ -106,13 +108,11 @@ func (h *Handler) appendBlock(c *echo.Context, container, blob string) error {
 		return h.writeAPIError(c, apiErr)
 	}
 
-	body, apiErr := h.readLimitedBody(r, MaxAppendBlockSize)
-	if apiErr != nil {
-		return h.writeAPIError(c, apiErr)
-	}
+	body, bodyErr := h.appendBody(r, pre)
+	if bodyErr != nil {
+		_, werr := h.writeBackendError(c, bodyErr)
 
-	if apiErr = verifyTransactional(r, body, "Content-Md5", headerContentCRC64); apiErr != nil {
-		return h.writeAPIError(c, apiErr)
+		return werr
 	}
 
 	res, err := h.Backend.AppendBlock(container, blob, body, opts, pre)
@@ -200,20 +200,11 @@ func (h *Handler) putPage(c *echo.Context, container, blob string) error {
 		return h.writeAPIError(c, apiErr)
 	}
 
-	var body []byte
+	body, bodyErr := h.pageBody(r, pre, action, end-start+1)
+	if bodyErr != nil {
+		_, werr := h.writeBackendError(c, bodyErr)
 
-	if action == pageWriteUpdate {
-		if body, apiErr = h.readLimitedBody(r, MaxPageWrite); apiErr != nil {
-			return h.writeAPIError(c, apiErr)
-		}
-
-		if int64(len(body)) != end-start+1 {
-			return h.writeAPIError(c, errInvalidHeader("Content-Length"))
-		}
-
-		if apiErr = verifyTransactional(r, body, "Content-Md5", headerContentCRC64); apiErr != nil {
-			return h.writeAPIError(c, apiErr)
-		}
+		return werr
 	}
 
 	info, err := h.Backend.PutPage(container, blob, start, end, body, action == pageWriteClear, pre)
@@ -240,6 +231,33 @@ type pageRangeXML struct {
 type pageListXML struct {
 	XMLName xml.Name       `xml:"PageList"`
 	Ranges  []pageRangeXML `xml:"PageRange"`
+	Cleared []pageRangeXML `xml:"ClearRange"`
+}
+
+func (h *Handler) getPageRangesDiff(
+	c *echo.Context, container, blob, prev string, from, to *int64, pre Precond,
+) error {
+	diff, info, err := h.Backend.GetPageRangesDiff(container, blob, c.QueryParam(querySnapshot), prev, from, to, pre)
+	if err != nil {
+		return h.writeBlobNotFoundError(c, err)
+	}
+
+	out := pageListXML{}
+
+	for _, pr := range diff.Changed {
+		out.Ranges = append(out.Ranges, pageRangeXML(pr))
+	}
+
+	for _, pr := range diff.Cleared {
+		out.Cleared = append(out.Cleared, pageRangeXML(pr))
+	}
+
+	hdr := c.Response().Header()
+	hdr.Set("ETag", info.ETag)
+	hdr.Set("Last-Modified", info.LastModified.Format(http.TimeFormat))
+	hdr.Set("X-Ms-Blob-Content-Length", strconv.FormatInt(info.ContentLength, 10))
+
+	return h.writeXML(c, http.StatusOK, out)
 }
 
 func (h *Handler) getPageRanges(c *echo.Context, container, blob string) error {
@@ -259,6 +277,10 @@ func (h *Handler) getPageRanges(c *echo.Context, container, blob string) error {
 	pre, apiErr := precondFromRequest(r)
 	if apiErr != nil {
 		return h.writeAPIError(c, apiErr)
+	}
+
+	if prev := previousSnapshot(r); prev != "" {
+		return h.getPageRangesDiff(c, container, blob, prev, from, to, pre)
 	}
 
 	ranges, info, err := h.Backend.GetPageRanges(container, blob, c.QueryParam(querySnapshot), from, to, pre)
@@ -336,4 +358,86 @@ func (h *Handler) undeleteBlob(c *echo.Context, container, blob string) error {
 	}
 
 	return c.NoContent(http.StatusOK)
+}
+
+// previousSnapshot is the older snapshot of a diff request: prevsnapshot, or the snapshot of the
+// x-ms-previous-snapshot-url header.
+func previousSnapshot(r *http.Request) string {
+	if prev := r.URL.Query().Get(querySnapshotPrev); prev != "" {
+		return prev
+	}
+
+	if raw := r.Header.Get(headerPrevSnapshotURL); raw != "" {
+		if u, err := url.Parse(raw); err == nil {
+			return u.Query().Get(querySnapshot)
+		}
+	}
+
+	return ""
+}
+
+// appendBody reads the block of an Append Block or Append Block From URL request.
+func (h *Handler) appendBody(r *http.Request, pre Precond) ([]byte, error) {
+	if r.Header.Get(headerCopySource) != "" {
+		src, err := h.readCopySourceRange(r, pre, true)
+		if err != nil {
+			return nil, err
+		}
+
+		if int64(len(src)) > MaxAppendBlockSize {
+			return nil, apiToStorageErr(errBodyTooLarge())
+		}
+
+		return src, nil
+	}
+
+	body, apiErr := h.readLimitedBody(r, MaxAppendBlockSize)
+	if apiErr == nil {
+		apiErr = verifyTransactional(r, body, "Content-Md5", headerContentCRC64)
+	}
+
+	if apiErr != nil {
+		return nil, apiToStorageErr(apiErr)
+	}
+
+	return body, nil
+}
+
+// pageBody reads the data of a Put Page or Put Page From URL update; a clear carries none.
+func (h *Handler) pageBody(r *http.Request, pre Precond, action string, want int64) ([]byte, error) {
+	if r.Header.Get(headerCopySource) != "" {
+		if action != pageWriteUpdate {
+			return nil, apiToStorageErr(errInvalidHeader(headerPageWrite))
+		}
+
+		src, err := h.readCopySourceRange(r, pre, true)
+		if err != nil {
+			return nil, err
+		}
+
+		if int64(len(src)) > MaxPageWrite || int64(len(src)) != want {
+			return nil, apiToStorageErr(errInvalidHeader(headerSourceRange))
+		}
+
+		return src, nil
+	}
+
+	if action != pageWriteUpdate {
+		return nil, nil
+	}
+
+	body, apiErr := h.readLimitedBody(r, MaxPageWrite)
+	if apiErr == nil && int64(len(body)) != want {
+		apiErr = errInvalidHeader("Content-Length")
+	}
+
+	if apiErr == nil {
+		apiErr = verifyTransactional(r, body, "Content-Md5", headerContentCRC64)
+	}
+
+	if apiErr != nil {
+		return nil, apiToStorageErr(apiErr)
+	}
+
+	return body, nil
 }

@@ -38,6 +38,7 @@ const blockBlobType = "BlockBlob"
 const (
 	opListContainers         = "ListContainers"
 	opGetServiceProperties   = "GetServiceProperties"
+	opGetUserDelegationKey   = "GetUserDelegationKey"
 	opCreateContainer        = "CreateContainer"
 	opDeleteContainer        = "DeleteContainer"
 	opListBlobs              = "ListBlobs"
@@ -66,6 +67,9 @@ const (
 	opFindBlobsByTags        = "FindBlobsByTags"
 	opAppendBlock            = "AppendBlock"
 	opPutPage                = "PutPage"
+	opPutPageFromURL         = "PutPageFromURL"
+	opAppendBlockFromURL     = "AppendBlockFromURL"
+	opGetPageRangesDiff      = "GetPageRangesDiff"
 	opGetPageRanges          = "GetPageRanges"
 	opAbortCopyBlob          = "AbortCopyBlob"
 	opUndeleteBlob           = "UndeleteBlob"
@@ -77,11 +81,12 @@ const (
 type Handler struct {
 	Backend             StorageBackend
 	Events              BlobEventSink
-	srvMu               *lockmetrics.RWMutex
+	AccountKeys         map[string]string
 	srv                 *http.Server
 	copyClient          *http.Client
 	clock               func() time.Time
-	AccountKeys         map[string]string
+	srvMu               *lockmetrics.RWMutex
+	ValidateToken       func(token string) (oid, tid string, err error)
 	Endpoint            string
 	Port                int
 	allowExternalCopy   atomic.Bool
@@ -116,6 +121,7 @@ func (h *Handler) GetSupportedOperations() []string {
 	return []string{
 		opListContainers,
 		opGetServiceProperties,
+		opGetUserDelegationKey,
 		opCreateContainer,
 		opDeleteContainer,
 		opListBlobs,
@@ -144,7 +150,10 @@ func (h *Handler) GetSupportedOperations() []string {
 		opFindBlobsByTags,
 		opAppendBlock,
 		opPutPage,
+		opPutPageFromURL,
+		opAppendBlockFromURL,
 		opGetPageRanges,
+		opGetPageRangesDiff,
 		opAbortCopyBlob,
 		opUndeleteBlob,
 		opSetServiceProperties,
@@ -359,6 +368,9 @@ func accountOperationFor(r *http.Request) string {
 		return opGetServiceProperties
 	case r.Method == http.MethodGet && q.Get(queryComp) == compBlobs:
 		return opFindBlobsByTags
+	case r.Method == http.MethodPost && q.Get(queryRestype) == restypeService &&
+		q.Get(queryComp) == compUserDelegationKey:
+		return opGetUserDelegationKey
 	case r.Method == http.MethodPut && q.Get(queryRestype) == restypeService && q.Get(queryComp) == compProperties:
 		return opSetServiceProperties
 	default:
@@ -430,6 +442,10 @@ func blobOperationFor(r *http.Request) string {
 		case compTags:
 			return opGetBlobTags
 		case compPageList:
+			if previousSnapshot(r) != "" {
+				return opGetPageRangesDiff
+			}
+
 			return opGetPageRanges
 		}
 
@@ -455,6 +471,14 @@ func blobPutOp(comp string, copying bool) string {
 		return opPutBlock
 	case comp == "" && copying:
 		return opCopyBlob
+	}
+
+	if copying && comp == compPage {
+		return opPutPageFromURL
+	}
+
+	if copying && comp == compAppendBlock {
+		return opAppendBlockFromURL
 	}
 
 	if op := blobPutCompOp(comp); op != "" {
@@ -523,6 +547,8 @@ func (h *Handler) handleAccountLevel(c *echo.Context) error {
 		return h.setServiceProperties(c)
 	case opFindBlobsByTags:
 		return h.findBlobsByTags(c, "")
+	case opGetUserDelegationKey:
+		return h.getUserDelegationKey(c)
 	}
 
 	if r.Method != http.MethodGet || c.QueryParam(queryComp) != compList {
@@ -530,6 +556,10 @@ func (h *Handler) handleAccountLevel(c *echo.Context) error {
 			"A query parameter is not supported for this operation.")
 	}
 
+	return h.listContainers(c)
+}
+
+func (h *Handler) listContainers(c *echo.Context) error {
 	q := c.QueryParams()
 	opts := ListContainersOptions{Prefix: q.Get("prefix"), Marker: q.Get("marker")}
 
@@ -687,11 +717,11 @@ func (h *Handler) handleBlobAttrOp(c *echo.Context, op, container, blob string) 
 
 func (h *Handler) handleBlobKindOp(c *echo.Context, op, container, blob string) (bool, error) {
 	switch op {
-	case opAppendBlock:
+	case opAppendBlock, opAppendBlockFromURL:
 		return true, h.appendBlock(c, container, blob)
-	case opPutPage:
+	case opPutPage, opPutPageFromURL:
 		return true, h.putPage(c, container, blob)
-	case opGetPageRanges:
+	case opGetPageRanges, opGetPageRangesDiff:
 		return true, h.getPageRanges(c, container, blob)
 	case opAbortCopyBlob:
 		return true, h.abortCopy(c, container, blob)

@@ -19,10 +19,9 @@ const DefaultPort = 10001
 // in the root CLI command (see cli.go's CLI.AzureQueue field), mirroring
 // services/azureblob's Settings pattern.
 type Settings struct {
-	// Port is the fixed TCP port for the dedicated Queue listener. See
-	// handler.go's StartWorker for what happens when it's unavailable
-	// (fails fast; no fallback pool, matching services/azureblob).
-	Port int `json:"port" env:"AZURE_QUEUE_PORT" default:"10001" name:"port" help:"Fixed TCP port for the dedicated Azure Queue listener; startup fails if it's unavailable (no fallback pool)."` //nolint:lll // config struct tags are intentionally verbose
+	AccountKeys      string `json:"accountKeys"      env:"AZURE_QUEUE_ACCOUNT_KEYS"      name:"account-keys"      help:"Comma-separated account=base64key pairs used when signature verification is on (the development account is always known)."`
+	Port             int    `json:"port"             env:"AZURE_QUEUE_PORT"              name:"port"              help:"Fixed TCP port for the dedicated Azure Queue listener; startup fails if it's unavailable (no fallback pool)."                                                      default:"10001"`
+	VerifySignatures bool   `json:"verifySignatures" env:"AZURE_QUEUE_VERIFY_SIGNATURES" name:"verify-signatures" help:"Verify SharedKey and SAS credentials (signature, validity window, IP, protocol, permissions, stored access policy) and refuse anonymous requests; off by default."`
 }
 
 // DefaultSettings returns the default Settings. Used when no ConfigProvider

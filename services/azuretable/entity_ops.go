@@ -57,6 +57,10 @@ func (h *Handler) insertEntity(c *echo.Context, table string) error {
 			"The values are not specified for all the key properties of the entity.")
 	}
 
+	if !h.checkSASKey(r, partitionKey, rowKey) {
+		return h.writeSASRangeError(c)
+	}
+
 	info, err := h.Backend.InsertEntity(table, partitionKey, rowKey, props)
 
 	switch {
@@ -137,6 +141,10 @@ func (h *Handler) queryEntities(c *echo.Context, table string) error {
 
 	values := make([]map[string]any, 0, len(page.Entities))
 	for _, info := range page.Entities {
+		if !h.checkSASKey(c.Request(), info.PartitionKey, info.RowKey) {
+			continue
+		}
+
 		values = append(values, h.encodeEntity(info, table, level, selectParam))
 	}
 
@@ -221,4 +229,9 @@ func (h *Handler) deleteEntity(c *echo.Context, table, partitionKey, rowKey stri
 // the corresponding Azure error code/status.
 func (h *Handler) writeResourceNotFoundError(c *echo.Context) error {
 	return h.writeError(c, http.StatusNotFound, "ResourceNotFound", "The specified resource does not exist.")
+}
+
+func (h *Handler) writeSASRangeError(c *echo.Context) error {
+	return h.writeError(c, http.StatusForbidden, "AuthorizationPermissionMismatch",
+		"This request is not authorized to perform this operation using this permission.")
 }

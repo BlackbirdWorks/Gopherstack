@@ -67,7 +67,7 @@ func (h *Handler) putMessage(c *echo.Context, queue string) error {
 		return errResp
 	}
 
-	if visibilityTimeout >= ttl {
+	if ttl > 0 && visibilityTimeout >= ttl {
 		return h.writeError(c, http.StatusBadRequest, "OutOfRangeQueryParameterValue",
 			"The visibilitytimeout must be less than the message's time-to-live.")
 	}
@@ -296,15 +296,9 @@ func (h *Handler) parseNumOfMessages(c *echo.Context) (int, bool, error) {
 	return n, true, nil
 }
 
-// neverExpireTTL is used when a Put Message caller passes messagettl=-1,
-// Azure's documented "never expire" sentinel. True infinite retention isn't
-// modeled (see PARITY.md known gaps); a 100-year TTL is used as a practical
-// stand-in so such messages are never spuriously swept by the janitor.
-const neverExpireTTL = 100 * 365 * 24 * time.Hour
-
 // parseMessageTTL parses the messagettl query parameter for Put Message,
 // defaulting to DefaultMessageTTL when absent and special-casing Azure's
-// documented messagettl=-1 "never expire" sentinel (see neverExpireTTL). Any
+// documented messagettl=-1 "never expire" sentinel (NeverExpireTTL). Any
 // other negative value, or zero, is rejected as out of range: real Azure
 // Queue Storage only accepts -1 or a strictly positive TTL -- a zero TTL
 // would create a message that expires the instant it's created. ok is false
@@ -323,7 +317,7 @@ func (h *Handler) parseMessageTTL(c *echo.Context) (time.Duration, bool, error) 
 
 	switch {
 	case n == -1:
-		return neverExpireTTL, true, nil
+		return NeverExpireTTL, true, nil
 	case n <= 0:
 		return 0, false, h.writeError(c, http.StatusBadRequest, "OutOfRangeQueryParameterValue",
 			"A query parameter specified in the request URI is outside the permissible range.")

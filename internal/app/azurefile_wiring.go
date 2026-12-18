@@ -41,6 +41,7 @@ func wireAzureFile(byName map[string]service.Registerable) {
 
 		if armH.Issuer != nil {
 			fileH.ValidateToken = azureFileTokenValidator(armH.Issuer)
+			wireBlobTokenValidator(byName, armH.Issuer)
 		}
 
 		armH.Registry.SetFileServices(azureFileServices{b: fileH.Backend})
@@ -50,6 +51,13 @@ func wireAzureFile(byName map[string]service.Registerable) {
 
 	if vhostH, vhostOk := byName["AzureStorageVHost"].(*azurestoragevhost.Handler); vhostOk {
 		vhostH.File = fileH
+	}
+}
+
+// wireBlobTokenValidator lets Azure Blob validate Bearer tokens against the emulator's Entra issuer.
+func wireBlobTokenValidator(byName map[string]service.Registerable, iss *aadauth.Issuer) {
+	if blobH, ok := byName["AzureBlob"].(*azureblob.Handler); ok {
+		blobH.ValidateToken = azureFileTokenValidator(iss)
 	}
 }
 
