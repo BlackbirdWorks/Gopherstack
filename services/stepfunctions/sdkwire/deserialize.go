@@ -253,15 +253,19 @@ func readNumber(d smithy.ShapeDeserializer, s *smithy.Schema) (any, bool, error)
 	case smithy.ShapeTypeDouble:
 		err = d.ReadFloat64(s, &f)
 	case smithy.ShapeTypeBigInteger:
-		var v big.Int
+		var v *big.Int
 
 		err = d.ReadBigInt(s, &v)
-		f, _ = new(big.Float).SetInt(&v).Float64()
+		if err == nil && v != nil {
+			f, _ = new(big.Float).SetInt(v).Float64()
+		}
 	case smithy.ShapeTypeBigDecimal:
-		var v big.Float
+		var v *smithy.BigDecimal
 
-		err = d.ReadBigFloat(s, &v)
-		f, _ = v.Float64()
+		err = d.ReadBigDecimal(s, &v)
+		if err == nil && v != nil && v.Mantissa != nil {
+			f, err = strconv.ParseFloat(v.Mantissa.String()+"e"+strconv.FormatInt(v.Exp, 10), 64)
+		}
 	default:
 		return nil, false, fmt.Errorf("%w: unsupported shape type %d", ErrBadValue, s.Type())
 	}

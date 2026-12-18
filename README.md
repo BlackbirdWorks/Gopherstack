@@ -535,7 +535,7 @@ task pgo            # regenerate default.pgo (profile-guided optimization)
 
 Needs Go 1.27+. Docker or Podman only for container-backed features.
 
-gopherstack builds against a patched smithy-go (`replace` in `go.mod`, aws/smithy-go#719). See the [quickstart note](docs/quickstart.md) if your own Go client hits `use of closed network connection`.
+If your own Go client hits `use of closed network connection`, use smithy-go v1.31.2 or newer. See the [quickstart note](docs/quickstart.md).
 
 ## Versioning
 

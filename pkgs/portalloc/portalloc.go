@@ -32,19 +32,31 @@ type Allocator struct {
 	fixed    map[int]string
 	reserved map[int]string
 	mu       *lockmetrics.RWMutex
+	listen   ListenFunc
 	start    int
 	end      int
 	next     int
 }
 
+// ListenFunc binds a TCP address; it is how the allocator probes whether a port is free.
+type ListenFunc func(ctx context.Context, network, address string) (net.Listener, error)
+
+// Option customises an Allocator.
+type Option func(*Allocator)
+
+// WithListen replaces the host bind used to probe ports; production callers keep the default.
+func WithListen(fn ListenFunc) Option {
+	return func(a *Allocator) { a.listen = fn }
+}
+
 // New creates a new Allocator for the half-open range [start, end).
 // start must be ≥ 1 and end must be > start.
-func New(start, end int) (*Allocator, error) {
+func New(start, end int, opts ...Option) (*Allocator, error) {
 	if start < 1 || end <= start {
 		return nil, fmt.Errorf("[%d, %d): %w", start, end, ErrInvalidRange)
 	}
 
-	return &Allocator{
+	a := &Allocator{
 		start:    start,
 		end:      end,
 		next:     start,
@@ -52,7 +64,14 @@ func New(start, end int) (*Allocator, error) {
 		fixed:    make(map[int]string),
 		reserved: make(map[int]string),
 		mu:       lockmetrics.New("portalloc"),
-	}, nil
+		listen:   (&net.ListenConfig{}).Listen,
+	}
+
+	for _, opt := range opts {
+		opt(a)
+	}
+
+	return a, nil
 }
 
 // Acquire returns the next free port in the range and associates it with label.
@@ -82,8 +101,6 @@ func (a *Allocator) take(ctx context.Context, label, host string) (net.Listener,
 	a.mu.Lock("Acquire")
 	defer a.mu.Unlock()
 
-	var lc net.ListenConfig
-
 	for range a.end - a.start {
 		port := a.next
 		a.advanceNext(port)
@@ -92,7 +109,7 @@ func (a *Allocator) take(ctx context.Context, label, host string) (net.Listener,
 			continue
 		}
 
-		ln, err := lc.Listen(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+		ln, err := a.listen(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 		if errors.Is(err, syscall.EADDRINUSE) {
 			continue
 		}
