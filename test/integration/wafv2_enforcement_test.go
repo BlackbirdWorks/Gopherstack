@@ -82,13 +82,17 @@ func TestIntegration_Wafv2_BlocksAPIGatewayStageRequests(t *testing.T) {
 	require.Equal(t, http.StatusCreated, resp.StatusCode)
 	resID := apigwReadJSON(t, resp)["id"].(string)
 
-	for action, body := range map[string]map[string]any{
-		"PutMethod":      {"httpMethod": "GET", "authorizationType": "NONE"},
-		"PutIntegration": {"httpMethod": "GET", "type": "MOCK"},
-	} {
-		body["restApiId"], body["resourceId"] = apiID, resID
+	steps := []struct {
+		body   map[string]any
+		action string
+	}{
+		{action: "PutMethod", body: map[string]any{"httpMethod": "GET", "authorizationType": "NONE"}},
+		{action: "PutIntegration", body: map[string]any{"httpMethod": "GET", "type": "MOCK"}},
+	}
+	for _, step := range steps {
+		step.body["restApiId"], step.body["resourceId"] = apiID, resID
 
-		resp = apigwPost(t, action, body)
+		resp = apigwPost(t, step.action, step.body)
 		require.Equal(t, http.StatusCreated, resp.StatusCode)
 		resp.Body.Close()
 	}
