@@ -1,8 +1,11 @@
 package portalloc_test
 
 import (
+	"context"
 	"fmt"
 	"net"
+	"slices"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -10,6 +13,44 @@ import (
 
 	"github.com/blackbirdworks/gopherstack/pkgs/portalloc"
 )
+
+type nopListener struct{ net.Listener }
+
+func (nopListener) Close() error { return nil }
+
+func freeListen(context.Context, string, string) (net.Listener, error) {
+	return nopListener{}, nil
+}
+
+func busyListen(busy ...int) portalloc.ListenFunc {
+	return func(_ context.Context, _, address string) (net.Listener, error) {
+		_, portStr, err := net.SplitHostPort(address)
+		if err != nil {
+			return nil, err
+		}
+
+		var port int
+
+		if _, err = fmt.Sscan(portStr, &port); err != nil {
+			return nil, err
+		}
+
+		if slices.Contains(busy, port) {
+			return nil, syscall.EADDRINUSE
+		}
+
+		return nopListener{}, nil
+	}
+}
+
+func newFree(t *testing.T, start, end int) *portalloc.Allocator {
+	t.Helper()
+
+	a, err := portalloc.New(start, end, portalloc.WithListen(freeListen))
+	require.NoError(t, err)
+
+	return a
+}
 
 func TestNew_InvalidRange(t *testing.T) {
 	t.Parallel()
@@ -37,16 +78,14 @@ func TestNew_InvalidRange(t *testing.T) {
 func TestNew_ValidRange(t *testing.T) {
 	t.Parallel()
 
-	a, err := portalloc.New(10000, 10100)
-	require.NoError(t, err)
+	a := newFree(t, 10000, 10100)
 	assert.NotNil(t, a)
 }
 
 func TestAcquireRelease(t *testing.T) {
 	t.Parallel()
 
-	a, err := portalloc.New(10000, 10003)
-	require.NoError(t, err)
+	a := newFree(t, 10000, 10003)
 
 	p1, err := a.Acquire("svc-a")
 	require.NoError(t, err)
@@ -69,10 +108,9 @@ func TestAcquireRelease(t *testing.T) {
 func TestAcquire_Exhausted(t *testing.T) {
 	t.Parallel()
 
-	a, err := portalloc.New(10000, 10002)
-	require.NoError(t, err)
+	a := newFree(t, 10000, 10002)
 
-	_, err = a.Acquire("a")
+	_, err := a.Acquire("a")
 	require.NoError(t, err)
 
 	_, err = a.Acquire("b")
@@ -85,18 +123,16 @@ func TestAcquire_Exhausted(t *testing.T) {
 func TestRelease_NotAllocated(t *testing.T) {
 	t.Parallel()
 
-	a, err := portalloc.New(10000, 10010)
-	require.NoError(t, err)
+	a := newFree(t, 10000, 10010)
 
-	err = a.Release(10005)
+	err := a.Release(10005)
 	assert.ErrorIs(t, err, portalloc.ErrPortNotAllocated)
 }
 
 func TestAllocated_Snapshot(t *testing.T) {
 	t.Parallel()
 
-	a, err := portalloc.New(10000, 10010)
-	require.NoError(t, err)
+	a := newFree(t, 10000, 10010)
 
 	_, _ = a.Acquire("alpha")
 	_, _ = a.Acquire("beta")
@@ -133,8 +169,7 @@ func TestConcurrentAcquire(t *testing.T) {
 	t.Parallel()
 
 	const total = 50
-	a, err := portalloc.New(20000, 20000+total)
-	require.NoError(t, err)
+	a := newFree(t, 20000, 20000+total)
 
 	results := make(chan int, total)
 	errs := make(chan error, total)
@@ -170,8 +205,7 @@ func TestConcurrentAcquire(t *testing.T) {
 func TestReserve_InRangeBlocksAcquire(t *testing.T) {
 	t.Parallel()
 
-	a, err := portalloc.New(10000, 10003)
-	require.NoError(t, err)
+	a := newFree(t, 10000, 10003)
 
 	require.NoError(t, a.Reserve(10000, "azureblob"))
 	assert.True(t, a.IsAllocated(10000))
@@ -192,8 +226,7 @@ func TestReserve_InRangeBlocksAcquire(t *testing.T) {
 func TestReserve_OutOfRangeIsNoop(t *testing.T) {
 	t.Parallel()
 
-	a, err := portalloc.New(10000, 10003)
-	require.NoError(t, err)
+	a := newFree(t, 10000, 10003)
 
 	require.NoError(t, a.Reserve(1883, "iot-mqtt"))
 	assert.False(t, a.IsAllocated(1883), "a port outside the range is never tracked")
@@ -232,12 +265,11 @@ func TestReserve_AlreadyUsedErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			a, err := portalloc.New(10000, 10003)
-			require.NoError(t, err)
+			a := newFree(t, 10000, 10003)
 
 			tt.setup(t, a)
 
-			err = a.Reserve(10000, "second")
+			err := a.Reserve(10000, "second")
 			assert.ErrorIs(t, err, tt.wantErr)
 		})
 	}

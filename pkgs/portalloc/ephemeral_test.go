@@ -63,10 +63,7 @@ func TestAcquireFrom(t *testing.T) {
 			var a *portalloc.Allocator
 
 			if tt.alloc {
-				var err error
-
-				a, err = portalloc.New(41000, 41010)
-				require.NoError(t, err)
+				a = newFree(t, 41000, 41010)
 			}
 
 			p1, err := portalloc.AcquireFrom(a, "x")
