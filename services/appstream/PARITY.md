@@ -50,6 +50,7 @@ ops:
   CreateApplication: {wire: fixed, errors: fixed, state: fixed, persist: ok, note: "required members IconS3Location and InstanceFamilies (api_op_CreateApplication.go:47,53) were accepted nowhere -- neither stored nor returned, so every created application had no icon and no supported instance families. Now validated (including IconS3Location.S3Key, itself required specifically for this op per types/types.go:1434-1451) and echoed on Describe. Missing-required-member requests now return SerializationException: this op's own deserializer switch (rpc2_deserializeOpErrorCreateApplication) declares only ConcurrentModificationException/LimitExceededException/OperationNotPermittedException/ResourceAlreadyExistsException/ResourceNotFoundException -- no validation-style exception -- consistent with the SDK client blocking such requests before they're ever sent (gopherstack-ii4c)."}
   CreateStack: {wire: ok, errors: ok, state: ok, persist: ok, note: "AgentAccessConfig stored/echoed and enum-validated (TestRealClient_StackAgentAccessConfig)."}
   DescribeStacks: {wire: ok, errors: ok, state: ok, persist: ok}
+  UpdateImageBuilder: {wire: ok, errors: ok, state: ok, persist: ok, note: "STOPPED builders only (ResourceInUseException otherwise, the SDK names no state error); DisplayName/Description replace, AgentAccessConfig merges like UpdateStack, AGENT_ACCESS_CONFIG attribute delete honored and applied last. CreateImageBuilder now also stores and returns AgentAccessConfig (it was previously dropped); persisted as additive agentAccessConfig."}
   UpdateStack: {wire: ok, errors: ok, state: ok, persist: ok, note: "AgentAccessConfig merged; AGENT_ACCESS_CONFIG attribute delete honored."}
   DeleteStack: {wire: ok, errors: ok, state: ok, persist: ok, note: "correctly ResourceInUseException when an associated fleet exists (verified against real model in a prior audit)"}
   CreateFleet: {wire: ok, errors: ok, state: ok, persist: ok}
@@ -87,8 +88,7 @@ families:
   UsageReportSubscription: {status: ok, note: "single scalar record, verified against real shape"}
   ExportImageTask: {status: fixed, note: "MAJOR rewrite this pass -- prior 'ok' verdict was wrong; the entire request/response shape was gopherstack-invented (S3-based export instead of real AMI export). See CreateExportImageTask/GetExportImageTask/ListExportImageTasks ops above for the full diff. Any real aws-sdk-go-v2 client hitting the old handler would have gotten a response with none of the fields it expects populated"}
 gaps: []                # no unfixed divergences found; all confirmed bugs were fixed this pass
-items_still_open:
-  - "service/appstream@v1.77.0 added 1 operation that is not implemented: UpdateImageBuilder. New SDK surface, not yet modelled."
+items_still_open: []
 structural_gaps:
   - "CreateImportedImage: AppCatalogConfig, IamRoleArn, RuntimeValidationConfig, SourceAmiId and WorkspaceImageId are accepted but unobservable -- no AMI/WorkSpaces image import pipeline exists and types.Image has no member for them; DryRun validates the name only."
   - "CreateStreamingURL.ApplicationId and SessionContext are accepted but unobservable: no application launch is modeled and types.Session has no member for either."

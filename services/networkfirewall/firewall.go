@@ -231,6 +231,16 @@ func (b *InMemoryBackend) freeZone(used map[string]string) string {
 func (b *InMemoryBackend) configStatusLocked(r *firewallRecord, state string) map[string]PerObjectStatus {
 	cfg := map[string]PerObjectStatus{}
 
+	if p, ok := b.policiesV2.Get(r.PolicyARN); ok {
+		cfg[p.ARN] = PerObjectStatus{SyncStatus: state, UpdateToken: p.UpdateToken}
+
+		for _, ref := range p.Policy.referencedGroupARNs() {
+			if g, found := b.ruleGroups.Get(ref); found {
+				cfg[g.ARN] = PerObjectStatus{SyncStatus: state, UpdateToken: g.UpdateToken}
+			}
+		}
+	}
+
 	if p, ok := b.policies.Get(r.PolicyARN); ok {
 		cfg[p.ARN] = PerObjectStatus{SyncStatus: state, UpdateToken: p.UpdateToken}
 
@@ -363,7 +373,7 @@ func (b *InMemoryBackend) CreateFirewall(_ context.Context, in *CreateFirewallIn
 		return nil, invalid("A firewall named %s already exists", in.FirewallName)
 	}
 
-	if !b.policies.Has(in.FirewallPolicyArn) {
+	if !b.policyExistsLocked(in.FirewallPolicyArn) {
 		return nil, notFound("firewall policy", in.FirewallPolicyArn)
 	}
 

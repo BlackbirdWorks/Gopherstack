@@ -1,5 +1,7 @@
 package sts
 
+import "context"
+
 // StorageBackend defines the STS service backend interface.
 type StorageBackend interface {
 	AssumeRole(input *AssumeRoleInput) (*AssumeRoleResponse, error)
@@ -18,6 +20,11 @@ type StorageBackend interface {
 	GetScopedCredentials(input *GetScopedCredentialsInput) (*GetScopedCredentialsResponse, error)
 	GetSessionToken(input *GetSessionTokenInput) (*GetSessionTokenResponse, error)
 	GetWebIdentityToken(input *GetWebIdentityTokenInput) (*GetWebIdentityTokenResponse, error)
+	GetCertificate(ctx context.Context, input *GetCertificateInput) (*GetCertificateResponse, error)
+	GetTrustBundles(ctx context.Context, providerArn, account, region string) (*GetTrustBundlesResponse, error)
+	IssueWorkloadIdentityContext(
+		input *IssueWorkloadIdentityContextInput,
+	) (*IssueWorkloadIdentityContextResponse, error)
 	// ValidateSessionCredential looks up an active session by (accessKeyID, sessionToken) pair.
 	// Returns the SessionInfo on match, ErrSessionNotFound when the key is unknown,
 	// or ErrAccessDenied when the session token does not match the stored value.

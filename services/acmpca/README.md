@@ -8,14 +8,10 @@
 | Metric | Value |
 | --- | --- |
 | PARITY entries audited | 23 (23 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/acmpca@v1.59.1 added 6 operations that are not implemented: BatchCreateCertificateAuthorityReplica, CreateCertificateAuthorityAssociation, CreateCertificateAuthorityReplica, DeleteCertificateAuthorityAssociation, ListCertificateAuthorityAssociations, ListCertificateAuthorityReplicas. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

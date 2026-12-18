@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/page"
 )
@@ -20,11 +21,13 @@ type queryIn struct {
 	Filter any  `json:"filter"`
 	TopK   *int `json:"topK"`
 	indexRef
-	NextToken      string     `json:"nextToken"`
-	QueryMode      string     `json:"queryMode"`
-	QueryVector    vectorData `json:"queryVector"`
-	ReturnDistance bool       `json:"returnDistance"`
-	ReturnMetadata bool       `json:"returnMetadata"`
+	NextToken      string      `json:"nextToken"`
+	QueryMode      string      `json:"queryMode"`
+	QueryVector    vectorData  `json:"queryVector"`
+	QueryTexts     []queryText `json:"queryTexts"`
+	ReturnScores   bool        `json:"returnScores"`
+	ReturnDistance bool        `json:"returnDistance"`
+	ReturnMetadata bool        `json:"returnMetadata"`
 }
 
 type scored struct {
@@ -71,9 +74,13 @@ func (b *InMemoryBackend) queryVectors(sc scope, in *queryIn) (any, error) {
 		return nil, err
 	}
 
-	match, err := validateQuery(ix, in)
+	match, err := validateQuery(ix, in, b.now())
 	if err != nil {
 		return nil, err
+	}
+
+	if len(in.QueryTexts) > 0 {
+		return b.queryText(ix, in, match), nil
 	}
 
 	ranked := b.rank(ix, in, match)
@@ -103,9 +110,17 @@ func (b *InMemoryBackend) queryVectors(sc scope, in *queryIn) (any, error) {
 	return resp, nil
 }
 
-func validateQuery(ix *Index, in *queryIn) (matcher, error) {
-	if err := validateVectorData(ix, in.QueryVector.Float32, "queryVector"); err != nil {
-		return nil, err
+func validateQuery(ix *Index, in *queryIn, now time.Time) (matcher, error) {
+	if len(in.QueryTexts) > 0 {
+		if err := validateQueryTexts(ix, in.QueryTexts, now); err != nil {
+			return nil, err
+		}
+	}
+
+	if len(in.QueryTexts) == 0 || len(in.QueryVector.Float32) > 0 {
+		if err := validateVectorData(ix, in.QueryVector.Float32, "queryVector"); err != nil {
+			return nil, err
+		}
 	}
 
 	if err := validateQueryMode(ix, in.QueryMode); err != nil {

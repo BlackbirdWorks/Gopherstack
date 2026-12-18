@@ -29,6 +29,8 @@ type Usage struct {
 	AvailabilityZone string
 	InstanceType     string
 	ResourceID       string
+	PrincipalID      string
+	PrincipalType    string
 	ProductFamily    string
 	UsageTypeGroup   string
 	// Unit is the price list unit the Quantity is expressed in (Hrs, GB-Mo, Requests, ...).
@@ -268,8 +270,9 @@ func splitByDay(start, end time.Time, qty float64) []dayShare {
 }
 
 func meterKey(e *CostEntry) string {
-	return fmt.Sprintf("%s|%s|%s|%s|%s|%s|%s|%s|%s|%s", e.Date, e.Service, e.UsageType, e.Operation,
-		e.Region, e.AvailabilityZone, e.InstanceType, e.ResourceID, e.Account, tagsKey(e.Tags))
+	return fmt.Sprintf("%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s", e.Date, e.Service, e.UsageType, e.Operation,
+		e.Region, e.AvailabilityZone, e.InstanceType, e.ResourceID, e.Account, tagsKey(e.Tags),
+		e.PrincipalType, e.PrincipalID)
 }
 
 func tagsKey(tags map[string]string) string {
@@ -318,6 +321,7 @@ func (b *InMemoryBackend) addMeteredLocked(u Usage, region, day string, qty, cos
 		AvailabilityZone: u.AvailabilityZone, InstanceType: u.InstanceType, Operation: u.Operation,
 		PurchaseType: purchaseOnDemand, UsageTypeGroup: u.UsageTypeGroup, ProductFamily: u.ProductFamily,
 		ResourceID: u.ResourceID, Tags: maps.Clone(u.Tags),
+		PrincipalID: u.PrincipalID, PrincipalType: u.PrincipalType, LastUsage: lastUsage(u),
 		BlendedCost: cost, UnblendedCost: cost, UsageQuantity: qty,
 	}
 	if !b.resourceLevel {
@@ -332,6 +336,10 @@ func (b *InMemoryBackend) addMeteredLocked(u Usage, region, day string, qty, cos
 		e.BlendedCost += cost
 		e.UnblendedCost += cost
 
+		if row.LastUsage > e.LastUsage {
+			e.LastUsage = row.LastUsage
+		}
+
 		if len(u.Tags) > 0 {
 			e.Tags = row.Tags
 		}
@@ -345,6 +353,15 @@ func (b *InMemoryBackend) addMeteredLocked(u Usage, region, day string, qty, cos
 
 	b.meterIdx[key] = len(b.costLedger)
 	b.costLedger = append(b.costLedger, row)
+}
+
+func lastUsage(u Usage) string {
+	t := u.End
+	if t.IsZero() {
+		t = u.Start
+	}
+
+	return t.UTC().Format(time.RFC3339)
 }
 
 func (b *InMemoryBackend) meteredEntriesLocked() []CostEntry {

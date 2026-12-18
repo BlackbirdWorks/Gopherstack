@@ -162,6 +162,7 @@ type InMemoryBackend struct {
 	codeSigningConfigs      *store.Table[CodeSigningConfig]
 	fnCodeSigningConfigs    map[string]string
 	capacityProviders       *store.Table[CapacityProvider]
+	layerResources          *store.Table[LayerResource]
 	// registry holds every table that was already persisted before this
 	// refactor (see backendSnapshot in persistence.go); ephemeralRegistry
 	// holds tables with a pure key function that were NOT previously

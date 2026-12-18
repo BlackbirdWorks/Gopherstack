@@ -3,7 +3,7 @@ service: bedrockagentcore
 sdk_module: aws-sdk-go-v2/service/bedrockagentcore@v1.63.0
 last_audit_commit: 71065ec09
 last_audit_date: 2026-10-22
-overall: B            # 39 of 67 data-plane operations are served with real behavior; the rest (A/B tests, dataset generations, agent insights, web search, evaluation runs, recommendations, harness invoke, memory extraction, browser automation) are not served.
+overall: B            # 53 of 67 data-plane operations are served with real behavior; the rest (dataset generations, agent insights, web search, evaluation runs, recommendations, harness invoke, memory extraction, browser automation, payment processing) are not served.
 ops:
   BatchCreateMemoryRecords: {wire: ok, errors: ok, state: ok, persist: ok, note: "per-record success or failure with errorCode"}
   BatchDeleteMemoryRecords: {wire: ok, errors: ok, state: ok, persist: ok, note: "per-record success or failure with errorCode"}
@@ -44,6 +44,20 @@ ops:
   StopBrowserSession: {wire: ok, errors: ok, state: ok, persist: ok}
   StopCodeInterpreterSession: {wire: ok, errors: ok, state: ok, persist: ok, note: "removes the sandbox container and workspace"}
   StopRuntimeSession: {wire: ok, errors: ok, state: ok, persist: ok, note: "stops and removes the session container; unknown sessions are ResourceNotFoundException"}
+  CreatePaymentInstrument: {wire: ok, errors: ok, state: ok, persist: ok, note: "201; EMBEDDED_CRYPTO_WALLET only; the connector must exist and be READY; linked accounts validated per kind; the wallet address is generated locally when absent and the would-create is logged; clientToken replays"}
+  GetPaymentInstrument: {wire: ok, errors: ok, state: ok, persist: ok, note: "a different userId or connector than the owner's, or a deleted instrument, is ResourceNotFoundException"}
+  ListPaymentInstruments: {wire: ok, errors: ok, state: ok, persist: ok, note: "manager, user and connector filters, deleted instruments omitted, pagination"}
+  DeletePaymentInstrument: {wire: ok, errors: ok, state: ok, persist: ok, note: "soft delete to DELETED; connector and user must match the instrument"}
+  CreatePaymentSession: {wire: ok, errors: ok, state: ok, persist: ok, note: "201; expiryTimeInMinutes 15-480; the payment manager must exist and be READY; maxSpendAmount (USD) seeds availableLimits; clientToken replays"}
+  GetPaymentSession: {wire: ok, errors: ok, state: ok, persist: ok, note: "sessions past their expiry or deleted are ResourceNotFoundException"}
+  ListPaymentSessions: {wire: ok, errors: ok, state: ok, persist: ok, note: "manager and user filters, expired and deleted sessions omitted, pagination"}
+  DeletePaymentSession: {wire: ok, errors: ok, state: ok, persist: ok, note: "returns DELETED"}
+  CreateABTest: {wire: ok, errors: ok, state: ok, persist: ok, note: "202; the gateway must exist in the control plane; exactly variants C and T1 with weights summing to 100 and one bundle or target each; exactly one evaluationConfig member; names unique; enableOnCreate starts it RUNNING; timestamps are epoch seconds"}
+  GetABTest: {wire: ok, errors: ok, state: ok, persist: ok, note: "startedAt and currentRunId once started, stoppedAt once stopped; results are never present"}
+  ListABTests: {wire: ok, errors: ok, state: ok, persist: ok, note: "maxResults and nextToken query parameters"}
+  UpdateABTest: {wire: ok, errors: ok, state: ok, persist: ok, note: "202; partial update; executionStatus moves NOT_STARTED to RUNNING or STOPPED, RUNNING to PAUSED or STOPPED, PAUSED to RUNNING or STOPPED; STOPPED is final (ConflictException)"}
+  DeleteABTest: {wire: ok, errors: ok, state: ok, persist: ok, note: "202 with DELETING; the test is removed at once"}
+  SearchRegistryRecords: {wire: ok, errors: ok, state: ok, persist: ok, note: "reads the APPROVED records of one registry through the control-plane seam; Okapi BM25 over name, description, type, version and descriptors; $eq/$ne/$in on name, descriptorType, version with $and/$or; maxResults 1-20, default 10; records sharing no term with the query are not returned"}
 families:
   Runtime: {status: ok, note: "Container-backed InvokeAgentRuntime over the AgentCore service contract with warm per-session containers, idle and max-lifetime reaping on an injected clock, StopRuntimeSession and A2A agent cards."}
   Memory: {status: ok, note: "Events, sessions, actors and long-term records with namespace, strategy and metadata filtering and lexical BM25 retrieval. Records are written explicitly; nothing is extracted from events."}
@@ -53,7 +67,12 @@ families:
   Wire: {status: ok, note: "Routes, members, headers, epoch and date-time formats and error codes follow the pinned SDK serializers and deserializers."}
 items_still_open:
   - "service/bedrockagentcore@v1.63.0 operations not implemented, each without a data source: GetAgentInsight, ListAgentInsights, UpdateAgentInsight (insights are produced by batch evaluations, which are not served, and no operation creates one); StartDatasetGeneration, GetDatasetGeneration, ListDatasetGenerations, DeleteDatasetGeneration (a generation reads sessions from observability spans and synthesizes examples with a model); InvokeWebSearch (needs a live web search backend)."
-  - Unserved operations: AB tests, batch evaluation, recommendations, InvokeHarness, IngestData, memory extraction jobs, SaveBrowserSessionProfile, InvokeBrowser and UpdateBrowserStream have no routes
+  - "A/B tests are stored and run through a lifecycle only: no gateway traffic is split between the variants, no evaluation runs, so GetABTest never carries results and the tags of CreateABTest are stored but not readable through any data-plane operation."
+  - "Not implemented, evaluation and recommendation need a model to judge or generate: Evaluate, StartBatchEvaluation, GetBatchEvaluation, ListBatchEvaluations, StopBatchEvaluation, DeleteBatchEvaluation, StartRecommendation, GetRecommendation, ListRecommendations, DeleteRecommendation."
+  - "Not implemented, payments settle with an external payment provider: GetPaymentInstrumentBalance reads on-chain token balances (no chain data source), ProcessPayment returns a signed x402 payload, MPP credential or billing token produced with the wallet provider's keys and debits the session limit, GetResourcePaymentToken exchanges a workload token for a Stripe, Coinbase, PayPal or Privy credential at the partner."
+  - "Not implemented, memory ingestion needs a model to extract records: IngestData, StartMemoryExtractionJob, ListMemoryExtractionJobs."
+  - "Not implemented, no source of the resource: InvokeHarness (needs an agent harness runtime), InvokeBrowser, UpdateBrowserStream and SaveBrowserSessionProfile (no browser process or profiles), DeleteCapacityProviderSession (no operation creates a capacity provider session)."
+  - "Registry search: SearchRegistryRecords ranks lexically (BM25), so records sharing no term with the query are not returned"
   - Retrieval: RetrieveMemoryRecords ranks with lexical BM25 only, so records sharing no term with the query are not returned
   - "Runtimes: runtimes without a customJWTAuthorizer accept any caller and no IAM policy is evaluated"
   - Code interpreter: executeCode runs a fresh python process per call, so variables do not persist between calls; javascript, typescript and the async task tools are rejected
@@ -107,3 +126,5 @@ Success statuses follow the Response Syntax of each operation in the AgentCore A
 - Payment intents are scoped to the payment manager ARN and, when the creating call sent the payments user header, to that user. Their ids are `pi-` plus 17 hex characters; partner references are local, and partner calls are logged as would-calls.
 - BuyerApprovalStatus moves to BUYER_APPROVAL_IN_PROGRESS when an approval URL is issued and never reaches CONFIRMED: Authorize does not require an approval, because no widget exists to confirm one.
 - SETUP intents end at SAVED after Authorize; the SDK does not name the statuses between INITIATED and SAVED.
+- Payment instruments and sessions share the intent scoping (manager ARN plus the payments user header). Instruments are ACTIVE at once because no provider onboarding runs; deleted instruments and expired or deleted sessions read as not found, since the SDK names no status member for them on Get or List.
+- A/B tests: ids are `abtest-` plus 10 hex characters, CreateABTest returns ACTIVE directly (no CREATING dwell), and the execution status of a deleted test is gone with it.

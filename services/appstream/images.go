@@ -18,7 +18,9 @@ const (
 	imagePlatformWindows = "WINDOWS_SERVER_2019"
 
 	imageBuilderStateStopped = "STOPPED"
-	imageBuilderStateRunning = "RUNNING"
+
+	imageBuilderAttrAgentAccessConfig = "AGENT_ACCESS_CONFIG"
+	imageBuilderStateRunning          = "RUNNING"
 
 	// exportImageTaskStateCompleted is the real AWS ExportImageTaskState enum
 	// value for a finished export (EXPORTING/COMPLETED/FAILED/TIMED_OUT); this
@@ -81,25 +83,26 @@ type storedImagePermissions struct {
 }
 
 type storedImageBuilder struct {
-	CreatedTime                 time.Time         `json:"createdTime"`
-	DisableIMDSV1               *bool             `json:"disableImdsv1,omitempty"`
-	RootVolumeConfig            *VolumeConfig     `json:"rootVolumeConfig,omitempty"`
-	Tags                        map[string]string `json:"tags"`
-	EnableDefaultInternetAccess *bool             `json:"enableDefaultInternetAccess,omitempty"`
-	DomainJoinInfo              DomainJoinInfo    `json:"domainJoinInfo"`
-	Name                        string            `json:"name"`
-	Arn                         string            `json:"arn"`
-	Description                 string            `json:"description"`
-	Platform                    string            `json:"platform"`
-	InstanceType                string            `json:"instanceType"`
-	State                       string            `json:"state"`
-	ImageName                   string            `json:"imageName"`
-	ImageArn                    string            `json:"imageArn,omitempty"`
-	DisplayName                 string            `json:"displayName,omitempty"`
-	IamRoleArn                  string            `json:"iamRoleArn,omitempty"`
-	AppstreamAgentVersion       string            `json:"appstreamAgentVersion,omitempty"`
-	VpcConfig                   VpcConfig         `json:"vpcConfig"`
-	AccessEndpoints             []AccessEndpoint  `json:"accessEndpoints,omitempty"`
+	CreatedTime                 time.Time          `json:"createdTime"`
+	DisableIMDSV1               *bool              `json:"disableImdsv1,omitempty"`
+	RootVolumeConfig            *VolumeConfig      `json:"rootVolumeConfig,omitempty"`
+	Tags                        map[string]string  `json:"tags"`
+	EnableDefaultInternetAccess *bool              `json:"enableDefaultInternetAccess,omitempty"`
+	AgentAccessConfig           *AgentAccessConfig `json:"agentAccessConfig,omitempty"`
+	DomainJoinInfo              DomainJoinInfo     `json:"domainJoinInfo"`
+	InstanceType                string             `json:"instanceType"`
+	Description                 string             `json:"description"`
+	Platform                    string             `json:"platform"`
+	Arn                         string             `json:"arn"`
+	State                       string             `json:"state"`
+	ImageName                   string             `json:"imageName"`
+	ImageArn                    string             `json:"imageArn,omitempty"`
+	DisplayName                 string             `json:"displayName,omitempty"`
+	IamRoleArn                  string             `json:"iamRoleArn,omitempty"`
+	AppstreamAgentVersion       string             `json:"appstreamAgentVersion,omitempty"`
+	Name                        string             `json:"name"`
+	VpcConfig                   VpcConfig          `json:"vpcConfig"`
+	AccessEndpoints             []AccessEndpoint   `json:"accessEndpoints,omitempty"`
 }
 
 func (ib *storedImageBuilder) toImageBuilder() *ImageBuilder {
@@ -128,6 +131,7 @@ func (ib *storedImageBuilder) toImageBuilder() *ImageBuilder {
 		DisplayName:           ib.DisplayName,
 		IamRoleArn:            ib.IamRoleArn,
 		AppstreamAgentVersion: ib.AppstreamAgentVersion,
+		AgentAccessConfig:     cloneAgentAccessConfig(ib.AgentAccessConfig),
 	}
 
 	if ib.RootVolumeConfig != nil {
@@ -516,6 +520,7 @@ func (b *InMemoryBackend) CreateImageBuilder(
 		State:                 imageBuilderStateRunning,
 		IamRoleArn:            opts.IamRoleArn,
 		AppstreamAgentVersion: opts.AppstreamAgentVersion,
+		AgentAccessConfig:     cloneAgentAccessConfig(opts.AgentAccessConfig),
 	}
 	b.imageBuilders.Put(ib)
 	b.beginTransition(builderKey(name), imageBuilderStatePending)
@@ -632,6 +637,46 @@ func (b *InMemoryBackend) StartImageBuilder(
 	}
 
 	return nil
+}
+
+// UpdateImageBuilder updates the description, display name and agent access
+// configuration of a STOPPED image builder.
+func (b *InMemoryBackend) UpdateImageBuilder(name string, opts UpdateImageBuilderOptions) (*ImageBuilder, error) {
+	for _, attr := range opts.AttributesToDelete {
+		if attr != imageBuilderAttrAgentAccessConfig {
+			return nil, invalidParam("AttributesToDelete value %q is not valid", attr)
+		}
+	}
+
+	b.mu.Lock("UpdateImageBuilder")
+	defer b.mu.Unlock()
+
+	ib, ok := b.imageBuilders.Get(name)
+	if !ok {
+		return nil, ErrNotFound
+	}
+
+	if b.effectiveState(builderKey(name), ib.State) != imageBuilderStateStopped {
+		return nil, fmt.Errorf("%w: image builder %s must be STOPPED to be updated", ErrResourceInUse, name)
+	}
+
+	if opts.DisplayName != "" {
+		ib.DisplayName = opts.DisplayName
+	}
+
+	if opts.Description != "" {
+		ib.Description = opts.Description
+	}
+
+	if opts.AgentAccessConfig != nil {
+		ib.AgentAccessConfig = mergeAgentAccessConfig(ib.AgentAccessConfig, opts.AgentAccessConfig)
+	}
+
+	if slices.Contains(opts.AttributesToDelete, imageBuilderAttrAgentAccessConfig) {
+		ib.AgentAccessConfig = nil
+	}
+
+	return b.builderView(ib), nil
 }
 
 // StopImageBuilder transitions an image builder to STOPPED. Idempotent:

@@ -121,16 +121,21 @@ type CostEntry struct {
 	// SubscriptionID is the Savings Plans or reservation subscription the entry belongs to.
 	SubscriptionID string `json:"subscriptionId,omitempty"`
 	// The fields from AvailabilityZone to ResourceID are additive ledger dimensions.
-	AvailabilityZone string  `json:"availabilityZone,omitempty"`
-	InstanceType     string  `json:"instanceType,omitempty"`
-	Operation        string  `json:"operation,omitempty"`
-	PurchaseType     string  `json:"purchaseType,omitempty"`
-	UsageTypeGroup   string  `json:"usageTypeGroup,omitempty"`
-	ProductFamily    string  `json:"productFamily,omitempty"`
-	ResourceID       string  `json:"resourceId,omitempty"`
-	BlendedCost      float64 `json:"blendedCost"`
-	UnblendedCost    float64 `json:"unblendedCost"`
-	UsageQuantity    float64 `json:"usageQuantity"`
+	AvailabilityZone string `json:"availabilityZone,omitempty"`
+	InstanceType     string `json:"instanceType,omitempty"`
+	Operation        string `json:"operation,omitempty"`
+	PurchaseType     string `json:"purchaseType,omitempty"`
+	UsageTypeGroup   string `json:"usageTypeGroup,omitempty"`
+	ProductFamily    string `json:"productFamily,omitempty"`
+	ResourceID       string `json:"resourceId,omitempty"`
+	// PrincipalID and PrincipalType attribute the row to a caller (IDENTITY_CENTER_USER or IAM_PRINCIPAL).
+	PrincipalID   string `json:"principalId,omitempty"`
+	PrincipalType string `json:"principalType,omitempty"`
+	// LastUsage is the RFC3339 time of the most recent usage folded into the row.
+	LastUsage     string  `json:"lastUsage,omitempty"`
+	BlendedCost   float64 `json:"blendedCost"`
+	UnblendedCost float64 `json:"unblendedCost"`
+	UsageQuantity float64 `json:"usageQuantity"`
 }
 
 // CostAllocationTag represents an AWS CE cost allocation tag.

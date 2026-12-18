@@ -272,6 +272,9 @@ var tableRegistrations = []func(*InMemoryBackend){
 		b.catalogs = store.Register(b.registry, "catalogs", store.New(catalogEntryKeyFn))
 	},
 	func(b *InMemoryBackend) {
+		b.jobUpgradeAnalyses = store.Register(b.registry, "jobUpgradeAnalyses", store.New(jobUpgradeAnalysisKeyFn))
+	},
+	func(b *InMemoryBackend) {
 		b.usageProfiles = store.Register(b.registry, "usageProfiles", store.New(usageProfileKeyFn))
 	},
 	func(b *InMemoryBackend) {

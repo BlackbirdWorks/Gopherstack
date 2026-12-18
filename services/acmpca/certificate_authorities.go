@@ -28,6 +28,7 @@ type createCAOptions struct {
 	idempotencyToken           string
 	keyStorageSecurityStandard string
 	usageMode                  string
+	serviceAffiliation         string
 }
 
 // CreateCAOption customizes CreateCertificateAuthority. See WithCreateCA* below.
@@ -48,6 +49,11 @@ func WithCreateCAKeyStorageSecurityStandard(std string) CreateCAOption {
 // WithCreateCAUsageMode sets UsageMode (GENERAL_PURPOSE or SHORT_LIVED_CERTIFICATE).
 func WithCreateCAUsageMode(mode string) CreateCAOption {
 	return func(o *createCAOptions) { o.usageMode = mode }
+}
+
+// WithCreateCAServiceAffiliation sets ServiceAffiliation.ServiceAffiliationCode.
+func WithCreateCAServiceAffiliation(code string) CreateCAOption {
+	return func(o *createCAOptions) { o.serviceAffiliation = code }
 }
 
 // WithCreateCARevocationConfiguration sets the CA's initial CRL/OCSP configuration.
@@ -96,6 +102,8 @@ func (b *InMemoryBackend) CreateCertificateAuthority(
 		return nil, err
 	}
 
+	ca.ServiceAffiliationCode = o.serviceAffiliation
+
 	b.rememberIdempotency(region, "CreateCertificateAuthority", o.idempotencyToken, ca.ARN, now)
 
 	cp := copyCA(ca)
@@ -138,6 +146,12 @@ func resolveCreateCAOptions(opts []CreateCAOption) (createCAOptions, string, str
 	usageMode, err := resolveUsageMode(o.usageMode)
 	if err != nil {
 		return o, "", "", err
+	}
+
+	if (usageMode == usageModeServiceAffiliated) != (o.serviceAffiliation != "") {
+		return o, "", "", fmt.Errorf(
+			"%w: ServiceAffiliation is required for, and only valid with, UsageMode %s",
+			ErrInvalidArgs, usageModeServiceAffiliated)
 	}
 
 	return o, keyStorageSecurityStandard, usageMode, nil
@@ -254,7 +268,7 @@ func resolveUsageMode(mode string) (string, error) {
 	}
 
 	switch mode {
-	case usageModeGeneralPurpose, usageModeShortLivedCertificate:
+	case usageModeGeneralPurpose, usageModeShortLivedCertificate, usageModeServiceAffiliated:
 		return mode, nil
 	default:
 		return "", fmt.Errorf("%w: unsupported UsageMode %q", ErrInvalidArgs, mode)

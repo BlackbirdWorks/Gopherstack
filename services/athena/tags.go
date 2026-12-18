@@ -58,6 +58,8 @@ func (b *InMemoryBackend) resourceExistsForARN(resourceARN string) bool {
 		return b.notebooks.Has(id)
 	case "session":
 		return b.sessions.Has(id)
+	case "system-table-configuration":
+		return b.systemTables.Has(id)
 	default:
 		return false
 	}
@@ -126,6 +128,10 @@ func (b *InMemoryBackend) resourceARNsLocked() []string {
 
 	for _, s := range b.sessions.All() {
 		out = append(out, b.sessionARN(s.SessionID))
+	}
+
+	if b.systemTables.Has(systemTableAll) {
+		out = append(out, b.systemTableConfigARN())
 	}
 
 	return out

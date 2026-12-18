@@ -102,6 +102,7 @@ type InMemoryBackend struct {
 	advancedPromptOptimizationJobs *store.Table[AdvancedPromptOptimizationJob] // jobArn → job
 	resourcePolicies               *store.Table[ResourcePolicy]                // resourceArn → policy
 	projects                       *store.Table[Project]                       // projectID → project
+	trustedAccessEnrollments       *store.Table[TrustedAccessEnrollment]       // program|scope|project → enrollment
 	dataRetentionStorages          *store.Table[DataRetentionStorage]          // scope|project|provider → record
 	accountDataRetention           *AccountDataRetention
 	guardrailsByName               map[string]string // guardrail name → ID

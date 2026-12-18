@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 33 (31 ok, 1 partial, 1 deferred) |
+| PARITY entries audited | 41 (39 ok, 1 partial, 1 deferred) |
 | Feature families | 1 (1 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 1 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/kinesisanalyticsv2@v1.49.0 added 8 operations that are not implemented: CreateSnapshot, DeleteSnapshot, DescribeSnapshot, DescribeSnapshotOperation, ExportSnapshot, ImportSnapshot, ListSnapshotOperations, ListSnapshots. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

@@ -109,6 +109,7 @@ type persistenceDTOTables struct {
 	notebookExecutions    *store.Table[regionalDTO[NotebookExecution]]
 	blockPublicAccess     *store.Table[regionOnlyDTO[BlockPublicAccessConfiguration]]
 	blockPublicAccessMeta *store.Table[regionOnlyDTO[blockPublicAccessMeta]]
+	systemTables          *store.Table[SystemTablesState]
 }
 
 // buildPersistenceDTORegistry constructs the ephemeral DTO registry used by
@@ -140,6 +141,7 @@ func buildPersistenceDTORegistry() persistenceDTOTables {
 		blockPublicAccessMeta: store.Register(
 			dtoReg, "blockPublicAccessMeta", store.New(regionOnlyDTOKeyFn[blockPublicAccessMeta]),
 		),
+		systemTables: store.Register(dtoReg, "systemTables", store.New(systemTablesKeyFn)),
 	}
 }
 
@@ -196,6 +198,10 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 
 	for _, v := range b.blockPublicAccessMeta.Snapshot() {
 		dtos.blockPublicAccessMeta.Put(&regionOnlyDTO[blockPublicAccessMeta]{Region: v.region, Value: v})
+	}
+
+	for _, v := range b.systemTables.Snapshot() {
+		dtos.systemTables.Put(v)
 	}
 
 	tables, err := dtos.registry.SnapshotAll()
@@ -348,6 +354,7 @@ func (b *InMemoryBackend) restoreResourceTables(tables map[string]jsontext.Value
 	b.blockPublicAccessMeta.Restore(unwrapRegionOnlyDTOs(
 		dtos.blockPublicAccessMeta, func(v *blockPublicAccessMeta, r string) { v.region = r },
 	))
+	b.systemTables.Restore(dtos.systemTables.All())
 
 	return nil
 }

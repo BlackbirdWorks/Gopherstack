@@ -120,6 +120,17 @@ ops:
   ListProjects: {wire: ok, errors: ok, state: ok, persist: ok, note: "statusFilter, pagination; includes the account's default project"}
   UpdateProject: {wire: ok, errors: ok, state: ok, persist: ok, note: "name and data retention; an archived project is ConflictException"}
   ArchiveProject: {wire: ok, errors: ok, state: ok, persist: ok, note: "the default project cannot be archived; archiving twice returns the project unchanged"}
+  GetTrustedAccessProgram: {wire: ok, errors: ok, state: ok, persist: ok, note: "resolves status for the account or an optional named project (organization, account, project inheritance); the default project is ValidationException"}
+  ListTrustedAccessPrograms: {wire: ok, errors: ok, state: ok, persist: n/a, note: "all seeded programs ordered by programId; maxResults/nextToken are reserved and ignored, as documented"}
+  GetTrustedAccessProgramAccountEnrollment: {wire: ok, errors: ok, state: ok, persist: ok, note: "a missing enrollment is inherit without updatedAt"}
+  GetTrustedAccessProgramOrganizationEnrollment: {wire: ok, errors: ok, state: ok, persist: ok, note: "the emulator has one implicit organization; management-account authority is not checked"}
+  GetTrustedAccessProgramProjectEnrollment: {wire: ok, errors: ok, state: ok, persist: ok, note: "named project only; archived projects stay readable"}
+  PutTrustedAccessProgramAccountEnrollment: {wire: ok, errors: ok, state: ok, persist: ok, note: "enabled needs approval and no revocation, else ConflictException; disabled/inherit always allowed; repeating a preference keeps updatedAt"}
+  PutTrustedAccessProgramOrganizationEnrollment: {wire: ok, errors: ok, state: ok, persist: ok, note: "enabled needs an organization-scope approval (account approval is insufficient)"}
+  PutTrustedAccessProgramProjectEnrollment: {wire: ok, errors: ok, state: ok, persist: ok, note: "archived project is ValidationException"}
+  StartTrustedAccessProgramAccountApplication: {wire: ok, errors: ok, state: ok, persist: n/a, note: "returns a providerHandoff with a fresh token each call and Cache-Control: no-store; submits nothing and changes no state, per the SDK docs"}
+  StartTrustedAccessProgramOrganizationApplication: {wire: ok, errors: ok, state: ok, persist: n/a, note: "same handoff; a program without an enrollment URL is ValidationException"}
+  StartTrustedAccessProgramProjectApplication: {wire: ok, errors: ok, state: ok, persist: n/a, note: "named, active project required"}
   PutAccountDataRetentionStorage: {wire: ok, errors: ok, state: ok, persist: ok, note: "date-time timestamps; customer_managed needs storageConfiguration, amazon_managed forbids it; kmsKeyStatus is access_denied when the KMS key cannot be resolved, else active"}
   GetAccountDataRetentionStorage: {wire: ok, errors: ok, state: ok, persist: ok, note: "date-time timestamps; customer_managed needs storageConfiguration, amazon_managed forbids it; kmsKeyStatus is access_denied when the KMS key cannot be resolved, else active"}
   DeleteAccountDataRetentionStorage: {wire: ok, errors: ok, state: ok, persist: ok, note: "date-time timestamps; customer_managed needs storageConfiguration, amazon_managed forbids it; kmsKeyStatus is access_denied when the KMS key cannot be resolved, else active"}
@@ -149,8 +160,7 @@ families:
 
 gaps: []
 
-items_still_open:
-  - "service/bedrock@v1.76.0 trusted access programs are not implemented: GetTrustedAccessProgram, GetTrustedAccessProgramAccountEnrollment, GetTrustedAccessProgramOrganizationEnrollment, GetTrustedAccessProgramProjectEnrollment, ListTrustedAccessPrograms, PutTrustedAccessProgramAccountEnrollment, PutTrustedAccessProgramOrganizationEnrollment, PutTrustedAccessProgramProjectEnrollment, StartTrustedAccessProgramAccountApplication, StartTrustedAccessProgramOrganizationApplication, StartTrustedAccessProgramProjectApplication. Programs, approvals and revocations are provider-owned catalog data and no operation or documented source creates one, so every call would be not-found or empty."
+items_still_open: []
 structural_gaps:
   - "EvaluationJob AutomatedEvaluationConfig.CustomMetricConfig and RAGConfig's knowledgeBaseConfig/precomputedRagSourceConfig are stored verbatim as json.RawMessage (round trip: evaluation_job_unions_test.go): they wrap recursive unions (types/types.go:196, 6165-6344) that only an evaluation engine would interpret, and the job store never runs an evaluation."
   - "List-summary members with no domain source (no job engines, so no per-phase status, record counts or capability detection): EvaluationSummary.ModelIdentifiers/RagIdentifiers/CustomMetricsEvaluatorModelIdentifiers/InferenceConfigSummary; ImportedModelSummary.InstructSupported/ModelArchitecture; ModelCopyJobSummary.SourceModelName; ModelCustomizationJobSummary.StatusDetails; ModelInvocationJobSummary error/processed/total record counts and JobExpirationTime; CustomModelDeploymentSummary.FailureMessage."
@@ -1239,3 +1249,14 @@ ListGuardrails with a guardrailIdentifier (ID or ARN) lists the DRAFT and every 
 - Projects: ids are `proj_` plus 17 hex characters and ARNs are `arn:aws:bedrock:<region>:<account>:project/<id>`; the SDK documents neither format. The account's `default` project always exists, is listed first, accepts UpdateProject but never ArchiveProject, and is rejected by project-scoped retention storage calls.
 - UpdateProject with neither name nor dataRetention returns the project unchanged.
 - Data retention storage: S3BucketStatus is `active` once the bucket ARN parses; the bucket is not looked up. Organization scope is stored without checking that the account belongs to an organization.
+
+## 2026-12-17: trusted access programs
+
+All 11 trusted access program operations are implemented (SDK schemas read from bedrock@v1.76.0: routes under `/trusted-access-programs`, timestamps `date-time`, error set Validation/NotFound/Conflict).
+
+Emulator choices, not AWS facts:
+- Program catalog is a seeded default (`trustedAccessCatalog` in trusted_access_programs.go), five generic `demo-*` programs on example.com URLs covering approved-at-account, approved-at-organization, requestable, no-self-service and revoked. Real AWS programs, approvals and revocations are provider-owned and no operation creates them; no real program identifier was verifiable, so none is claimed. There is no configuration hook (the foundation-model catalog has none either).
+- Status resolution follows the SDK enum docs: revoked beats approval; no approval is requestable (source program_default); otherwise the most specific non-inherit enrollment (project, account, organization) decides enabled/disabled, and no preference is eligible. Approval at the organization scope reaches accounts and projects; account approval reaches projects but not the organization.
+- Start*Application never changes state or status (the SDK docs say it submits nothing and grants nothing), so there is no application lifecycle to progress. Each call mints a fresh opaque token valid one hour. Programs without an enrollment URL return ValidationException.
+- Organization-scoped ops act on one implicit organization: the emulator has no cross-service organization-membership hook in bedrock, and management-account or delegated-administrator authority is not checked.
+- Enrollments persist in the `trustedAccessEnrollments` registry table (additive; snapshot version unchanged).

@@ -13,6 +13,7 @@ import (
 
 const (
 	languageEnUS      = "en-US"
+	localeZhCN        = "zh-CN"
 	roleTranscript    = "transcript"
 	roleRedacted      = "redacted"
 	roleSubtitle      = "subtitle"

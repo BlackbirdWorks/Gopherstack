@@ -30,9 +30,9 @@ func (h *Handler) handleGetEncryptionKey(c *echo.Context) error {
 	}
 
 	return c.JSON(http.StatusOK, map[string]any{
-		"kmsKeyId":     key.KmsKeyID,
-		"resourceType": key.ResourceType,
-		"scanType":     key.ScanType,
+		"kmsKeyId":      key.KmsKeyID,
+		keyResourceType: key.ResourceType,
+		"scanType":      key.ScanType,
 	})
 }
 

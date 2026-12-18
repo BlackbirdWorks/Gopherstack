@@ -58,6 +58,22 @@ func (b *InMemoryBackend) CreateHostedZone(
 	delegationSetID string,
 	vpcID, vpcRegion string,
 ) (*HostedZone, error) {
+	return b.CreateHostedZoneInTier(name, callerRef, comment, private, delegationSetID, vpcID, vpcRegion, "")
+}
+
+// CreateHostedZoneInTier is CreateHostedZone with an explicit HostedZoneConfig
+// tier: "" and STANDARD are the default tier, ADVANCED turns Change History on.
+func (b *InMemoryBackend) CreateHostedZoneInTier(
+	name, callerRef, comment string,
+	private bool,
+	delegationSetID string,
+	vpcID, vpcRegion string,
+	tier string,
+) (*HostedZone, error) {
+	if err := validateHostedZoneTier(tier); err != nil {
+		return nil, err
+	}
+
 	if name == "" {
 		return nil, fmt.Errorf("%w: name is required", ErrInvalidInput)
 	}
@@ -76,7 +92,7 @@ func (b *InMemoryBackend) CreateHostedZone(
 	b.mu.Lock("CreateHostedZone")
 	defer b.mu.Unlock()
 
-	existing, err := b.matchExistingHostedZone(name, callerRef, comment, delegationSetID, private)
+	existing, err := b.matchExistingHostedZone(name, callerRef, comment, delegationSetID, private, tier)
 	if existing != nil || err != nil {
 		return existing, err
 	}
@@ -102,6 +118,12 @@ func (b *InMemoryBackend) CreateHostedZone(
 		NameServers:     nameServers,
 	}
 
+	if normalizeHostedZoneTier(tier) == hostedZoneTierAdvanced {
+		since := hz.CreatedAt.UTC()
+		hz.Tier = hostedZoneTierAdvanced
+		hz.ChangeHistoryEnabledAt = &since
+	}
+
 	zd := &zoneData{
 		zone:    hz,
 		records: make(map[string]*ResourceRecordSet),
@@ -122,8 +144,9 @@ func (b *InMemoryBackend) CreateHostedZone(
 	b.changes.Put(&ChangeInfo{
 		ID:          "/change/" + syntheticChangeID,
 		Status:      statusInsync,
-		SubmittedAt: time.Now(),
+		SubmittedAt: hz.CreatedAt,
 	})
+	b.recordChangeBatchLocked(zd, syntheticChangeID, changeOperationCreateHostedZone, "", nil)
 
 	cp := hz
 
@@ -167,6 +190,7 @@ func (b *InMemoryBackend) RegisterChange() string {
 func (b *InMemoryBackend) matchExistingHostedZone(
 	name, callerRef, comment, delegationSetID string,
 	private bool,
+	tier string,
 ) (*HostedZone, error) {
 	for _, zd := range b.zones.All() {
 		if zd.zone.CallerReference != callerRef {
@@ -174,7 +198,8 @@ func (b *InMemoryBackend) matchExistingHostedZone(
 		}
 
 		if zd.zone.Name == name && zd.zone.Comment == comment &&
-			zd.zone.PrivateZone == private && zd.zone.DelegationSetID == delegationSetID {
+			zd.zone.PrivateZone == private && zd.zone.DelegationSetID == delegationSetID &&
+			zoneTierOf(&zd.zone) == normalizeHostedZoneTier(tier) {
 			cp := zd.zone
 			cp.ResourceRecordSetCount = len(zd.records)
 
@@ -283,6 +308,14 @@ func (b *InMemoryBackend) DeleteHostedZone(zoneID string) error {
 		)
 	}
 
+	if b.zoneProtectionsLen(zoneID) > 0 {
+		return fmt.Errorf(
+			"%w: hosted zone %s has resource record set protections that must be deleted first",
+			ErrHostedZoneNotEmpty,
+			zoneID,
+		)
+	}
+
 	// Deregister all DNS records before deletion.
 	if b.dns != nil {
 		for _, rrs := range zd.records {
@@ -306,6 +339,8 @@ func (b *InMemoryBackend) DeleteHostedZone(zoneID string) error {
 	for _, ksk := range slices.Clone(b.keySigningKeysByZone.Get(zoneID)) {
 		b.keySigningKeys.Delete(kskKey(ksk.HostedZoneID, ksk.Name))
 	}
+
+	b.deleteChangeBatchesLocked(zoneID)
 
 	b.zones.Delete(zoneID)
 	delete(b.tags, zoneID)

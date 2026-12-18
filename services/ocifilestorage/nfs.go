@@ -226,18 +226,9 @@ func (p *NFSPlane) StartMount(mtID string, exports func(string) []ExportMount) e
 		return nil
 	}
 
-	port, err := portalloc.AcquireFrom(p.ports, "ocifilestorage-nfs")
+	raw, port, err := portalloc.ListenFrom(context.Background(), p.ports, "ocifilestorage-nfs", loopback)
 	if err != nil {
-		return fmt.Errorf("allocate NFS port: %w", err)
-	}
-
-	var lc net.ListenConfig
-
-	raw, err := lc.Listen(context.Background(), "tcp", net.JoinHostPort(loopback, strconv.Itoa(port)))
-	if err != nil {
-		portalloc.ReleaseTo(p.ports, port)
-
-		return fmt.Errorf("listen on NFS port %d: %w", port, err)
+		return fmt.Errorf("listen on NFS port: %w", err)
 	}
 
 	ln := &trackingListener{Listener: raw, conns: map[net.Conn]struct{}{}}

@@ -71,6 +71,26 @@ func TestRouteMatcherAndExtraction(t *testing.T) {
 			wantMatch: true,
 		},
 		{
+			name: "bearer", method: http.MethodPost, path: "/v1/token?x-amz-token-request-type=bearer",
+			auth: signed, wantOp: "CreateBearerToken", wantMatch: true,
+		},
+		{
+			name: "token exchange", method: http.MethodPost, path: "/v1/token?x-amz-oauth-token-method=token-exchange",
+			auth: signed, wantOp: "CreateOAuth2TokenWithTokenExchange", wantMatch: true,
+		},
+		{
+			name: "list sessions", method: http.MethodPost, path: "/list-sessions",
+			auth: signed, wantOp: "ListSessions", wantMatch: true,
+		},
+		{
+			name: "get session", method: http.MethodPost, path: "/get-session",
+			auth: signed, wantOp: "GetSession", wantMatch: true,
+		},
+		{
+			name: "batch revoke", method: http.MethodPost, path: "/batch-revoke-sessions",
+			auth: signed, wantOp: "BatchRevokeSessions", wantMatch: true,
+		},
+		{
 			name:      "revoke",
 			method:    http.MethodPost,
 			path:      "/v1/revoke",

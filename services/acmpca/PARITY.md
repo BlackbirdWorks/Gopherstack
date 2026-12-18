@@ -36,8 +36,7 @@ ops:
   UntagCertificateAuthority: {wire: ok, errors: ok, state: ok, persist: ok}
   ListTags: {wire: ok, errors: ok, state: ok, persist: ok, note: "FIXED THIS PASS: MaxResults/NextToken now paginate for real (via pkgs/page, same pattern as every other list op in this service) instead of always returning the full tag set in one page. The invented 'ListTagsForCertificateAuthority' op alias was DELETED (see Notes) -- it does not exist anywhere in aws-sdk-go-v2; the real op is ListTags only."}
 gaps: []
-items_still_open:
-  - "service/acmpca@v1.59.1 added 6 operations that are not implemented: BatchCreateCertificateAuthorityReplica, CreateCertificateAuthorityAssociation, CreateCertificateAuthorityReplica, DeleteCertificateAuthorityAssociation, ListCertificateAuthorityAssociations, ListCertificateAuthorityReplicas. New SDK surface, not yet modelled."
+items_still_open: []
 structural_gaps:
   - "CertificateAuthorityStatus FAILED and CertificateAuthority.FailureReason: CA creation is synchronous and generates keys locally, so no request times out and no algorithm is rejected after acceptance."
 deferred: []              # both prior deferred items (ApiPassthrough, TemplateArn) now substantially implemented -- remaining edges tracked under gaps above
@@ -45,6 +44,7 @@ leaks: {status: clean, note: "no goroutines/janitors in this service; all state 
 ---
 
 ## Notes
+Service certificates: IssueCertificate takes an in-process WithIssueCertServiceProfile option (explicit NotBefore/NotAfter, empty subject, one URI SAN) that STS GetCertificate uses for X.509-SVIDs; it has no wire member and cannot be set through the API.
 
 ### 2026-10-10 realism pass
 
@@ -751,3 +751,9 @@ acmpca already keys its resources by region; same-named resources in two regions
 ## 2026-10-05 errtargetaudit re-triage (gopherstack-3fvxc)
 
 6 findings, the same 3 sites recorded 2026-08-31 (`InvalidArgsException` on CreatePermission, DeleteCertificateAuthority, ListCertificateAuthorities). `InvalidArgsException` is a real ACM PCA code returned for bad arguments although those ops do not model it; no declared code fits, so left unchanged.
+
+### Multi-Region replicas and service-affiliated associations
+
+- UsageMode SERVICE_AFFILIATED with ServiceAffiliation.ServiceAffiliationCode is now accepted (one requires the other: InvalidArgsException) and echoed by DescribeCertificateAuthority. The affiliation code is not checked against a service list, and IssueCertificate is not restricted for these CAs because no API text says how a direct call must fail.
+- Associations (Create/Delete/ListCertificateAuthorityAssociations) are stored per Region and CA. Create is idempotent and needs a live service-affiliated CA (otherwise InvalidRequestException, an emulator choice: the docs name no error); Delete of a missing association succeeds as documented; the List response carries ServiceAffiliation. The associated resource is only checked to be an ARN. Associations are dropped when their CA is purged.
+- Replicas: the SDK has no create-time multi-Region flag, so any ACTIVE CA that is not itself a replica can be replicated and then reports MultiRegionType PRIMARY (a replica reports REPLICA). A replica is a second CA record in the replica Region with the primary's ARN except the Region, sharing its key and certificate material, ACTIVE on the next read after the CREATING response. Replicas can be described, tagged, issued from and deleted in their own Region; ListCertificateAuthorityReplicas (primary Region only) skips DELETED replicas and sorts by Region. Create fails with ConflictException (CONFLICT in the batch) for a Region that already has a replica, InvalidTagException (INVALID_TAG) for reserved/oversized tags, and OTHER/InvalidRequestException for an invalid Region name or the primary's own Region. LIMIT_EXCEEDED, REQUEST_IN_PROGRESS and REQUEST_TIMED_OUT are never produced: there is no per-Region CA quota and creation is instantaneous. Tags are not copied from the primary and the replica Region is not checked for opt-in enablement. The idempotency token is scoped by primary, Region and token.

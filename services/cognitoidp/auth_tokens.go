@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
@@ -56,6 +57,11 @@ func (b *InMemoryBackend) userForAccessToken(pool *UserPool, accessToken string)
 		return nil, false
 	}
 
+	return b.userForClaims(pool, claims)
+}
+
+// userForClaims returns the live, non-revoked user a parsed token's claims identify.
+func (b *InMemoryBackend) userForClaims(pool *UserPool, claims jwt.MapClaims) (*User, bool) {
 	sub, _ := claims["sub"].(string)
 	if sub == "" {
 		return nil, false

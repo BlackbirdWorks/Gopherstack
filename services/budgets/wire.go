@@ -105,10 +105,31 @@ type CalculatedSpend struct {
 	ActualSpend     Spend  `json:"ActualSpend"`
 }
 
+// BudgetLimitDimension is the dimension a budget limit applies to separately for each value.
+type BudgetLimitDimension struct {
+	Key  string `json:"Key"`
+	Type string `json:"Type"`
+}
+
+// GroupDefinition is how DescribeBudgetSpend groups spend.
+type GroupDefinition struct {
+	Key  string `json:"Key"`
+	Type string `json:"Type"`
+}
+
+// SpendSummary is the read-only spend summary of the current period.
+type SpendSummary struct {
+	LastUpdatedTime     *Timestamp `json:"LastUpdatedTime,omitempty"`
+	LimitsReached       *int32     `json:"LimitsReached,omitempty"`
+	PrincipalsWithSpend *int32     `json:"PrincipalsWithSpend,omitempty"`
+	TotalSpend          *Spend     `json:"TotalSpend,omitempty"`
+}
+
 // Budget is a budget as stored and returned.
 type Budget struct {
 	AutoAdjustData      *AutoAdjustData     `json:"AutoAdjustData,omitempty"`
 	BudgetLimit         *Spend              `json:"BudgetLimit,omitempty"`
+	SpendSummary        *SpendSummary       `json:"SpendSummary,omitempty"`
 	CalculatedSpend     *CalculatedSpend    `json:"CalculatedSpend,omitempty"`
 	CostFilters         map[string][]string `json:"CostFilters,omitempty"`
 	CostTypes           *CostTypes          `json:"CostTypes,omitempty"`
@@ -122,6 +143,9 @@ type Budget struct {
 	BudgetType          string              `json:"BudgetType"`
 	TimeUnit            string              `json:"TimeUnit"`
 	Metrics             []string            `json:"Metrics,omitempty"`
+
+	BudgetLimitDimensions []BudgetLimitDimension `json:"BudgetLimitDimensions,omitempty"`
+	SpendAttributions     []string               `json:"SpendAttributions,omitempty"`
 }
 
 // Notification is a budget alert rule.

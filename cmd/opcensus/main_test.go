@@ -133,7 +133,7 @@ func TestHasErrors(t *testing.T) {
 // TestCensusService_RealServices pins the actual defect gopherstack-jq8x
 // tracks: on the code this repo carried before this fix, ssm and
 // route53resolver each resolve zero operations -- not because they have
-// none (ssm alone dispatches 152, hand-verified by calling
+// none (ssm alone dispatches 154, hand-verified by calling
 // ssm.NewHandler(...).GetSupportedOperations() directly), but because their
 // GetSupportedOperations reads its ops table through a shape the walker
 // couldn't follow: ssm via `slices.Collect(maps.Keys(h.ops))` (no for-range
@@ -159,8 +159,8 @@ func TestCensusService_RealServices(t *testing.T) {
 		describe   int
 		getOps     int
 	}{
-		{name: "ssm", total: 152, ldg: 80, listOps: 19, describe: 33, getOps: 28},
-		{name: "route53resolver", total: 72, ldg: 32, listOps: 17, describe: 0, getOps: 15},
+		{name: "ssm", total: 154, ldg: 80, listOps: 19, describe: 33, getOps: 28},
+		{name: "route53resolver", total: 73, ldg: 33, listOps: 18, describe: 0, getOps: 15},
 		// bedrock previously declared GetSupportedOperations twice (Handler
 		// in handler.go, AgentsHandler in handler_agents_dispatch.go), for a
 		// union total of 179 (gopherstack-1t0m). AgentsHandler was deleted as
@@ -169,7 +169,7 @@ func TestCensusService_RealServices(t *testing.T) {
 		// so its ops could never execute. bedrock now declares
 		// GetSupportedOperations once, hand-verified by calling
 		// NewHandler(...).GetSupportedOperations() (122).
-		{name: "bedrock", total: 122, ldg: 54, listOps: 23, describe: 0, getOps: 31},
+		{name: "bedrock", total: 133, ldg: 59, listOps: 24, describe: 0, getOps: 35},
 		// gopherstack-1t0m: redshift declares GetSupportedOperations twice
 		// (Handler in handler.go, ServerlessHandler in handler_serverless.go).
 		// 198 is the union, hand-verified the same way (Handler=145,
@@ -179,7 +179,7 @@ func TestCensusService_RealServices(t *testing.T) {
 		// DescribeClusters, ...). ServerlessHandler grew from 60 to 65 with
 		// the serverless reservation family (9f501cd6e).
 		{
-			name: "redshift", total: 198, ldg: 77, listOps: 16, describe: 42, getOps: 19,
+			name: "redshift", total: 204, ldg: 79, listOps: 17, describe: 42, getOps: 20,
 			declaredBy: []string{"*Handler", "*ServerlessHandler"},
 		},
 	}

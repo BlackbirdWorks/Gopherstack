@@ -106,6 +106,7 @@ func registerAllTables(b *InMemoryBackend) {
 	b.capacityAssignments = store.Register(
 		b.registry, "capacityAssignments", store.New(capacityAssignmentKeyFn),
 	)
+	b.systemTables = store.Register(b.registry, "systemTables", store.New(systemTableKeyFn))
 	b.sessions = store.Register(b.registry, "sessions", store.New(sessionKeyFn))
 	b.calculations = store.Register(b.registry, "calculations", store.New(calculationKeyFn))
 

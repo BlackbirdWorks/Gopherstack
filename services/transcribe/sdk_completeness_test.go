@@ -18,5 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := transcribe.NewInMemoryBackend()
 	h := transcribe.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &transcribesdk.Client{}, h.GetSupportedOperations(), []string{"TranscribeAudio"})
+	sdkcheck.CheckCompleteness(t, &transcribesdk.Client{}, h.GetSupportedOperations(), nil)
 }

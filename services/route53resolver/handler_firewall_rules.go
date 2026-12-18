@@ -24,40 +24,40 @@ type dnsThreatProtectionRuleTypeConfigInput struct {
 	ConfidenceThreshold string `json:"ConfidenceThreshold"`
 }
 
+// autoAllowlistConfigInput mirrors types.AutoAllowlistConfig (serialized
+// members AutoAllowlistFirewallDomainListId, ImportFromFirewallDomainListId,
+// InitialDataTimeframeHours; types.go in route53resolver@v1.56.1).
+type autoAllowlistConfigInput struct {
+	InitialDataTimeframeHours         *int32 `json:"InitialDataTimeframeHours,omitempty"`
+	AutoAllowlistFirewallDomainListID string `json:"AutoAllowlistFirewallDomainListId,omitempty"`
+	ImportFromFirewallDomainListID    string `json:"ImportFromFirewallDomainListId,omitempty"`
+}
+
 // firewallRuleTypeInput mirrors types.FirewallRuleType, a tagged union with
-// four members (verified against types.go and serializers.go
-// awsAwsjson11_serializeDocumentFirewallRuleType). Only DnsThreatProtection
-// maps onto backend state this service models -- it is mutually exclusive
-// with, and translates into, the same DNSThreatProtection/ConfidenceThreshold
-// fields the top-level DnsThreatProtection field already populates. The
-// other three members are decoded only far enough to detect their presence
-// and reject with a clear error, per this service's no-invented-values rule:
-// FirewallAdvancedContentCategoryConfig.Category,
-// FirewallAdvancedThreatCategoryConfig.Category, and
-// PartnerThreatProtectionConfig.Partner are all untyped *string in the SDK
-// with no backing enum, and the only way to learn valid values is to call
-// ListFirewallRuleTypes itself (see PARITY.md gaps).
+// five members. DnsThreatProtection and AutoAllowlist map onto backend state;
+// the other three are decoded only to detect presence and reject, since their
+// values come from per-account catalogs this emulator does not have.
 type firewallRuleTypeInput struct {
 	DNSThreatProtection *dnsThreatProtectionRuleTypeConfigInput `json:"DnsThreatProtection,omitempty"`
+	AutoAllowlist       *autoAllowlistConfigInput               `json:"AutoAllowlist,omitempty"`
 
 	FirewallAdvancedContentCategory jsontext.Value `json:"FirewallAdvancedContentCategory,omitempty"`
 	FirewallAdvancedThreatCategory  jsontext.Value `json:"FirewallAdvancedThreatCategory,omitempty"`
 	PartnerThreatProtection         jsontext.Value `json:"PartnerThreatProtection,omitempty"`
 }
 
-// resolveFirewallRuleType validates a FirewallRuleType tagged union (exactly
-// one member set) and, for its DnsThreatProtection variant, returns the
-// Value/ConfidenceThreshold to merge into the existing top-level
-// DNSThreatProtection/ConfidenceThreshold backend fields. rt == nil is a
-// no-op. The other three variants are always rejected -- see the type's doc
-// comment.
-func resolveFirewallRuleType(rt *firewallRuleTypeInput) (string, string, error) {
-	if rt == nil {
-		return "", "", nil
-	}
+type resolvedRuleType struct {
+	auto                *AutoAllowlistParams
+	dnsThreatProtection string
+	confidence          string
+}
 
+func (rt *firewallRuleTypeInput) membersSet() int {
 	set := 0
 	if rt.DNSThreatProtection != nil {
+		set++
+	}
+	if rt.AutoAllowlist != nil {
 		set++
 	}
 	if len(rt.FirewallAdvancedContentCategory) > 0 {
@@ -69,8 +69,20 @@ func resolveFirewallRuleType(rt *firewallRuleTypeInput) (string, string, error) 
 	if len(rt.PartnerThreatProtection) > 0 {
 		set++
 	}
-	if set != 1 {
-		return "", "", fmt.Errorf(
+
+	return set
+}
+
+// resolveFirewallRuleType validates a FirewallRuleType tagged union (exactly
+// one member set). rt == nil is a no-op. The content-category, threat-category
+// and partner members are always rejected.
+func resolveFirewallRuleType(rt *firewallRuleTypeInput) (resolvedRuleType, error) {
+	if rt == nil {
+		return resolvedRuleType{}, nil
+	}
+
+	if rt.membersSet() != 1 {
+		return resolvedRuleType{}, fmt.Errorf(
 			"%w: FirewallRuleType requires exactly one member set",
 			ErrBatchValidation,
 		)
@@ -78,49 +90,69 @@ func resolveFirewallRuleType(rt *firewallRuleTypeInput) (string, string, error) 
 
 	switch {
 	case len(rt.FirewallAdvancedContentCategory) > 0:
-		return "", "", fmt.Errorf(
+		return resolvedRuleType{}, fmt.Errorf(
 			"%w: FirewallRuleType.FirewallAdvancedContentCategory is not supported by this backend",
 			ErrBatchValidation,
 		)
 	case len(rt.FirewallAdvancedThreatCategory) > 0:
-		return "", "", fmt.Errorf(
+		return resolvedRuleType{}, fmt.Errorf(
 			"%w: FirewallRuleType.FirewallAdvancedThreatCategory is not supported by this backend",
 			ErrBatchValidation,
 		)
 	case len(rt.PartnerThreatProtection) > 0:
-		return "", "", fmt.Errorf(
+		return resolvedRuleType{}, fmt.Errorf(
 			"%w: FirewallRuleType.PartnerThreatProtection is not supported by this backend",
 			ErrBatchValidation,
 		)
+	case rt.AutoAllowlist != nil:
+		if rt.AutoAllowlist.InitialDataTimeframeHours == nil {
+			return resolvedRuleType{}, fmt.Errorf(
+				"%w: AutoAllowlist.InitialDataTimeframeHours is required",
+				ErrBatchValidation,
+			)
+		}
+
+		return resolvedRuleType{auto: &AutoAllowlistParams{
+			InitialDataTimeframeHours:      *rt.AutoAllowlist.InitialDataTimeframeHours,
+			ImportFromFirewallDomainListID: rt.AutoAllowlist.ImportFromFirewallDomainListID,
+		}}, nil
 	default:
-		return rt.DNSThreatProtection.Value, rt.DNSThreatProtection.ConfidenceThreshold, nil
+		return resolvedRuleType{
+			dnsThreatProtection: rt.DNSThreatProtection.Value,
+			confidence:          rt.DNSThreatProtection.ConfidenceThreshold,
+		}, nil
 	}
 }
 
-// mergeFirewallRuleTypeDnsThreatProtection merges FirewallRuleType's
-// DnsThreatProtection variant into the top-level dnsThreatProtection/
-// confidenceThreshold values, enforcing the documented mutual exclusivity
-// with the top-level FirewallDomainListId/DnsThreatProtection fields
-// (verified: "This shape is mutually exclusive with the top-level
-// FirewallDomainListId and DnsThreatProtection fields", types.go).
-func mergeFirewallRuleTypeDNSThreatProtection(
+// mergeFirewallRuleType merges the FirewallRuleType member into the top-level
+// dnsThreatProtection/confidenceThreshold values, enforcing the documented
+// mutual exclusion with the top-level FirewallDomainListId/DnsThreatProtection.
+func mergeFirewallRuleType(
 	rt *firewallRuleTypeInput, firewallDomainListID, dnsThreatProtection, confidenceThreshold string,
-) (string, string, error) {
-	value, confidence, err := resolveFirewallRuleType(rt)
+) (resolvedRuleType, error) {
+	res, err := resolveFirewallRuleType(rt)
 	if err != nil {
-		return "", "", err
+		return resolvedRuleType{}, err
 	}
-	if value == "" {
-		return dnsThreatProtection, confidenceThreshold, nil
+
+	if res.auto != nil {
+		res.dnsThreatProtection, res.confidence = dnsThreatProtection, confidenceThreshold
+
+		return res, nil
 	}
+
+	if res.dnsThreatProtection == "" {
+		return resolvedRuleType{dnsThreatProtection: dnsThreatProtection, confidence: confidenceThreshold}, nil
+	}
+
 	if firewallDomainListID != "" || dnsThreatProtection != "" {
-		return "", "", fmt.Errorf(
+		return resolvedRuleType{}, fmt.Errorf(
 			"%w: FirewallRuleType is mutually exclusive with FirewallDomainListId and DnsThreatProtection",
 			ErrBatchValidation,
 		)
 	}
 
-	return value, confidence, nil
+	return res, nil
 }
 
 // firewallRuleOutput is the wire shape of types.FirewallRule. Note: the real
@@ -142,23 +174,24 @@ func mergeFirewallRuleTypeDNSThreatProtection(
 // clients would have silently never seen these two fields populated.
 type firewallRuleOutput struct {
 	FirewallRuleType                *firewallRuleTypeOutput `json:"FirewallRuleType,omitempty"`
-	ConfidenceThreshold             string                  `json:"ConfidenceThreshold,omitempty"`
-	CreationTime                    string                  `json:"CreationTime,omitempty"`
+	Name                            string                  `json:"Name"`
+	CreatorRequestID                string                  `json:"CreatorRequestId,omitempty"`
 	Action                          string                  `json:"Action"`
 	BlockResponse                   string                  `json:"BlockResponse,omitempty"`
 	BlockOverrideDomain             string                  `json:"BlockOverrideDomain,omitempty"`
 	BlockOverrideDNSType            string                  `json:"BlockOverrideDnsType,omitempty"`
 	Qtype                           string                  `json:"Qtype,omitempty"`
-	Name                            string                  `json:"Name"`
+	ConfidenceThreshold             string                  `json:"ConfidenceThreshold,omitempty"`
+	CreationTime                    string                  `json:"CreationTime,omitempty"`
 	FirewallDomainListID            string                  `json:"FirewallDomainListId,omitempty"`
 	ModificationTime                string                  `json:"ModificationTime,omitempty"`
-	CreatorRequestID                string                  `json:"CreatorRequestId,omitempty"`
 	DNSThreatProtection             string                  `json:"DnsThreatProtection,omitempty"`
 	FirewallThreatProtectionID      string                  `json:"FirewallThreatProtectionId,omitempty"`
 	FirewallDomainRedirectionAction string                  `json:"FirewallDomainRedirectionAction,omitempty"`
 	FirewallRuleGroupID             string                  `json:"FirewallRuleGroupId"`
-	Priority                        int32                   `json:"Priority"`
+	Status                          string                  `json:"Status,omitempty"`
 	BlockOverrideTTL                int32                   `json:"BlockOverrideTtl,omitempty"`
+	Priority                        int32                   `json:"Priority"`
 }
 
 // firewallRuleTypeOutput is the response-side counterpart of
@@ -167,6 +200,7 @@ type firewallRuleOutput struct {
 // not modeled.
 type firewallRuleTypeOutput struct {
 	DNSThreatProtection *dnsThreatProtectionRuleTypeConfigInput `json:"DnsThreatProtection,omitempty"`
+	AutoAllowlist       *autoAllowlistConfigInput               `json:"AutoAllowlist,omitempty"`
 }
 
 type createFirewallRuleInput struct {
@@ -210,6 +244,17 @@ func firewallRuleToOutput(r *FirewallRule) firewallRuleOutput {
 		DNSThreatProtection:             r.DNSThreatProtection,
 		FirewallThreatProtectionID:      r.FirewallThreatProtectionID,
 		FirewallDomainRedirectionAction: r.FirewallDomainRedirectionAction,
+		Status:                          r.Status,
+	}
+	if r.AutoAllowlistDomainListID != "" {
+		hours := r.AutoAllowlistInitialHours
+		out.FirewallRuleType = &firewallRuleTypeOutput{
+			AutoAllowlist: &autoAllowlistConfigInput{
+				InitialDataTimeframeHours:         &hours,
+				AutoAllowlistFirewallDomainListID: r.AutoAllowlistDomainListID,
+				ImportFromFirewallDomainListID:    r.AutoAllowlistImportFromListID,
+			},
+		}
 	}
 	if r.DNSThreatProtection != "" {
 		out.FirewallRuleType = &firewallRuleTypeOutput{
@@ -248,7 +293,7 @@ func (h *Handler) handleCreateFirewallRule(
 		)
 	}
 
-	dnsThreatProtection, confidenceThreshold, err := mergeFirewallRuleTypeDNSThreatProtection(
+	rt, err := mergeFirewallRuleType(
 		in.FirewallRuleType, in.FirewallDomainListID, in.DNSThreatProtection, in.ConfidenceThreshold,
 	)
 	if err != nil {
@@ -264,10 +309,11 @@ func (h *Handler) handleCreateFirewallRule(
 		BlockOverrideDNSType:            in.BlockOverrideDNSType,
 		BlockOverrideTTL:                in.BlockOverrideTTL,
 		Qtype:                           in.Qtype,
-		ConfidenceThreshold:             confidenceThreshold,
+		ConfidenceThreshold:             rt.confidence,
 		CreatorRequestID:                in.CreatorRequestID,
 		FirewallDomainListID:            in.FirewallDomainListID,
-		DNSThreatProtection:             dnsThreatProtection,
+		DNSThreatProtection:             rt.dnsThreatProtection,
+		AutoAllowlist:                   rt.auto,
 		FirewallDomainRedirectionAction: in.FirewallDomainRedirectionAction,
 		Priority:                        in.Priority,
 	})
@@ -294,6 +340,8 @@ func firewallRuleBatchErrorCode(err error) string {
 		return "InvalidParameterException"
 	case errors.Is(err, ErrBatchValidation):
 		return "ValidationException"
+	case errors.Is(err, ErrConflict):
+		return "ConflictException"
 	default:
 		return "InternalServiceErrorException"
 	}
@@ -531,11 +579,18 @@ func (h *Handler) handleUpdateFirewallRule(
 		)
 	}
 
-	dnsThreatProtection, confidenceThreshold, err := mergeFirewallRuleTypeDNSThreatProtection(
+	rt, err := mergeFirewallRuleType(
 		in.FirewallRuleType, in.FirewallDomainListID, in.DNSThreatProtection, in.ConfidenceThreshold,
 	)
 	if err != nil {
 		return nil, err
+	}
+
+	if rt.auto != nil {
+		return nil, fmt.Errorf(
+			"%w: the AutoAllowlist configuration can't be changed after creation",
+			ErrBatchValidation,
+		)
 	}
 
 	rule, err := h.Backend.UpdateFirewallRule(ctx, UpdateFirewallRuleParams{
@@ -549,8 +604,8 @@ func (h *Handler) handleUpdateFirewallRule(
 		BlockOverrideDNSType:            in.BlockOverrideDNSType,
 		BlockOverrideTTL:                in.BlockOverrideTTL,
 		Qtype:                           in.Qtype,
-		ConfidenceThreshold:             confidenceThreshold,
-		DNSThreatProtection:             dnsThreatProtection,
+		ConfidenceThreshold:             rt.confidence,
+		DNSThreatProtection:             rt.dnsThreatProtection,
 		FirewallDomainRedirectionAction: in.FirewallDomainRedirectionAction,
 		Priority:                        in.Priority,
 	})

@@ -91,6 +91,7 @@ func sdkRouteCases() []struct{ op, method, path string } {
 		{"ListFilters", "GET", "/detector/PLACEHOLDER/filter"},
 		{"ListFindings", "POST", "/detector/PLACEHOLDER/findings"},
 		{"ListIPSets", "GET", "/detector/PLACEHOLDER/ipset"},
+		{"ListInvestigationRecords", "POST", "/detector/PLACEHOLDER/investigation/records"},
 		{"ListInvestigations", "POST", "/detector/PLACEHOLDER/investigation/list"},
 		{"ListInvitations", "GET", "/invitation"},
 		{"ListMalwareProtectionPlans", "GET", "/malware-protection-plan"},

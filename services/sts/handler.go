@@ -92,6 +92,9 @@ func (h *Handler) GetSupportedOperations() []string {
 		opGetScoped,
 		opGetSessionToken,
 		"GetWebIdentityToken",
+		opGetCertificate,
+		opGetTrustBundles,
+		"IssueWorkloadIdentityContext",
 	}
 }
 
@@ -227,6 +230,8 @@ func (h *Handler) dispatch(ctx context.Context, r *http.Request) (any, error) {
 		return h.dispatchGetFederationToken(r)
 	case opGetScoped, opGetSessionToken, "GetWebIdentityToken":
 		return h.dispatchTokenAction(action, r)
+	case opGetCertificate, opGetTrustBundles, "IssueWorkloadIdentityContext":
+		return h.dispatchWorkloadAction(ctx, action, r)
 	case "GetAccessKeyInfo":
 		return h.dispatchGetAccessKeyInfo(r)
 	case "DecodeAuthorizationMessage":
@@ -279,10 +284,34 @@ func mapValidationErrorToCode(reqErr error) (string, int, bool) {
 	return "", 0, false
 }
 
+// workloadExceptionCode maps the workload-identity and certificate exceptions to their AWS code.
+func workloadExceptionCode(reqErr error) (string, bool) {
+	switch {
+	case errors.Is(reqErr, ErrInvalidAttestationDocument):
+		return "InvalidAttestationDocument", true
+	case errors.Is(reqErr, ErrInvalidWorkloadIdentityConfiguration):
+		return "InvalidWorkloadIdentityConfiguration", true
+	case errors.Is(reqErr, ErrInvalidContextAssertion):
+		return "InvalidContextAssertion", true
+	case errors.Is(reqErr, ErrMalformedCertificateSigningRequest):
+		return "MalformedCertificateSigningRequestException", true
+	case errors.Is(reqErr, ErrSignerNotConfigured):
+		return "SignerNotConfiguredException", true
+	case errors.Is(reqErr, ErrRegionalSignerUnavailable):
+		return "RegionalSignerUnavailableException", true
+	}
+
+	return "", false
+}
+
 // mapNamedExceptionToCode handles errors that map to a specific named AWS
 // exception type rather than one of the generic validation buckets above.
 // See mapErrorToCode.
 func mapNamedExceptionToCode(reqErr error) (string, int) {
+	if code, ok := workloadExceptionCode(reqErr); ok {
+		return code, http.StatusBadRequest
+	}
+
 	switch {
 	case errors.Is(reqErr, ErrMalformedPolicyDocument):
 		return "MalformedPolicyDocument", http.StatusBadRequest
@@ -294,6 +323,8 @@ func mapNamedExceptionToCode(reqErr error) (string, int) {
 		return "ExpiredTradeInTokenException", http.StatusBadRequest
 	case errors.Is(reqErr, ErrSessionDurationEscalation):
 		return "SessionDurationEscalationException", http.StatusBadRequest
+	case errors.Is(reqErr, ErrResourceNotFound):
+		return "ResourceNotFoundException", http.StatusNotFound
 	case errors.Is(reqErr, ErrOutboundWebIdentityFederationDisabled):
 		return "OutboundWebIdentityFederationDisabledException", http.StatusBadRequest
 	case errors.Is(reqErr, ErrInvalidIdentityToken), errors.Is(reqErr, ErrInvalidSAMLAssertion):
@@ -340,7 +371,7 @@ func (h *Handler) handleError(ctx context.Context, c *echo.Context, reqErr error
 		Error: ErrorDetail{
 			Type:    errType,
 			Code:    code,
-			Message: reqErr.Error(),
+			Message: strings.TrimPrefix(reqErr.Error(), code+": "),
 		},
 		RequestID: uuid.NewString(),
 	}

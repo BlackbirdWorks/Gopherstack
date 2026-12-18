@@ -80,6 +80,7 @@ require (
 	github.com/alecthomas/kong v1.17.0
 	github.com/alicebob/miniredis/v2 v2.41.0
 	github.com/andybalholm/brotli v1.3.0
+	github.com/apache/arrow-go/v18 v18.9.0
 	github.com/apache/tinkerpop/gremlin-go/v3 v3.8.2
 	github.com/aws/aws-dax-go-v2 v1.0.3
 	github.com/aws/aws-sdk-go-v2 v1.49.1
@@ -290,10 +291,11 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/workmail v1.46.0
 	github.com/aws/aws-sdk-go-v2/service/workspaces v1.89.0
 	github.com/aws/aws-sdk-go-v2/service/xray v1.47.1
-	github.com/aws/smithy-go v1.30.0
+	github.com/aws/smithy-go v1.31.2
 	github.com/blevesearch/snowballstem v0.9.0
 	github.com/cedar-policy/cedar-go v1.9.4
 	github.com/containerd/errdefs v1.0.0
+	github.com/corazawaf/libinjection-go v0.3.7
 	github.com/distribution/distribution/v3 v3.1.4
 	github.com/dop251/goja v0.0.0-20261212152308-d06156346660
 	github.com/eclipse/paho.mqtt.golang v1.5.1
@@ -384,7 +386,6 @@ require (
 	github.com/Microsoft/go-winio v0.6.4 // indirect
 	github.com/agnivade/levenshtein v1.2.2 // indirect
 	github.com/antlr4-go/antlr/v4 v4.13.1 // indirect
-	github.com/apache/arrow-go/v18 v18.9.0 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.16 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.16 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.16 // indirect
@@ -602,6 +603,3 @@ tool (
 	golang.org/x/vuln/cmd/govulncheck
 	gotest.tools/gotestsum
 )
-
-// closed-body WriteTo returns io.EOF (aws/smithy-go#719); fix pending in https://github.com/aws/smithy-go/pull/767
-replace github.com/aws/smithy-go => github.com/agbishop/smithy-go v1.30.1-0.20261212164245-043e43d4bd7f

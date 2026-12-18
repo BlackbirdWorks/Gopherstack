@@ -187,7 +187,8 @@ type PropertyGroup struct {
 
 // ApplicationSnapshotConfigDesc describes whether snapshots are enabled.
 type ApplicationSnapshotConfigDesc struct {
-	SnapshotsEnabled bool `json:"SnapshotsEnabled"`
+	SnapshotMode     string `json:"SnapshotMode,omitempty"`
+	SnapshotsEnabled bool   `json:"SnapshotsEnabled"`
 }
 
 // ApplicationSystemRollbackConfigDesc describes whether system rollback is enabled.
@@ -464,6 +465,7 @@ type Application struct {
 	ZeppelinConfig                    *ZeppelinApplicationConfigDescription
 	EncryptionConfig                  *ApplicationEncryptionConfigDesc
 	SnapshotsEnabled                  *bool
+	SnapshotMode                      string
 	FlinkConfig                       *FlinkApplicationConfigDesc
 	CodeConfig                        *ApplicationCodeConfigDesc
 	ApplicationVersionRolledBackTo    *int64

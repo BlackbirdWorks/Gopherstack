@@ -10,6 +10,8 @@ ops:
   ListConnectors: {wire: ok, errors: ok, state: ok, persist: ok, note: "connectorNamePrefix filter; opaque nextToken via pkgs/page"}
   UpdateConnector: {wire: ok, errors: ok, state: ok, persist: ok, note: "currentVersion optimistic lock; exactly one of capacity/connectorConfiguration; connector goes UPDATING and the recorded ConnectorOperation UPDATE_IN_PROGRESS, both settling after 500ms; ConflictException while DELETING"}
   DeleteConnector: {wire: ok, errors: ok, state: ok, persist: ok, note: "DELETING, lazily removed after 300ms (its operations go with it); a second delete is idempotent"}
+  PauseConnector: {wire: ok, errors: ok, state: ok, persist: ok, note: "RUNNING connector goes PAUSING then PAUSED after the provisioning window; records a PAUSE_CONNECTOR operation PAUSE_IN_PROGRESS then PAUSE_COMPLETE; ConflictException unless RUNNING (SDK silent on the error, ConflictException chosen); with --kafka-engine=docker the Connect worker is paused through its REST API and the state follows the worker"}
+  ResumeConnector: {wire: ok, errors: ok, state: ok, persist: ok, note: "PAUSED connector goes RESUMING then RUNNING; records a RESUME_CONNECTOR operation RESUME_IN_PROGRESS then RESUME_COMPLETE; ConflictException unless PAUSED; docker engine resumes the worker through its REST API"}
   RestartConnector: {wire: ok, errors: ok, state: ok, persist: ok, note: "connector goes RESTARTING; records a RESTART_CONNECTOR operation RESTART_IN_PROGRESS then RESTART_COMPLETE after 500ms; ConflictException while DELETING"}
   DescribeConnectorOperation: {wire: ok, errors: ok, state: ok, persist: ok}
   ListConnectorOperations: {wire: ok, errors: ok, state: ok, persist: ok}
@@ -32,7 +34,6 @@ families:
   Tags: {status: ok, note: "One generic tag family keyed by ARN across all three resource kinds, matching real AWS."}
 gaps: []
 items_still_open:
-  - "service/kafkaconnect@v1.43.0 added 2 operations that are not implemented: PauseConnector, ResumeConnector. New SDK surface, not yet modelled."
   - "IAM client authentication to the MSK cluster (kafkaClusterClientAuthentication IAM) is rejected as FAILED: the worker image does not bundle aws-msk-iam-auth"
 structural_gaps:
   - "Without --kafka-engine=docker there is no Kafka Connect runtime: connector tasks never run and connectors never reach FAILED. With the docker engine a single apache/kafka 3.9.1 Connect worker container runs per connector (kafkaConnectVersion is not mapped to an image); the StateDescription code `WORKER_FAILED` is ours, AWS does not publish its vocabulary."

@@ -12,6 +12,9 @@ const (
 	connectorStateCreating   = "CREATING"
 	connectorStateUpdating   = "UPDATING"
 	connectorStateRestarting = "RESTARTING"
+	connectorStatePausing    = "PAUSING"
+	connectorStatePaused     = "PAUSED"
+	connectorStateResuming   = "RESUMING"
 	deletingState            = "DELETING"
 )
 
@@ -40,6 +43,18 @@ const (
 	connectorOperationStateRestartComplete   = "RESTART_COMPLETE"
 	connectorOperationStateRestartInProgress = "RESTART_IN_PROGRESS"
 	connectorOperationTypeRestart            = "RESTART_CONNECTOR"
+)
+
+// ConnectorOperationState/Type values this backend produces for PauseConnector and ResumeConnector.
+const (
+	connectorOperationStatePauseInProgress  = "PAUSE_IN_PROGRESS"
+	connectorOperationStatePauseComplete    = "PAUSE_COMPLETE"
+	connectorOperationStatePauseFailed      = "PAUSE_FAILED"
+	connectorOperationStateResumeInProgress = "RESUME_IN_PROGRESS"
+	connectorOperationStateResumeComplete   = "RESUME_COMPLETE"
+	connectorOperationStateResumeFailed     = "RESUME_FAILED"
+	connectorOperationTypePause             = "PAUSE_CONNECTOR"
+	connectorOperationTypeResume            = "RESUME_CONNECTOR"
 )
 
 // StateDescription mirrors types.StateDescription: why a connector is in a failed state.

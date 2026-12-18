@@ -123,6 +123,8 @@ func classifySubPath(method, path string) string {
 		return classifyFlowPath(method, path)
 	case strings.HasPrefix(path, promptsBase+"/"):
 		return classifyPromptPath(method, path)
+	case path == retrievalInstructionsBase || strings.HasPrefix(path, retrievalInstructionsBase+"/"):
+		return classifyRetrievalInstructionPath(method, path)
 	case strings.HasPrefix(path, tagsBase):
 		return classifyTagPath(method)
 	case strings.HasPrefix(path, resourcePolicyBase):

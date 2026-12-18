@@ -13,9 +13,5 @@ func TestSDKCompleteness(t *testing.T) {
 	t.Parallel()
 
 	h := s3vectors.NewHandler(s3vectors.NewInMemoryBackend("123456789012", "us-east-1"))
-	sdkcheck.CheckCompleteness(t, &sdk.Client{}, h.GetSupportedOperations(), []string{
-		"GetVectorBucketLogging",
-		"PutVectorBucketLogging",
-		"UpdateMetadataConfiguration",
-	})
+	sdkcheck.CheckCompleteness(t, &sdk.Client{}, h.GetSupportedOperations(), nil)
 }

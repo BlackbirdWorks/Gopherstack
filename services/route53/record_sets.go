@@ -710,6 +710,16 @@ func (b *InMemoryBackend) ChangeResourceRecordSets(
 	zoneID string,
 	changes []Change,
 ) (string, error) {
+	return b.ChangeResourceRecordSetsWithComment(zoneID, changes, "")
+}
+
+// ChangeResourceRecordSetsWithComment is ChangeResourceRecordSets that also
+// records the change batch Comment in the zone's change history.
+func (b *InMemoryBackend) ChangeResourceRecordSetsWithComment(
+	zoneID string,
+	changes []Change,
+	comment string,
+) (string, error) {
 	b.mu.Lock("ChangeResourceRecordSets")
 	defer b.mu.Unlock()
 
@@ -733,6 +743,10 @@ func (b *InMemoryBackend) ChangeResourceRecordSets(
 	for i, ch := range changes {
 		ch.ResourceRecordSet.Name = normaliseName(ch.ResourceRecordSet.Name)
 		normalised[i] = ch
+
+		if err := b.checkProtectedChangesLocked(zoneID, []Change{ch}); err != nil {
+			return "", err
+		}
 
 		if err := validateChange(scratch, ch); err != nil {
 			return "", err
@@ -769,6 +783,7 @@ func (b *InMemoryBackend) ChangeResourceRecordSets(
 		SubmittedAt: time.Now(),
 	}
 	b.changes.Put(ci)
+	b.recordChangeBatchLocked(zd, changeID, changeOperationChangeRRSets, comment, normalised)
 
 	return ci.ID, nil
 }

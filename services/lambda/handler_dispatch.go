@@ -88,6 +88,7 @@ const layerPolicyParts = 4
 //nolint:gochecknoglobals // intentional package-level lookup table
 var layerOpTable = map[layerOpKey]string{
 	{method: http.MethodGet, numParts: layerRootParts}:                                     "ListLayers",
+	{method: http.MethodPost, numParts: layerRootParts}:                                    "CreateLayer",
 	{method: http.MethodGet, numParts: layerVersionListParts, lastSeg: layerVersionsPath}:  "ListLayerVersions",
 	{method: http.MethodPost, numParts: layerVersionListParts, lastSeg: layerVersionsPath}: "PublishLayerVersion",
 	{method: http.MethodGet, numParts: layerVersionItemParts}:                              "GetLayerVersion",
@@ -97,6 +98,15 @@ var layerOpTable = map[layerOpKey]string{
 	{method: http.MethodDelete, numParts: layerPathMaxParts, lastSeg: layerPolicyPath}:     "RemoveLayerVersionPermission",
 }
 
+// layerResourceOps maps the method of a /layers/{LayerName} request to its operation.
+//
+//nolint:gochecknoglobals // intentional package-level lookup table
+var layerResourceOps = map[string]string{
+	http.MethodGet:    "GetLayer",
+	http.MethodPut:    "UpdateLayer",
+	http.MethodDelete: "DeleteLayer",
+}
+
 // extractLayerOperation returns the operation name for a layer path, or "" if not matched.
 func extractLayerOperation(rest, method string) string {
 	if rest == "" {
@@ -104,7 +114,11 @@ func extractLayerOperation(rest, method string) string {
 	}
 
 	parts := strings.SplitN(rest, "/", layerPathMaxParts)
-	if len(parts) < layerVersionListParts || parts[1] != layerVersionsPath {
+	if len(parts) == 1 {
+		return layerResourceOps[method]
+	}
+
+	if parts[1] != layerVersionsPath {
 		return ""
 	}
 

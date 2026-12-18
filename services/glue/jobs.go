@@ -284,6 +284,7 @@ func (b *InMemoryBackend) DeleteJob(name string) error {
 	b.jobs.Delete(name)
 	delete(b.jobRuns, name)
 	b.jobBookmarks.Delete(name)
+	b.deleteJobUpgradeAnalysesLocked(name)
 
 	return nil
 }

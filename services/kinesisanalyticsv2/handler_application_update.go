@@ -93,7 +93,8 @@ type environmentPropertyUpdatesInput struct {
 }
 
 type snapshotConfigUpdateInput struct {
-	SnapshotsEnabledUpdate bool `json:"SnapshotsEnabledUpdate"`
+	SnapshotModeUpdate     string `json:"SnapshotModeUpdate,omitempty"`
+	SnapshotsEnabledUpdate bool   `json:"SnapshotsEnabledUpdate"`
 }
 
 type systemRollbackConfigUpdateInput struct {
@@ -300,6 +301,7 @@ func applyResourceConfigUpdates(in *applicationConfigurationUpdateInput, out *Ap
 	if in.ApplicationSnapshotConfigurationUpdate != nil {
 		v := in.ApplicationSnapshotConfigurationUpdate.SnapshotsEnabledUpdate
 		out.ApplicationSnapshotConfigurationUpdate = &v
+		out.SnapshotModeUpdate = in.ApplicationSnapshotConfigurationUpdate.SnapshotModeUpdate
 	}
 
 	if in.ApplicationSystemRollbackConfigurationUpdate != nil {

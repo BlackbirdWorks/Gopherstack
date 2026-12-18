@@ -54,7 +54,7 @@ func TestHandlerOpsLen(t *testing.T) {
 	t.Parallel()
 
 	h := ssm.NewHandler(ssm.NewInMemoryBackend())
-	assert.Len(t, h.GetSupportedOperations(), 152)
+	assert.Len(t, h.GetSupportedOperations(), 154)
 }
 
 // TestSDKOpsSorted verifies GetSupportedOperations is sorted.
@@ -84,6 +84,7 @@ func (a *testKMSAdapter) EncryptSSM(keyID string, plaintext []byte) ([]byte, err
 
 	return out.CiphertextBlob, nil
 }
+
 func (a *testKMSAdapter) DecryptSSM(ciphertext []byte) ([]byte, error) {
 	out, err := a.b.Decrypt(context.Background(), &kms.DecryptInput{CiphertextBlob: ciphertext})
 	if err != nil {
@@ -107,6 +108,7 @@ func newSSMWithKMS(t *testing.T) (*ssm.InMemoryBackend, string) {
 
 	return ssmBackend, keyID
 }
+
 func putTestParam(t *testing.T, b *ssm.InMemoryBackend, name string) {
 	t.Helper()
 
@@ -117,6 +119,7 @@ func putTestParam(t *testing.T, b *ssm.InMemoryBackend, name string) {
 	})
 	require.NoError(t, err)
 }
+
 func TestParameterExpiration_JanitorEvicts(t *testing.T) {
 	t.Parallel()
 
@@ -232,6 +235,7 @@ func TestParameterExpiration_JanitorEvicts(t *testing.T) {
 		assert.ErrorIs(t, err, ssm.ErrParameterNotFound)
 	})
 }
+
 func Test_PutParameter_HierarchyLevelLimit(t *testing.T) {
 	t.Parallel()
 
@@ -555,6 +559,7 @@ func TestDeleteParameter_RegionCleanup(t *testing.T) {
 		})
 	}
 }
+
 func postJSON(t *testing.T, h *ssm.Handler, op string, body any) (int, map[string]any) {
 	t.Helper()
 
@@ -568,9 +573,11 @@ func postJSON(t *testing.T, h *ssm.Handler, op string, body any) (int, map[strin
 
 	return rec.Code, out
 }
+
 func newHandler() *ssm.Handler {
 	return ssm.NewHandler(ssm.NewInMemoryBackend())
 }
+
 func TestPutParameter_Tier_Standard(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -585,6 +592,7 @@ func TestPutParameter_Tier_Standard(t *testing.T) {
 	assert.Equal(t, http.StatusOK, code)
 	assert.Equal(t, "Standard", out["Tier"])
 }
+
 func TestPutParameter_Tier_Advanced(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -599,6 +607,7 @@ func TestPutParameter_Tier_Advanced(t *testing.T) {
 	assert.Equal(t, http.StatusOK, code)
 	assert.Equal(t, "Advanced", out["Tier"])
 }
+
 func TestPutParameter_Tier_IntelligentTiering(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -613,6 +622,7 @@ func TestPutParameter_Tier_IntelligentTiering(t *testing.T) {
 	assert.Equal(t, http.StatusOK, code)
 	assert.Equal(t, "Intelligent-Tiering", out["Tier"])
 }
+
 func TestPutParameter_Tier_DefaultIsStandard(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -626,6 +636,7 @@ func TestPutParameter_Tier_DefaultIsStandard(t *testing.T) {
 	assert.Equal(t, http.StatusOK, code)
 	assert.Equal(t, "Standard", out["Tier"])
 }
+
 func TestPutParameter_Tier_InvalidRejected(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -639,6 +650,7 @@ func TestPutParameter_Tier_InvalidRejected(t *testing.T) {
 
 	assert.Equal(t, http.StatusBadRequest, code)
 }
+
 func TestPutParameter_Standard_SizeLimit(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -654,6 +666,7 @@ func TestPutParameter_Standard_SizeLimit(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, code)
 	assert.Contains(t, out["message"], "4096")
 }
+
 func TestPutParameter_Advanced_SizeFits(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -668,6 +681,7 @@ func TestPutParameter_Advanced_SizeFits(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, code)
 }
+
 func TestPutParameter_Advanced_SizeLimit(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -682,6 +696,7 @@ func TestPutParameter_Advanced_SizeLimit(t *testing.T) {
 
 	assert.Equal(t, http.StatusBadRequest, code)
 }
+
 func TestPutParameter_AllowedPattern_Match(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -695,6 +710,7 @@ func TestPutParameter_AllowedPattern_Match(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, code)
 }
+
 func TestPutParameter_AllowedPattern_Mismatch(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -713,6 +729,7 @@ func TestPutParameter_AllowedPattern_Mismatch(t *testing.T) {
 	// (ssm@v1.73.4 deserializers.go:13880, gopherstack-jpfk).
 	assert.Equal(t, "InvalidAllowedPatternException", out["__type"])
 }
+
 func TestPutParameter_AllowedPattern_InvalidRegex(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -727,6 +744,7 @@ func TestPutParameter_AllowedPattern_InvalidRegex(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, code)
 	assert.Equal(t, "InvalidAllowedPatternException", out["__type"])
 }
+
 func TestPutParameter_Type_Unsupported(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -743,6 +761,7 @@ func TestPutParameter_Type_Unsupported(t *testing.T) {
 	// (ssm@v1.73.4 deserializers.go:13910, gopherstack-jpfk).
 	assert.Equal(t, "UnsupportedParameterType", out["__type"])
 }
+
 func TestPutParameter_DataType_Text(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -756,6 +775,7 @@ func TestPutParameter_DataType_Text(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, code)
 }
+
 func TestPutParameter_DataType_EC2Image(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -769,6 +789,7 @@ func TestPutParameter_DataType_EC2Image(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, code)
 }
+
 func TestPutParameter_DataType_Invalid(t *testing.T) {
 	t.Parallel()
 	h := newHandler()
@@ -801,6 +822,7 @@ func TestSSMHandler_Reset(t *testing.T) {
 
 	h.Reset()
 }
+
 func TestSSMBackend_GetParameters_MissingParam(t *testing.T) {
 	t.Parallel()
 
@@ -820,6 +842,7 @@ func TestSSMBackend_GetParameters_MissingParam(t *testing.T) {
 	assert.Len(t, out.InvalidParameters, 1)
 	assert.Equal(t, "/does-not-exist", out.InvalidParameters[0])
 }
+
 func TestSSMBackend_DeleteParameter_NotFound(t *testing.T) {
 	t.Parallel()
 
@@ -828,6 +851,7 @@ func TestSSMBackend_DeleteParameter_NotFound(t *testing.T) {
 	require.Error(t, err)
 	require.ErrorIs(t, err, ssm.ErrParameterNotFound)
 }
+
 func TestSSMBackend_DeleteParameter_Success(t *testing.T) {
 	t.Parallel()
 

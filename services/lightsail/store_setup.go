@@ -48,6 +48,10 @@ func registerAllTables(b *InMemoryBackend) {
 	b.buckets = store.Register(b.registry, "buckets", store.New(bucketKeyFn))
 	b.distributions = store.Register(b.registry, "distributions", store.New(distributionKeyFn))
 	b.domains = store.Register(b.registry, "domains", store.New(domainKeyFn))
+	b.subdomains = store.Register(b.registry, "subdomains", store.New(subdomainKeyFn))
+	b.subdomainReservations = store.Register(
+		b.registry, "subdomainReservations", store.New(subdomainReservationKeyFn),
+	)
 	b.certificates = store.Register(b.registry, "certificates", store.New(certificateKeyFn))
 	b.alarms = store.Register(b.registry, "alarms", store.New(alarmKeyFn))
 	b.contactMethods = store.Register(b.registry, "contactMethods", store.New(contactMethodKeyFn))

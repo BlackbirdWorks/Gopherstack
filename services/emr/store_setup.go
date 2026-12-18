@@ -90,4 +90,5 @@ func registerAllTables(b *InMemoryBackend) {
 	b.blockPublicAccessMeta = store.Register(
 		b.registry, "blockPublicAccessMeta", store.New(blockPublicAccessMetaKeyFn),
 	)
+	b.systemTables = store.Register(b.registry, "systemTables", store.New(systemTablesKeyFn))
 }

@@ -7,15 +7,11 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 67 (67 ok) |
+| PARITY entries audited | 79 (79 ok) |
 | Feature families | 4 (4 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Deferred items | 3 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/route53@v1.74.0 added 12 operations that are not implemented: CreateHealthCheckSource, CreateResourceRecordSetProtections, DeleteHealthCheckSource, DeleteResourceRecordSetProtections, GetHealthCheckSource, GetHostedZoneChangeBatch, ListHealthCheckSources, ListHealthChecksBySource, ListHostedZoneChangeBatches, ListResourceRecordSetChanges, ListResourceRecordSetProtections, UpdateHostedZoneTier. New SDK surface, not yet modelled.
 
 ### Deferred
 

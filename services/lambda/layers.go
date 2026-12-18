@@ -27,7 +27,7 @@ func parseLayerARN(layerVersionARN string) (string, int64) {
 		return "", 0
 	}
 
-	if parts[5] != "layer" {
+	if parts[5] != arnResourceLayer {
 		return "", 0
 	}
 
@@ -164,34 +164,78 @@ func (b *InMemoryBackend) ListLayers(compatibleRuntime, marker string, maxItems 
 func (b *InMemoryBackend) ListLayersFiltered(
 	compatibleRuntime, compatibleArchitecture, marker string, maxItems int,
 ) page.Page[*Layer] {
-	b.mu.RLock("ListLayers")
-	defer b.mu.RUnlock()
+	return b.ListLayersByState(compatibleRuntime, compatibleArchitecture, nil, marker, maxItems)
+}
 
-	result := make([]*Layer, 0, len(b.layers))
+// ListLayersByState is ListLayersFiltered with the States filter; "None" selects layers that
+// have versions but no layer resource.
+func (b *InMemoryBackend) ListLayersByState(
+	compatibleRuntime, compatibleArchitecture string, states []string, marker string, maxItems int,
+) page.Page[*Layer] {
+	b.mu.Lock("ListLayers")
+	defer b.mu.Unlock()
 
-	for _, name := range collections.SortedKeys(b.layers) {
-		var match *LayerVersion
+	names := make(map[string]struct{}, len(b.layers))
+	for name := range b.layers {
+		names[name] = struct{}{}
+	}
 
+	for _, r := range b.layerResources.All() {
+		names[r.Name] = struct{}{}
+	}
+
+	result := make([]*Layer, 0, len(names))
+
+	for _, name := range collections.SortedKeys(names) {
+		if item := b.layerListItemLocked(name, compatibleRuntime, compatibleArchitecture, states); item != nil {
+			result = append(result, item)
+		}
+	}
+
+	return page.New(result, marker, maxItems, lambdaDefaultMaxItems)
+}
+
+// layerListItemLocked builds the ListLayers entry for name, or nil when a filter excludes it.
+func (b *InMemoryBackend) layerListItemLocked(name, runtime, arch string, states []string) *Layer {
+	res, hasRes := b.layerResources.Get(name)
+	state := layerStateNone
+
+	if hasRes {
+		settleLayerLocked(res)
+
+		state = res.State
+	}
+
+	if len(states) > 0 && !slices.Contains(states, state) {
+		return nil
+	}
+
+	var match *LayerVersion
+
+	if state != layerStateDeleting {
 		for _, lv := range slices.Backward(b.layers[name]) {
-			if layerVersionMatches(lv, compatibleRuntime, compatibleArchitecture) {
+			if layerVersionMatches(lv, runtime, arch) {
 				match = lv
 
 				break
 			}
 		}
-
-		if match == nil {
-			continue
-		}
-
-		result = append(result, &Layer{
-			LayerArn:              b.buildLayerARN(name),
-			LayerName:             name,
-			LatestMatchingVersion: layerVersionSummary(match),
-		})
 	}
 
-	return page.New(result, marker, maxItems, lambdaDefaultMaxItems)
+	if match == nil && (!hasRes || runtime != "" || arch != "") {
+		return nil
+	}
+
+	item := &Layer{LayerArn: b.buildLayerARN(name), LayerName: name}
+	if match != nil {
+		item.LatestMatchingVersion = layerVersionSummary(match)
+	}
+
+	if hasRes {
+		item.Description, item.State = res.Description, res.State
+	}
+
+	return item
 }
 
 // ListLayerVersions returns a page of a specific layer's versions in descending order.
@@ -210,7 +254,7 @@ func (b *InMemoryBackend) ListLayerVersionsFiltered(
 	defer b.mu.RUnlock()
 
 	versions, ok := b.layers[layerName]
-	if !ok {
+	if !ok && !b.layerResources.Has(layerName) {
 		return page.Page[*LayerVersion]{}, ErrLayerNotFound
 	}
 

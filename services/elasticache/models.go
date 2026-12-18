@@ -415,6 +415,8 @@ type StorageBackend interface {
 	CreateServerlessCacheFull(ctx context.Context, opts ServerlessCreateOpts) (*ServerlessCache, error)
 	ModifyServerlessCacheFull(ctx context.Context, name string, opts ServerlessModifyOpts) (*ServerlessCache, error)
 	// Migration operations
+	PrepareMigration(ctx context.Context, name string, in PrepareMigrationInput) (*ServerlessCache, error)
+	StopMigration(ctx context.Context, name string) (*ServerlessCache, error)
 	StartMigration(
 		ctx context.Context,
 		replicationGroupID string,
@@ -794,6 +796,7 @@ type ServerlessCache struct {
 	Endpoint               *ServerlessCacheEndpoint `json:"endpoint,omitempty"`
 	ReaderEndpoint         *ServerlessCacheEndpoint `json:"readerEndpoint,omitempty"`
 	CacheUsageLimits       *CacheUsageLimits        `json:"cacheUsageLimits,omitempty"`
+	Migration              *ServerlessMigration     `json:"migration,omitempty"`
 	Name                   string                   `json:"name"`
 	Description            string                   `json:"description"`
 	Status                 string                   `json:"status"`

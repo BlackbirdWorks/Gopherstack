@@ -296,5 +296,5 @@ func TestHandlerSupportedOperationsCount(t *testing.T) {
 
 	h := newAuditHandler(t)
 
-	assert.Equal(t, 81, inspector2.HandlerOpsLen(h))
+	assert.Equal(t, 84, inspector2.HandlerOpsLen(h))
 }

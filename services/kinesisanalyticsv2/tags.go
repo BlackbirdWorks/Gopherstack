@@ -2,92 +2,97 @@ package kinesisanalyticsv2
 
 import (
 	"context"
+	"slices"
 	"sort"
+	"time"
 )
 
-// TagResource adds tags to an application.
+// tagsRefLocked returns the tag slice of the application or live enhanced snapshot with this ARN.
+func (b *InMemoryBackend) tagsRefLocked(region, resourceARN string) *[]Tag {
+	if app := b.findByARN(region, resourceARN); app != nil {
+		return &app.Tags
+	}
+
+	now := time.Now().UTC()
+
+	for _, s := range b.enhancedSnapshotsByARN.Get(resourceARN) {
+		if s.Region == region && !s.goneAt(now) {
+			return &s.Tags
+		}
+	}
+
+	return nil
+}
+
+// TagResource adds tags to an application or enhanced snapshot.
 func (b *InMemoryBackend) TagResource(_ context.Context, resourceARN string, tags []Tag) error {
 	region := regionFromARN(resourceARN, b.defaultRegion)
 
 	b.mu.Lock("TagResource")
 	defer b.mu.Unlock()
 
-	app := b.findByARN(region, resourceARN)
-	if app == nil {
+	ref := b.tagsRefLocked(region, resourceARN)
+	if ref == nil {
 		return ErrNotFound
 	}
 
 	for _, t := range tags {
-		found := false
-
-		for i, existing := range app.Tags {
-			if existing.Key == t.Key {
-				app.Tags[i].Value = t.Value
-				found = true
-
-				break
-			}
-		}
-
-		if !found {
-			app.Tags = append(app.Tags, t)
+		idx := slices.IndexFunc(*ref, func(e Tag) bool { return e.Key == t.Key })
+		if idx >= 0 {
+			(*ref)[idx].Value = t.Value
+		} else {
+			*ref = append(*ref, t)
 		}
 	}
 
 	return nil
 }
 
-// UntagResource removes tags from an application.
+// UntagResource removes tags from an application or enhanced snapshot.
 func (b *InMemoryBackend) UntagResource(_ context.Context, resourceARN string, tagKeys []string) error {
 	region := regionFromARN(resourceARN, b.defaultRegion)
 
 	b.mu.Lock("UntagResource")
 	defer b.mu.Unlock()
 
-	app := b.findByARN(region, resourceARN)
-	if app == nil {
+	ref := b.tagsRefLocked(region, resourceARN)
+	if ref == nil {
 		return ErrNotFound
 	}
 
-	keySet := make(map[string]struct{}, len(tagKeys))
-	for _, k := range tagKeys {
-		keySet[k] = struct{}{}
-	}
+	filtered := make([]Tag, 0, len(*ref))
 
-	filtered := make([]Tag, 0, len(app.Tags))
-	for _, t := range app.Tags {
-		if _, remove := keySet[t.Key]; !remove {
+	for _, t := range *ref {
+		if !slices.Contains(tagKeys, t.Key) {
 			filtered = append(filtered, t)
 		}
 	}
 
-	app.Tags = filtered
+	*ref = filtered
 
 	return nil
 }
 
-// ListTagsForResource returns tags for an application, sorted by key.
+// ListTagsForResource returns tags for an application or enhanced snapshot, sorted by key.
 func (b *InMemoryBackend) ListTagsForResource(_ context.Context, resourceARN string) ([]Tag, error) {
 	region := regionFromARN(resourceARN, b.defaultRegion)
 
 	b.mu.RLock("ListTagsForResource")
 	defer b.mu.RUnlock()
 
-	app := b.findByARN(region, resourceARN)
-	if app == nil {
+	ref := b.tagsRefLocked(region, resourceARN)
+	if ref == nil {
 		return nil, ErrNotFound
 	}
 
-	cp := cloneTags(app.Tags)
+	cp := cloneTags(*ref)
 	sort.Slice(cp, func(i, j int) bool { return cp[i].Key < cp[j].Key })
 
 	return cp, nil
 }
 
 // findByARN finds an application by its ARN using O(1) index lookup, scoped
-// to region (matching the pre-Phase-3.3 per-region ARN map: an ARN whose
-// embedded region does not match the caller-derived region is treated as not
-// found). Must be called with lock held.
+// to region. Must be called with lock held.
 func (b *InMemoryBackend) findByARN(region, resourceARN string) *Application {
 	for _, app := range b.applicationsByARN.Get(resourceARN) {
 		if app.Region == region {
@@ -132,6 +137,16 @@ func (b *InMemoryBackend) entries(taggedOnly bool) []TaggedEntry {
 		}
 
 		out = append(out, TaggedEntry{ARN: app.ApplicationARN, Tags: tags})
+	}
+
+	now := time.Now().UTC()
+
+	for _, s := range b.enhancedSnapshots.All() {
+		if s.goneAt(now) || taggedOnly && len(s.Tags) == 0 {
+			continue
+		}
+
+		out = append(out, TaggedEntry{ARN: s.ARN, Tags: tagsToMap(s.Tags)})
 	}
 
 	return out

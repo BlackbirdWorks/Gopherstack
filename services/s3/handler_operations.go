@@ -110,6 +110,9 @@ func s3ExtendedOperations() []string {
 	return []string{
 		"GetBucketAbac",
 		"GetBucketAccelerateConfiguration",
+		"GetBucketDefaultStorageClass",
+		"GetPart",
+		"PutBucketDefaultStorageClass",
 		"GetBucketPolicyStatus",
 		"GetBucketRequestPayment",
 		"GetObjectAttributes",

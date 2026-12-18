@@ -86,3 +86,13 @@ func routes() []restroute.Route {
 
 	return out
 }
+
+func (s *opSpec) elem(key string) outField {
+	for _, f := range s.Out {
+		if f.Key == key {
+			return f
+		}
+	}
+
+	return outField{}
+}

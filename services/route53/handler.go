@@ -99,6 +99,11 @@ func (h *Handler) RouteMatcher() service.Matcher {
 
 // GetSupportedOperations returns all mocked Route 53 operations.
 func (h *Handler) GetSupportedOperations() []string {
+	return append(newFamilyOperations(), baseOperations()...)
+}
+
+// baseOperations are the operations registered before the health check source and change history family.
+func baseOperations() []string {
 	return []string{
 		"ActivateKeySigningKey",
 		opAssociateVPCWithHostedZone,
@@ -191,6 +196,10 @@ func (h *Handler) ChaosRegions() []string { return []string{config.DefaultRegion
 func (h *Handler) ExtractOperation(c *echo.Context) string {
 	path := trimTrailingSlash(c.Request().URL.Path)
 	method := c.Request().Method
+
+	if op := newFamilyOp(path, method); op != "" {
+		return op
+	}
 
 	if path == route53HostedZone {
 		return extractHostedZoneRootOp(method)
@@ -629,6 +638,10 @@ func (h *Handler) IAMAction(r *http.Request) string {
 
 	method := r.Method
 
+	if op := newFamilyOp(path, method); op != "" {
+		return "route53:" + op
+	}
+
 	if action := iamActionForHostedZone(path, method); action != "" {
 		return action
 	}
@@ -697,6 +710,10 @@ func iamActionForNewOpsPath(path string) string {
 
 // routeRequest dispatches Route 53 requests to the appropriate handler.
 func (h *Handler) routeRequest(c *echo.Context, path, method string) error {
+	if ok, err := h.routeNewFamily(c, path, method); ok {
+		return err
+	}
+
 	switch {
 	case path == route53HostedZone:
 		return h.routeHostedZoneRoot(c, method)
@@ -1004,6 +1021,14 @@ var backendErrorTable = []backendErrorMapping{
 	{ErrDelegationSetAlreadyReusable, "DelegationSetAlreadyReusable", http.StatusBadRequest},
 	{ErrDelegationSetAlreadyCreated, "DelegationSetAlreadyCreated", http.StatusBadRequest},
 	{ErrInvalidKMSArn, "InvalidKMSArn", http.StatusBadRequest},
+	// The Go SDK carries no HTTP status for these errors (REST-XML errors are keyed by code only);
+	// statuses follow the closest sibling errors.
+	{ErrFeatureNotEnabled, "FeatureNotEnabled", http.StatusBadRequest},
+	{ErrHealthCheckSourceNotFound, "NoSuchHealthCheckSource", http.StatusNotFound},
+	{ErrHealthCheckSourceAlreadyExists, "HealthCheckSourceAlreadyExists", http.StatusConflict},
+	{ErrProtectionAlreadyExists, "ProtectionAlreadyExists", http.StatusConflict},
+	{ErrInvalidProtectionBatch, "InvalidResourceRecordSetProtectionBatch", http.StatusBadRequest},
+	{ErrInvalidPaginationToken, "InvalidPaginationToken", http.StatusBadRequest},
 }
 
 // handleBackendError maps a backend sentinel error to its AWS wire error

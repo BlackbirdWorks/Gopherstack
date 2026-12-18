@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"maps"
 	"net"
+	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
@@ -30,19 +32,31 @@ type Allocator struct {
 	fixed    map[int]string
 	reserved map[int]string
 	mu       *lockmetrics.RWMutex
+	listen   ListenFunc
 	start    int
 	end      int
 	next     int
 }
 
+// ListenFunc binds a TCP address; it is how the allocator probes whether a port is free.
+type ListenFunc func(ctx context.Context, network, address string) (net.Listener, error)
+
+// Option customises an Allocator.
+type Option func(*Allocator)
+
+// WithListen replaces the host bind used to probe ports; production callers keep the default.
+func WithListen(fn ListenFunc) Option {
+	return func(a *Allocator) { a.listen = fn }
+}
+
 // New creates a new Allocator for the half-open range [start, end).
 // start must be ≥ 1 and end must be > start.
-func New(start, end int) (*Allocator, error) {
+func New(start, end int, opts ...Option) (*Allocator, error) {
 	if start < 1 || end <= start {
 		return nil, fmt.Errorf("[%d, %d): %w", start, end, ErrInvalidRange)
 	}
 
-	return &Allocator{
+	a := &Allocator{
 		start:    start,
 		end:      end,
 		next:     start,
@@ -50,27 +64,66 @@ func New(start, end int) (*Allocator, error) {
 		fixed:    make(map[int]string),
 		reserved: make(map[int]string),
 		mu:       lockmetrics.New("portalloc"),
-	}, nil
+		listen:   (&net.ListenConfig{}).Listen,
+	}
+
+	for _, opt := range opts {
+		opt(a)
+	}
+
+	return a, nil
 }
 
 // Acquire returns the next free port in the range and associates it with label.
-// Returns ErrNoPortsAvailable when the pool is exhausted.
+// A port that an outside process already holds is skipped, so the result is bindable
+// at the moment of return. Returns ErrNoPortsAvailable when the pool is exhausted.
 func (a *Allocator) Acquire(label string) (int, error) {
+	ln, port, err := a.take(context.Background(), label, "")
+	if err != nil {
+		return 0, err
+	}
+
+	if ln != nil {
+		_ = ln.Close()
+	}
+
+	return port, nil
+}
+
+// Listen acquires the next bindable port in the range and returns the listener already
+// bound to host:port, so no outside process can take the port between check and use.
+// Release the port when the listener is closed. Returns ErrNoPortsAvailable when exhausted.
+func (a *Allocator) Listen(ctx context.Context, label, host string) (net.Listener, int, error) {
+	return a.take(ctx, label, host)
+}
+
+func (a *Allocator) take(ctx context.Context, label, host string) (net.Listener, int, error) {
 	a.mu.Lock("Acquire")
 	defer a.mu.Unlock()
 
 	for range a.end - a.start {
 		port := a.next
-		if _, taken := a.used[port]; !taken {
-			a.used[port] = label
-			a.advanceNext(port)
-
-			return port, nil
-		}
 		a.advanceNext(port)
+
+		if _, taken := a.used[port]; taken {
+			continue
+		}
+
+		ln, err := a.listen(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+		if errors.Is(err, syscall.EADDRINUSE) {
+			continue
+		}
+
+		if err != nil && host != "" {
+			return nil, 0, fmt.Errorf("listen tcp port %d: %w", port, err)
+		}
+
+		a.used[port] = label
+
+		return ln, port, nil
 	}
 
-	return 0, ErrNoPortsAvailable
+	return nil, 0, ErrNoPortsAvailable
 }
 
 // Release returns a previously allocated port back to the pool.

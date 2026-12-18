@@ -85,6 +85,7 @@ func registerAllTables(b *InMemoryBackend) {
 	b.groupsByStore = b.groups.AddIndex("byStore", groupStoreIndexKeyFn)
 	b.groupsByDisplayName = b.groups.AddIndex("byDisplayName", groupDisplayNameIndexKeyFn)
 
+	b.identityStores = store.Register(b.registry, "identityStores", store.New(storeConfigKeyFn))
 	b.memberships = store.Register(b.registry, "memberships", store.New(membershipKeyFn))
 	b.membershipsByGroup = b.memberships.AddIndex("byGroup", membershipGroupIndexKeyFn)
 	b.membershipsByMember = b.memberships.AddIndex("byMember", membershipMemberIndexKeyFn)

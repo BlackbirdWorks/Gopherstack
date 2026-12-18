@@ -27,6 +27,7 @@ type InMemoryBackend struct {
 	registry         *store.Registry
 	firewalls        *store.Table[firewallRecord]
 	policies         *store.Table[policyRecord]
+	policiesV2       *store.Table[policyV2Record]
 	ruleGroups       *store.Table[ruleGroupRecord]
 	tlsConfigs       *store.Table[tlsRecord]
 	resourcePolicies *store.Table[resourcePolicyRecord]
@@ -36,6 +37,7 @@ type InMemoryBackend struct {
 	containers       *store.Table[containerRecord]
 	subnets          SubnetResolver
 	tgws             TransitGatewayResolver
+	contextStores    ContextStoreResolver
 	nets             NetworkResolver
 	mu               *lockmetrics.RWMutex
 	accountID        string
@@ -111,6 +113,13 @@ func (b *InMemoryBackend) transitionDelay() time.Duration {
 	defer b.mu.RUnlock()
 
 	return b.delay
+}
+
+func (b *InMemoryBackend) contextStoreResolver() ContextStoreResolver {
+	b.mu.RLock("contextStoreResolver")
+	defer b.mu.RUnlock()
+
+	return b.contextStores
 }
 
 func (b *InMemoryBackend) tgwResolver() TransitGatewayResolver {

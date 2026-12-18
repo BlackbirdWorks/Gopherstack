@@ -180,7 +180,7 @@ func AltGates() map[string]service.AltGate {
 		"Lambda":    {Target: []string{"AWSLambda"}, Path: []string{"/20"}, Host: []string{".lambda-url."}},
 		"LambdaWeb": {Path: []string{"/2025-03-07/"}, Host: []string{".lambda-web."}},
 		"EventBridge": {
-			Target: []string{"AmazonEventBridge.", "AWSEvents.", "AWSSchemas."}, Path: []string{"/v1"},
+			Target: []string{"AmazonEventBridge.", "AWSEvents.", "AWSSchemas."}, Path: []string{"/v1", "/tags/arn:"},
 		},
 		"ResourceGroups": {
 			Target: []string{"ResourceGroups."},

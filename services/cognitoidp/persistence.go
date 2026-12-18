@@ -143,6 +143,7 @@ type backendSnapshot struct {
 	WebAuthnCredentials   map[string]map[string]*WebAuthnCredential `json:"webauthnCredentials,omitempty"`
 	PoolMfaConfigs        map[string]*UserPoolMfaFullConfig         `json:"poolMfaConfigs,omitempty"`
 	AuthEvents            map[string]map[string]*AuthEvent          `json:"authEvents,omitempty"`
+	PointInTimeRecovery   *pitrSnapshot                             `json:"pointInTimeRecovery,omitempty"`
 	AccountID             string                                    `json:"accountId,omitempty"`
 	Region                string                                    `json:"region,omitempty"`
 	Endpoint              string                                    `json:"endpoint,omitempty"`
@@ -320,6 +321,7 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 	store.Register(dtoReg, "userPoolSessionConfigs", b.userPoolSessionConfigs)
 	store.Register(dtoReg, "clientSessionConfigs", b.clientSessionConfigs)
 	store.Register(dtoReg, "cimdPolicies", b.cimdPolicies)
+	store.Register(dtoReg, "clientMetadataURLs", b.clientMetadataURLs)
 	store.Register(dtoReg, "tokenSessions", b.tokenSessions)
 
 	tables, err := dtoReg.SnapshotAll()
@@ -345,6 +347,7 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 		Devices:               b.devices,
 		WebAuthnCredentials:   b.webauthnCredentials,
 		AuthEvents:            b.authEvents,
+		PointInTimeRecovery:   b.pitr.snapshotLocked(b),
 		ProvisionedLimits:     b.provisionedLimits,
 		AccountID:             b.accountID,
 		Region:                b.region,
@@ -396,6 +399,7 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 
 	b.restoreTermsLocked(ctx, snap.Tables["terms"])
 	b.restoreRawMapsLocked(&snap)
+	b.pitr.restoreLocked(b, snap.PointInTimeRecovery)
 
 	return nil
 }
@@ -421,6 +425,7 @@ func (b *InMemoryBackend) resetForIncompatibleSnapshotLocked() {
 	b.webauthnCredentials = make(map[string]map[string]*WebAuthnCredential)
 	b.authEvents = make(map[string]map[string]*AuthEvent)
 	b.provisionedLimits = make(map[string]int32)
+	b.pitr.reset()
 }
 
 // restoreTablesLocked decodes tables into every store.Table-backed resource
@@ -449,6 +454,7 @@ func (b *InMemoryBackend) restoreTablesLocked(tables map[string]jsontext.Value) 
 	store.Register(dtoReg, "userPoolSessionConfigs", b.userPoolSessionConfigs)
 	store.Register(dtoReg, "clientSessionConfigs", b.clientSessionConfigs)
 	store.Register(dtoReg, "cimdPolicies", b.cimdPolicies)
+	store.Register(dtoReg, "clientMetadataURLs", b.clientMetadataURLs)
 	store.Register(dtoReg, "tokenSessions", b.tokenSessions)
 
 	if err := dtoReg.RestoreAll(tables); err != nil {

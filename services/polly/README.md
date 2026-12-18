@@ -9,13 +9,9 @@
 | --- | --- |
 | PARITY entries audited | 10 (5 ok, 5 partial) |
 | Feature families | 4 (4 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- SDK-bump ops not routed (sdk_completeness_test.go notImplemented): CreateVoice, DeleteVoice, GetVoice, ListTagsForResource, TagResource, UntagResource. Not implemented; no handler exists.
 
 ## More
 

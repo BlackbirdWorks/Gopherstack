@@ -197,7 +197,7 @@ func (h *Handler) handleGetTable(ctx context.Context, r *http.Request, _ []byte)
 	// GetTableOutput has no tableBucketARN member -- its bucket-identifying
 	// field is the system-assigned tableBucketId (confirmed via
 	// awsRestjson1_deserializeOpDocumentGetTableOutput, gopherstack-wla0).
-	return json.Marshal(map[string]any{
+	out := map[string]any{
 		keyName:             table.Name,
 		keyNamespace:        table.Namespace,
 		keyTableARN:         table.ARN,
@@ -212,7 +212,16 @@ func (h *Handler) handleGetTable(ctx context.Context, r *http.Request, _ []byte)
 		keyCreatedBy:        table.OwnerAccountID,
 		"modifiedBy":        table.OwnerAccountID,
 		keyOwnerAccountID:   table.OwnerAccountID,
-	}, jsonx.V1())
+	}
+
+	if table.ReplicaOf != "" {
+		out["managedByService"] = managedByServiceS3
+		out["managedTableInformation"] = map[string]any{
+			"replicationInformation": map[string]any{"sourceTableARN": table.ReplicaOf},
+		}
+	}
+
+	return json.Marshal(out, jsonx.V1())
 }
 
 func (h *Handler) handleDeleteTable(ctx context.Context, r *http.Request, _ []byte) ([]byte, error) {
@@ -266,7 +275,7 @@ func (h *Handler) handleListTables(ctx context.Context, r *http.Request, _ []byt
 	// TableSummary has no tableBucketARN member either -- same fix as
 	// GetTable above (gopherstack-wla0).
 	for _, t := range pg.Data {
-		summaries = append(summaries, map[string]any{
+		summary := map[string]any{
 			keyName:          t.Name,
 			keyNamespace:     t.Namespace,
 			keyTableARN:      t.ARN,
@@ -274,7 +283,13 @@ func (h *Handler) handleListTables(ctx context.Context, r *http.Request, _ []byt
 			keyType:          bucketTypeCustomer,
 			keyCreatedAt:     t.CreatedAt.UTC().Format("2006-01-02T15:04:05.999Z"),
 			"modifiedAt":     t.ModifiedAt.UTC().Format("2006-01-02T15:04:05.999Z"),
-		})
+		}
+
+		if t.ReplicaOf != "" {
+			summary["managedByService"] = managedByServiceS3
+		}
+
+		summaries = append(summaries, summary)
 	}
 
 	log := logger.Load(ctx)

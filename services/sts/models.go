@@ -142,6 +142,12 @@ type AssumeRoleInput struct {
 	PolicyArns        []string
 	ProvidedContexts  []ProvidedContext
 	DurationSeconds   int32
+	// ServicePrincipal, SourceArn and SourceAccount identify the calling AWS service, when one called on its own behalf.
+	ServicePrincipal string
+	SourceArn        string
+	SourceAccount    string
+
+	redeemed *workloadRedemption
 }
 
 // AssumedRoleUser contains the ARN and ID of the resulting assumed-role principal.
@@ -309,6 +315,8 @@ type SessionInfo struct {
 	// ScopedPolicies are the scope-down policies applied by GetScopedCredentials; stored, not enforced.
 	ScopedPolicies      []string `json:"scoped_policies,omitempty"`
 	ScopedPoliciesCount int      `json:"scoped_policies_count,omitempty"`
+	// WorkloadIdentity is set when the session was minted by redeeming a workload identity context.
+	WorkloadIdentity *WorkloadIdentity `json:"workload_identity,omitempty"`
 }
 
 // SessionMetrics represents STS session and janitor sweep metrics for dashboard views.
@@ -514,4 +522,63 @@ type AssumeRoleWithWebIdentityResponse struct {
 	Xmlns                           string                          `xml:"xmlns,attr"`
 	AssumeRoleWithWebIdentityResult AssumeRoleWithWebIdentityResult `xml:"AssumeRoleWithWebIdentityResult"`
 	ResponseMetadata                ResponseMetadata                `xml:"ResponseMetadata"`
+}
+
+// GetCertificateResult wraps the GetCertificate output members.
+type GetCertificateResult struct {
+	Certificate      string `xml:"Certificate"`
+	CertificateChain string `xml:"CertificateChain"`
+	NotAfter         string `xml:"NotAfter"`
+	NotBefore        string `xml:"NotBefore"`
+	Subject          string `xml:"Subject"`
+}
+
+// GetCertificateResponse is the top-level XML envelope returned by GetCertificate.
+type GetCertificateResponse struct {
+	XMLName          xml.Name             `xml:"GetCertificateResponse"`
+	Xmlns            string               `xml:"xmlns,attr"`
+	Result           GetCertificateResult `xml:"GetCertificateResult"`
+	ResponseMetadata ResponseMetadata     `xml:"ResponseMetadata"`
+}
+
+// TrustBundleEntry is the SPIFFE trust bundle of one trust domain.
+type TrustBundleEntry struct {
+	Bundle      string `xml:"Bundle"`
+	TrustDomain string `xml:"TrustDomain"`
+}
+
+// GetTrustBundlesResult wraps the GetTrustBundles output members.
+type GetTrustBundlesResult struct {
+	TrustBundles []TrustBundleEntry `xml:"TrustBundles>member"`
+}
+
+// GetTrustBundlesResponse is the top-level XML envelope returned by GetTrustBundles.
+type GetTrustBundlesResponse struct {
+	XMLName          xml.Name              `xml:"GetTrustBundlesResponse"`
+	Xmlns            string                `xml:"xmlns,attr"`
+	ResponseMetadata ResponseMetadata      `xml:"ResponseMetadata"`
+	Result           GetTrustBundlesResult `xml:"GetTrustBundlesResult"`
+}
+
+// IssueWorkloadIdentityContextResult wraps the IssueWorkloadIdentityContext output members.
+type IssueWorkloadIdentityContextResult struct {
+	ProvidedContext   WorkloadProvidedContext `xml:"ProvidedContext"`
+	Subject           string                  `xml:"Subject"`
+	Audience          string                  `xml:"Audience,omitempty"`
+	Expiration        string                  `xml:"Expiration,omitempty"`
+	SessionExpiration string                  `xml:"SessionExpiration,omitempty"`
+}
+
+// WorkloadProvidedContext is the context to pass to AssumeRole; the assertion is absent without a target role.
+type WorkloadProvidedContext struct {
+	ProviderArn      string `xml:"ProviderArn"`
+	ContextAssertion string `xml:"ContextAssertion,omitempty"`
+}
+
+// IssueWorkloadIdentityContextResponse is the top-level XML envelope returned by IssueWorkloadIdentityContext.
+type IssueWorkloadIdentityContextResponse struct {
+	XMLName          xml.Name                           `xml:"IssueWorkloadIdentityContextResponse"`
+	Xmlns            string                             `xml:"xmlns,attr"`
+	Result           IssueWorkloadIdentityContextResult `xml:"IssueWorkloadIdentityContextResult"`
+	ResponseMetadata ResponseMetadata                   `xml:"ResponseMetadata"`
 }

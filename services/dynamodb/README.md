@@ -8,14 +8,10 @@
 | Metric | Value |
 | --- | --- |
 | Feature families | 15 (15 ok) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 3 |
 | Deferred items | 2 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/dynamodb@v1.75.1 added 4 operations that are not implemented: CancelBulkOperation, DescribeBulkOperation, ListBulkOperations, StartBulkPutItems. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

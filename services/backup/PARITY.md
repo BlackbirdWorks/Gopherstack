@@ -186,7 +186,7 @@ gaps: []
 residual_gaps: []
 items_still_open:
   - "Restore metadata key names for Aurora, DocumentDB, Neptune, Redshift, FSx and Storage Gateway recovery points (DBClusterIdentifier, ClusterIdentifier, SubnetIds, SecurityGroupIds, KmsKeyId, GatewayArn) are unverified: the pinned SDK documents no keys for these types, and GetRecoveryPointRestoreMetadata returns an empty map for every resource type rather than the captured resource's settings."
-  - "SDK-bump ops not routed (sdk_completeness_test.go notImplemented): CreateLocalBackupVault. Not implemented; no handler exists."
+  - "CreateLocalBackupVault (sdk_completeness_test.go notImplemented) needs an activated backup appliance in the same account and Region (ApplianceArn); appliances are customer-premises hardware registered outside the Backup API, no SDK operation creates one, so no appliance can exist to validate against or attach the vault to."
 structural_gaps:
   - "MPA session approval, GuardDuty malware scanning (PITR results, ScanActions/ScanSettings), the search-index subsystem and cross-account logically-air-gapped vaults are external systems with no emulator counterpart."
   - "CreatedBy on scan jobs and recovery points: plans never run on a schedule here, so every recovery point comes from an on-demand job with no plan or rule lineage (ByBackupPlanId likewise matches nothing)."

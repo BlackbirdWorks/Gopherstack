@@ -78,6 +78,7 @@ type Permission struct {
 	DefaultVersion        int32                        `json:"defaultVersion"`
 	IsResourceTypeDefault bool                         `json:"isResourceTypeDefault"`
 	Deleted               bool                         `json:"deleted"`
+	Deprecated            bool                         `json:"deprecated,omitempty"`
 }
 
 // clonePermission returns a deep copy of p.

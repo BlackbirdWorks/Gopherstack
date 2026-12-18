@@ -3,11 +3,13 @@ service: networkfirewall
 sdk_module: aws-sdk-go-v2/service/networkfirewall@v1.83.0
 last_audit_commit: 8e8351102
 last_audit_date: 2026-10-17
-overall: B            # B: 63 of 72 SDK ops implemented and verified through the real client; no packets flow, so flow/analysis results are empty, and transit gateway lookups and prefix-list CIDR counts go through EC2 when wired.
+overall: B            # B: 65 of 72 SDK ops implemented and verified through the real client; no packets flow, so flow/analysis results are empty, and transit gateway lookups and prefix-list CIDR counts go through EC2 when wired.
 ops:
   CreateFirewall: {wire: ok, errors: ok, state: ok, persist: ok, note: "VPC and transit gateway firewalls; PROVISIONING for the transition window then READY/IN_SYNC; one subnet per zone; subnets, VPC and transit gateway checked against EC2 when wired. VpcEndpoint and NatGatewayCreateMappings (proxy mode) are rejected with InvalidRequestException, see items_still_open"}
   DescribeFirewall: {wire: ok, errors: ok, state: ok, persist: ok, note: "returns Firewall, FirewallStatus (SyncStates keyed by zone, Config keyed by policy and rule group ARNs; CapacityUsageSummary.CIDRs counts the entries of the managed prefix lists referenced by the policy's stateful rule groups, UtilizedCIDRCount summed over distinct ReferenceArn keys, AvailableCIDRCount = 1,000,000 minus that, the per-firewall limit of rule-groups-ip-set-references; the IPSetReferences key being the reference ARN is unverified) and UpdateToken"}
   DescribeFirewallMetadata: {wire: ok, errors: ok, state: ok, persist: ok, note: "SupportedAvailabilityZones and TransitGatewayAttachmentId are transit-gateway-only; see items_still_open"}
+  ListContextStores: {wire: ok, errors: ok, state: ok, persist: ok, note: "reads Network Manager in-process: the context stores associated with the transit gateway of every firewall whose attachment is READY (ContextStoreResolver, wired in internal/app/subnet_wiring.go); empty when no resolver is wired"}
+  ListResourcesInContextStore: {wire: ok, errors: ok, state: ok, persist: ok, note: "the store entries (VPC ResourceId, Subnet with AvailabilityZone, SecurityGroup SegmentId, TGW attachment Attachment) filtered by Region and ResourceType; a store not reachable through an attached firewall is ResourceNotFoundException"}
   ListFirewalls: {wire: ok, errors: ok, state: ok, persist: ok, note: "VpcIds filter; opaque NextToken via pkgs/page"}
   DeleteFirewall: {wire: ok, errors: ok, state: ok, persist: ok, note: "DeleteProtection returns InvalidOperationException; otherwise DELETING until the window passes, then removed"}
   UpdateFirewallDescription: {wire: ok, errors: ok, state: ok, persist: ok, note: "UpdateToken optional; stale token is InvalidTokenException; token rotates on every change"}
@@ -18,6 +20,11 @@ ops:
   AssociateFirewallPolicy: {wire: ok, errors: ok, state: ok, persist: ok, note: "blocked by FirewallPolicyChangeProtection; policy must exist; sync goes PENDING then IN_SYNC"}
   AssociateSubnets: {wire: ok, errors: ok, state: ok, persist: ok, note: "blocked by SubnetChangeProtection; duplicate subnet or zone is InvalidRequestException; firewall returns to PROVISIONING"}
   DisassociateSubnets: {wire: ok, errors: ok, state: ok, persist: ok, note: "blocked by SubnetChangeProtection; last subnet cannot be removed"}
+  CreateFirewallPolicyV2: {wire: ok, errors: ok, state: ok, persist: ok, note: "Next Generation policy; see the FirewallPolicyV2 section."}
+  DescribeFirewallPolicyV2: {wire: ok, errors: ok, state: ok, persist: ok, note: "Next Generation policy; see the FirewallPolicyV2 section."}
+  ListFirewallPoliciesV2: {wire: ok, errors: ok, state: ok, persist: ok, note: "Next Generation policy; see the FirewallPolicyV2 section."}
+  UpdateFirewallPolicyV2: {wire: ok, errors: ok, state: ok, persist: ok, note: "Next Generation policy; see the FirewallPolicyV2 section."}
+  DeleteFirewallPolicyV2: {wire: ok, errors: ok, state: ok, persist: ok, note: "Next Generation policy; see the FirewallPolicyV2 section."}
   CreateFirewallPolicy: {wire: ok, errors: ok, state: ok, persist: ok, note: "stateless/stateful references must exist and match type; DryRun validates only; consumed capacity sums referenced group capacities"}
   DescribeFirewallPolicy: {wire: ok, errors: ok, state: ok, persist: ok}
   ListFirewallPolicies: {wire: ok, errors: ok, state: ok, persist: ok}
@@ -79,9 +86,9 @@ families:
   Tags: {status: ok, note: "Shared by all four taggable resource kinds."}
 gaps: []
 items_still_open:
-  - "service/networkfirewall@v1.83.0 removed the Egress Proxy API (CreateProxy, UpdateProxy, DeleteProxy configuration/rule-group/rule operations), NoSourcePreservation and NatGatewayMappings; all are removed from the emulator and snapshots holding that state still load. DescribeProxy and DeleteProxy remain in the SDK but no proxy can be created, so they are not implemented."
+  - "service/networkfirewall@v1.83.0 removed the Egress Proxy API (CreateProxy, UpdateProxy, DeleteProxy configuration/rule-group/rule operations), NoSourcePreservation and NatGatewayMappings; all are removed from the emulator and snapshots holding that state still load. DescribeProxy and DeleteProxy remain in the SDK but no SDK operation creates a proxy resource (CreateProxy and every proxy configuration or rule operation are gone from v1.83.0), so there is no resource to describe, detach or delete and any response would be fabricated."
   - "Proxy mode firewalls (CreateFirewall VpcEndpoint with NatGatewayCreateMappings, TransparentFilteringNatScope, Firewall.NatGatewayCreateMappings, SyncState.NatGatewayAttachments) need Network Firewall to create NAT gateways in EC2 with several Elastic IPs and private addresses, which the EC2 backend does not model; CreateFirewall rejects them."
-  - "service/networkfirewall@v1.83.0 added operations that are not implemented: CreateFirewallPolicyV2, DeleteFirewallPolicyV2, DescribeFirewallPolicyV2, ListFirewallPoliciesV2, UpdateFirewallPolicyV2, ListContextStores, ListResourcesInContextStore; CreateFirewall IgwFirewallConfiguration is not modelled."
+  - "CreateFirewall IgwFirewallConfiguration is not modelled."
 structural_gaps:
   - "Transit gateways shared from another account cannot exist: EC2 is single-account, so PENDING_ACCEPTANCE is reachable only when a TransitGatewayResolver reports a foreign owner (unit-tested with a fake resolver)."
   - "Rule evaluation: no packets flow, so stateless/stateful rules, TLS inspection and logging never act on traffic."
@@ -99,3 +106,7 @@ Protocol is awsjson1.0 (X-Amz-Target) and Smithy RPCv2 CBOR (the default of netw
 
 - Firewall, VPC endpoint association and proxy endpoint IDs are generated; the Network Firewall developer guide (firewall-high-level-steps) does not say these endpoints are customer-visible EC2 VPC endpoints, so none is created in EC2 (bd: gopherstack-cefu7.79)
 - CapacityUsageSummary and ResolvedCidrCount: prefix lists count their entries, resource groups the distinct private and public addresses of their EC2 instances and network interfaces, ECS container associations the RUNNING awsvpc task addresses of each monitored cluster (attribute filters match container instance attributes). EKS container associations count 0: the EKS emulator has no pods. Address lists have no operation in the pinned SDK, so no reference can resolve to one (rule-groups-ip-set-references, container-associations).
+
+## Next Generation policies (FirewallPolicyV2)
+
+CreateFirewallPolicyV2, DescribeFirewallPolicyV2, ListFirewallPoliciesV2, UpdateFirewallPolicyV2 and DeleteFirewallPolicyV2 share the firewall-policy ARN namespace with V1 policies (the SDK documents no separate ARN kind), so a name is unique across both generations and CreateFirewall/AssociateFirewallPolicy accept either; V1 describe/list/update/delete do not see V2 policies. Validated: enum members (FirewallDefaultAction, PolicyMode, StreamExceptionPolicy, resolved-IP action and expiry policy), exactly one of ResourceArn/InlineRuleGroup per entry, unique firewall-section priorities, referenced rule groups and TLS inspection configuration exist. Capacity is the sum of referenced rule-group capacity per section. `Errors` reports ROUTE53_RESOLVED_IP_VALIDATION_MISSING when a referenced or inline rule group uses `aws_route_53_resolved_domain` and the policy has no Route53ResolvedIPValidation; DNS_FIREWALL_RULE_GROUP_UNAVAILABLE is never reported because the Route 53 Resolver DNS Firewall group ID is not resolved. Inline rule groups are stored and echoed verbatim. ConsumedIpsDomainCapacity is not reported. DescribeFirewallPolicyV2 returns the stored body for either RuleOutputFormat.

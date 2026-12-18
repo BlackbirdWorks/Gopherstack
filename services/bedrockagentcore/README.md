@@ -7,9 +7,9 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 39 (39 ok) |
+| PARITY entries audited | 53 (53 ok) |
 | Feature families | 6 (6 ok) |
-| Known gaps | 8 |
+| Known gaps | 13 |
 | Structural gaps (can't be emulated) | 2 |
 | Deferred items | 0 |
 | Resource leaks | clean |
@@ -17,7 +17,12 @@
 ### Known gaps
 
 - service/bedrockagentcore@v1.63.0 operations not implemented, each without a data source: GetAgentInsight, ListAgentInsights, UpdateAgentInsight (insights are produced by batch evaluations, which are not served, and no operation creates one); StartDatasetGeneration, GetDatasetGeneration, ListDatasetGenerations, DeleteDatasetGeneration (a generation reads sessions from observability spans and synthesizes examples with a model); InvokeWebSearch (needs a live web search backend).
-- Unserved operations: AB tests, batch evaluation, recommendations, InvokeHarness, IngestData, memory extraction jobs, SaveBrowserSessionProfile, InvokeBrowser and UpdateBrowserStream have no routes
+- A/B tests are stored and run through a lifecycle only: no gateway traffic is split between the variants, no evaluation runs, so GetABTest never carries results and the tags of CreateABTest are stored but not readable through any data-plane operation.
+- Not implemented, evaluation and recommendation need a model to judge or generate: Evaluate, StartBatchEvaluation, GetBatchEvaluation, ListBatchEvaluations, StopBatchEvaluation, DeleteBatchEvaluation, StartRecommendation, GetRecommendation, ListRecommendations, DeleteRecommendation.
+- Not implemented, payments settle with an external payment provider: GetPaymentInstrumentBalance reads on-chain token balances (no chain data source), ProcessPayment returns a signed x402 payload, MPP credential or billing token produced with the wallet provider's keys and debits the session limit, GetResourcePaymentToken exchanges a workload token for a Stripe, Coinbase, PayPal or Privy credential at the partner.
+- Not implemented, memory ingestion needs a model to extract records: IngestData, StartMemoryExtractionJob, ListMemoryExtractionJobs.
+- Not implemented, no source of the resource: InvokeHarness (needs an agent harness runtime), InvokeBrowser, UpdateBrowserStream and SaveBrowserSessionProfile (no browser process or profiles), DeleteCapacityProviderSession (no operation creates a capacity provider session).
+- Registry search: SearchRegistryRecords ranks lexically (BM25), so records sharing no term with the query are not returned
 - Retrieval: RetrieveMemoryRecords ranks with lexical BM25 only, so records sharing no term with the query are not returned
 - Runtimes: runtimes without a customJWTAuthorizer accept any caller and no IAM policy is evaluated
 - Code interpreter: executeCode runs a fresh python process per call, so variables do not persist between calls; javascript, typescript and the async task tools are rejected

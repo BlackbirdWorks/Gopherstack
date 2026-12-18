@@ -90,7 +90,7 @@ gaps: []
   # present-but-always-empty field byte-identical on the wire to an absent
   # one, so modelling them as always-empty would also be zero-effect churn.
 items_still_open:
-  - "service/docdb@v1.60.1 added 1 operation that is not implemented: DescribeServerlessV2PlatformVersions. New SDK surface, not yet modelled."
+  - "DescribeServerlessV2PlatformVersions (not routed) lists AWS's serverless platform versions with their description, status and DCU capacity limits; that catalogue is AWS-published only in the console and the SDK documents no version numbers or limits (just an example value), and DBCluster carries no ServerlessV2PlatformVersion here, so there is no real data to list."
 structural_gaps:
   - "Docker engine (--docdb-engine=docker): one mongo container per cluster (3.6/4.0 map to mongo:4.4, 5.0 to mongo:5.0), TLS per the cluster `tls` parameter (default enabled; `DOCDB_TLS=false` turns TLS off engine-wide; see the 2026-10-20 note); the master user is a mongod root user, so SCRAM-SHA-1/SCRAM-SHA-256 are enforced by mongod itself; instances share the cluster container (one endpoint serves Endpoint, ReaderEndpoint and every instance), and restore-from-snapshot/PITR/persistence-restore relaunch an empty container with a random password because no data is carried."
   - "DBInstance PendingModifiedValues/StatusInfos, DBCluster PercentProgress and GlobalCluster FailoverState describe async windows this backend never has: every Modify/Failover/Restore applies synchronously."

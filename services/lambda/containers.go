@@ -231,7 +231,7 @@ func (b *InMemoryBackend) getOrCreateRuntime(
 		return rt.srv, rt.startErr
 	}
 
-	port, portErr := b.portAlloc.Acquire("lambda:" + fn.FunctionName)
+	ln, port, portErr := b.portAlloc.Listen(ctx, "lambda:"+fn.FunctionName, "")
 	if portErr != nil {
 		rt.startErr = fmt.Errorf("%w: port allocation failed: %w", ErrLambdaUnavailable, portErr)
 		rt.started = true
@@ -247,7 +247,8 @@ func (b *InMemoryBackend) getOrCreateRuntime(
 
 	srv.configureTelemetry(fn)
 
-	if startErr := srv.start(ctx); startErr != nil {
+	if startErr := srv.serve(ctx, ln); startErr != nil {
+		_ = ln.Close()
 		_ = b.portAlloc.Release(port)
 		rt.startErr = fmt.Errorf(
 			"%w: runtime server start failed: %w",

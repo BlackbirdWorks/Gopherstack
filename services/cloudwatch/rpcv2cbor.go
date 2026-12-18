@@ -146,6 +146,14 @@ func (h *Handler) dispatchResourceManagementCBOR(op string, input cbor.Map, c *e
 		return h.cborGetAlarmMuteRule(input, c)
 	case opDeleteAlarmMuteRule:
 		return h.cborDeleteAlarmMuteRule(input, c)
+	case opPutMetricDataQueryDefinition:
+		return h.cborPutMetricDataQueryDefinition(input, c)
+	case opGetMetricDataQueryDefinition:
+		return h.cborGetMetricDataQueryDefinition(input, c)
+	case opDeleteMetricDataQueryDefinition:
+		return h.cborDeleteMetricDataQueryDefinition(input, c)
+	case opListMetricDataQueryDefinitions:
+		return h.cborListMetricDataQueryDefinitions(input, c)
 	default:
 		return h.dispatchDatasetOTelCBOR(op, input, c)
 	}

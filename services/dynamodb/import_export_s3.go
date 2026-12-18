@@ -661,7 +661,7 @@ func (db *InMemoryDB) ImportTable(
 
 		if importErr != nil {
 			r.ImportStatus = string(types.ImportStatusFailed)
-			r.FailureCode = "InputFormatError"
+			r.FailureCode = errCodeInputFormat
 			r.FailureMessage = importErr.Error()
 		} else {
 			r.ImportStatus = string(types.ImportStatusCompleted)

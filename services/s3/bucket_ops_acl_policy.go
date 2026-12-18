@@ -420,6 +420,11 @@ func (h *S3Handler) routeBucketGetStubsExtra(
 
 		return true
 
+	case q.Has("default-storage-class"):
+		h.handleGetBucketDefaultStorageClass(ctx, w, r, bucket)
+
+		return true
+
 	case q.Has("policyStatus"):
 		h.handleGetBucketPolicyStatus(ctx, w, r, bucket)
 

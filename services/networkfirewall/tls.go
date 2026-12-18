@@ -82,6 +82,12 @@ func (b *InMemoryBackend) tlsResponseLocked(r *tlsRecord) TLSInspectionConfigura
 		}
 	}
 
+	for _, p := range b.policiesV2.All() {
+		if p.Policy.TLSInspectionConfigurationArn == r.ARN {
+			users++
+		}
+	}
+
 	resp := TLSInspectionConfigurationResponse{
 		TLSInspectionConfigurationArn:    r.ARN,
 		TLSInspectionConfigurationID:     r.ID,
@@ -265,6 +271,12 @@ func (b *InMemoryBackend) DeleteTLSInspectionConfiguration(
 	}
 
 	for _, p := range b.policies.All() {
+		if p.Policy.TLSInspectionConfigurationArn == r.ARN {
+			return nil, invalidOp("The TLS inspection configuration %s is in use by firewall policy %s", r.Name, p.Name)
+		}
+	}
+
+	for _, p := range b.policiesV2.All() {
 		if p.Policy.TLSInspectionConfigurationArn == r.ARN {
 			return nil, invalidOp("The TLS inspection configuration %s is in use by firewall policy %s", r.Name, p.Name)
 		}

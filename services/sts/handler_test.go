@@ -1,6 +1,7 @@
 package sts_test
 
 import (
+	"context"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -613,6 +614,20 @@ func (b *errorBackend) GetSessionToken(_ *sts.GetSessionTokenInput) (*sts.GetSes
 
 func (b *errorBackend) GetWebIdentityToken(_ *sts.GetWebIdentityTokenInput) (*sts.GetWebIdentityTokenResponse, error) {
 	return nil, fmt.Errorf("GetWebIdentityToken: %w", errBackendFailure)
+}
+
+func (b *errorBackend) GetCertificate(context.Context, *sts.GetCertificateInput) (*sts.GetCertificateResponse, error) {
+	return nil, errBackendFailure
+}
+
+func (b *errorBackend) GetTrustBundles(context.Context, string, string, string) (*sts.GetTrustBundlesResponse, error) {
+	return nil, errBackendFailure
+}
+
+func (b *errorBackend) IssueWorkloadIdentityContext(
+	*sts.IssueWorkloadIdentityContextInput,
+) (*sts.IssueWorkloadIdentityContextResponse, error) {
+	return nil, errBackendFailure
 }
 
 func (b *errorBackend) IssueEncodedAuthorizationMessage(_ string) string {

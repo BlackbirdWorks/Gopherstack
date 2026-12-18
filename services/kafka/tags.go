@@ -41,6 +41,16 @@ func (b *InMemoryBackend) TagResource(_ context.Context, resourceArn string, tag
 		return nil
 	}
 
+	if a, ok := b.assessments.Get(resourceArn); ok {
+		if a.Tags == nil {
+			a.Tags = map[string]string{}
+		}
+
+		maps.Copy(a.Tags, tags)
+
+		return nil
+	}
+
 	return ErrNotFound
 }
 
@@ -90,6 +100,14 @@ func (b *InMemoryBackend) UntagResource(_ context.Context, resourceArn string, t
 		return nil
 	}
 
+	if a, ok := b.assessments.Get(resourceArn); ok {
+		for _, k := range tagKeys {
+			delete(a.Tags, k)
+		}
+
+		return nil
+	}
+
 	return ErrNotFound
 }
 
@@ -117,6 +135,10 @@ func (b *InMemoryBackend) GetTags(_ context.Context, resourceArn string) (map[st
 
 	if ch, ok := b.channels.Get(resourceArn); ok {
 		return maps.Clone(ch.Tags), nil
+	}
+
+	if a, ok := b.assessments.Get(resourceArn); ok {
+		return maps.Clone(a.Tags), nil
 	}
 
 	return nil, ErrNotFound

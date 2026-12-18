@@ -100,6 +100,8 @@ func (h *Handler) dispatchAccountAndSuppressionOps(c *echo.Context, op, resource
 		return h.handleGetBlacklistReports(c)
 	case opPutAccountDedicatedIPWarmupAttributes:
 		return h.handlePutAccountDedicatedIPWarmupAttributes(c)
+	case opPutAccountDeliveryAttributes:
+		return h.handlePutAccountDeliveryAttributes(c)
 	case opPutAccountDetails:
 		return h.handlePutAccountDetails(c)
 	case opPutAccountPricingAttributes:

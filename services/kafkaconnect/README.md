@@ -7,16 +7,15 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 19 (19 ok) |
+| PARITY entries audited | 21 (21 ok) |
 | Feature families | 5 (5 ok) |
-| Known gaps | 2 |
+| Known gaps | 1 |
 | Structural gaps (can't be emulated) | 3 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- service/kafkaconnect@v1.43.0 added 2 operations that are not implemented: PauseConnector, ResumeConnector. New SDK surface, not yet modelled.
 - IAM client authentication to the MSK cluster (kafkaClusterClientAuthentication IAM) is rejected as FAILED: the worker image does not bundle aws-msk-iam-auth
 
 ### Structural gaps

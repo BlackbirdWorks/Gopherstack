@@ -62,7 +62,7 @@ type firewallRecord struct {
 	MonitoringDashboard bool                     `json:"monitoringDashboard"`
 }
 
-type policyRecord struct {
+type policyMeta struct {
 	LastModified time.Time                `json:"lastModified"`
 	Encryption   *EncryptionConfiguration `json:"encryption,omitempty"`
 	Tags         map[string]string        `json:"tags,omitempty"`
@@ -71,7 +71,11 @@ type policyRecord struct {
 	ARN          string                   `json:"arn"`
 	Description  string                   `json:"description,omitempty"`
 	UpdateToken  string                   `json:"updateToken"`
-	Policy       FirewallPolicy           `json:"policy"`
+}
+
+type policyRecord struct {
+	policyMeta
+	Policy FirewallPolicy `json:"policy"`
 }
 
 type ruleGroupRecord struct {

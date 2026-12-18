@@ -371,7 +371,7 @@ func TestHandlerOpsLen(t *testing.T) {
 	// 35, not 36: "ListTagsForResource" was removed from GetSupportedOperations
 	// because it is not a real RAM SDK operation — see opListTagsForResource's
 	// doc comment in handler.go.
-	assert.Equal(t, 35, ram.HandlerOpsLen(h))
+	assert.Equal(t, 36, ram.HandlerOpsLen(h))
 }
 
 // TestRefinement1_GetSupportedOperationsSorted verifies the ops list is sorted.

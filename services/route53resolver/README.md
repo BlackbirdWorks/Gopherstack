@@ -7,16 +7,15 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 72 (72 ok) |
+| PARITY entries audited | 73 (73 ok) |
 | Feature families | 3 (3 ok) |
-| Known gaps | 3 |
+| Known gaps | 2 |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 1 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- service/route53resolver@v1.56.1 added 1 operation that is not implemented: ListFirewallRuleDomains. New SDK surface, not yet modelled.
 - Embedded DNS forwarding: the query source is the emulator process, not the outbound endpoint ENIs (the host cannot bind the ENI private IPs; dns_forward.go exchange/exchangeDoH dial from the host address).
 - Docker-launched resources are not auto-pointed at the embedded DNS; a query maps to a VPC only when its source address is an EC2 ENI/instance private IP or inside a subnet CIDR.
 

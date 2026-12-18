@@ -192,6 +192,7 @@ type InMemoryBackend struct {
 	catalogs                  *store.Table[CatalogEntry]
 	catalogEncryptionSettings map[string]*DataCatalogEncryptionSettings // key: catalogID or accountID
 	usageProfiles             *store.Table[UsageProfile]
+	jobUpgradeAnalyses        *store.Table[JobUpgradeAnalysis]
 	blueprintRuns             *store.Table[BlueprintRun]
 	dqRecommendationRuns      *store.Table[DQRuleRecommendationRun]
 	columnStatTaskSettings    *store.Table[ColumnStatisticsTaskSettings]

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/clonedupgrade"
 	"github.com/blackbirdworks/gopherstack/pkgs/httputils"
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/pkgs/page"
@@ -126,6 +127,35 @@ func (h *Handler) handleCompatibleVersionsRoutes(w http.ResponseWriter, r *http.
 	h.writeJSON(r, w, map[string]any{"CompatibleVersions": versions})
 }
 
+type upgradeDomainRequest struct {
+	DeploymentStrategyOptions *deploymentStrategyWire `json:"DeploymentStrategyOptions"`
+	DomainName                string                  `json:"DomainName"`
+	TargetVersion             string                  `json:"TargetVersion"`
+	PerformCheckOnly          bool                    `json:"PerformCheckOnly"`
+}
+
+// runUpgradeDomain validates the strategy then performs, or only checks, the upgrade.
+func (h *Handler) runUpgradeDomain(req *upgradeDomainRequest) (string, error) {
+	var retention clonedupgrade.Retention
+
+	if req.DeploymentStrategyOptions != nil {
+		var err error
+		if retention, err = req.DeploymentStrategyOptions.startRetention(); err != nil {
+			return "", err
+		}
+	}
+
+	if err := h.Backend.CheckUpgradeDomain(req.DomainName, req.TargetVersion); err != nil || req.PerformCheckOnly {
+		return "", err
+	}
+
+	if req.DeploymentStrategyOptions != nil {
+		return h.Backend.UpgradeDomainCloned(req.DomainName, req.TargetVersion, retention.RetentionInHours)
+	}
+
+	return "", h.Backend.UpgradeDomain(req.DomainName, req.TargetVersion)
+}
+
 // handleUpgradeDomainRoutes handles the /2021-01-01/opensearch/upgradeDomain
 // prefix: POST on the bare path is UpgradeDomain; GET .../{DomainName}/history
 // and .../{DomainName}/status are GetUpgradeHistory/GetUpgradeStatus (real
@@ -154,18 +184,16 @@ func (h *Handler) handleUpgradeDomainRoutes(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	var req struct {
-		DomainName       string `json:"DomainName"`
-		TargetVersion    string `json:"TargetVersion"`
-		PerformCheckOnly bool   `json:"PerformCheckOnly"`
-	}
+	var req upgradeDomainRequest
 	if len(body) > 0 {
 		_ = json.Unmarshal(body, &req, jsonx.V1())
 	}
 
-	upgradeErr := h.Backend.CheckUpgradeDomain(req.DomainName, req.TargetVersion)
-	if upgradeErr == nil && !req.PerformCheckOnly {
-		upgradeErr = h.Backend.UpgradeDomain(req.DomainName, req.TargetVersion)
+	changeID, upgradeErr := h.runUpgradeDomain(&req)
+	if errors.Is(upgradeErr, errStrategyUnsupported) || errors.Is(upgradeErr, errRetentionAtStart) {
+		h.writeError(r, w, http.StatusBadRequest, errValidation, upgradeErr.Error())
+
+		return
 	}
 
 	if upgradeErr != nil {
@@ -184,12 +212,21 @@ func (h *Handler) handleUpgradeDomainRoutes(w http.ResponseWriter, r *http.Reque
 	// UpgradeStepItem, a GetUpgradeHistory/GetUpgradeStatus type).
 	// AdvancedOptions/ChangeProgressDetails have no backing state here, so
 	// they're left off rather than fabricated.
-	h.writeJSON(r, w, map[string]any{
+	out := map[string]any{
 		"UpgradeId":        fmt.Sprintf("upgrade-%s", req.DomainName),
 		"DomainName":       req.DomainName,
 		"TargetVersion":    req.TargetVersion,
 		"PerformCheckOnly": req.PerformCheckOnly,
-	})
+	}
+
+	if req.DeploymentStrategyOptions != nil {
+		out["DeploymentStrategyOptions"] = req.DeploymentStrategyOptions
+		if changeID != "" {
+			out["ChangeProgressDetails"] = map[string]any{"ChangeId": changeID}
+		}
+	}
+
+	h.writeJSON(r, w, out)
 }
 
 // dispatchUpgradeStatusRoutes handles GET {DomainName}/history and

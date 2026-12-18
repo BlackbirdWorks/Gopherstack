@@ -60,10 +60,11 @@ type backendSnapshot struct {
 // buildPersistenceDTORegistry constructs, so Snapshot/Restore can pass them
 // around as one value instead of three separate return values.
 type persistenceDTOTables struct {
-	registry    *store.Registry
-	users       *store.Table[regionalDTO[User]]
-	groups      *store.Table[regionalDTO[Group]]
-	memberships *store.Table[regionalDTO[GroupMembership]]
+	registry       *store.Registry
+	users          *store.Table[regionalDTO[User]]
+	groups         *store.Table[regionalDTO[Group]]
+	memberships    *store.Table[regionalDTO[GroupMembership]]
+	identityStores *store.Table[regionalDTO[StoreConfig]]
 }
 
 // buildPersistenceDTORegistry constructs the ephemeral DTO registry used by
@@ -74,10 +75,11 @@ func buildPersistenceDTORegistry() persistenceDTOTables {
 	dtoReg := store.NewRegistry()
 
 	return persistenceDTOTables{
-		registry:    dtoReg,
-		users:       store.Register(dtoReg, "users", store.New(regionalDTOKeyFn[User])),
-		groups:      store.Register(dtoReg, "groups", store.New(regionalDTOKeyFn[Group])),
-		memberships: store.Register(dtoReg, "memberships", store.New(regionalDTOKeyFn[GroupMembership])),
+		registry:       dtoReg,
+		users:          store.Register(dtoReg, "users", store.New(regionalDTOKeyFn[User])),
+		groups:         store.Register(dtoReg, "groups", store.New(regionalDTOKeyFn[Group])),
+		memberships:    store.Register(dtoReg, "memberships", store.New(regionalDTOKeyFn[GroupMembership])),
+		identityStores: store.Register(dtoReg, "identityStores", store.New(regionalDTOKeyFn[StoreConfig])),
 	}
 }
 
@@ -99,6 +101,10 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 
 	for _, v := range b.memberships.Snapshot() {
 		dtos.memberships.Put(&regionalDTO[GroupMembership]{Value: v, Region: v.region, ID: v.MembershipID})
+	}
+
+	for _, v := range b.identityStores.Snapshot() {
+		dtos.identityStores.Put(&regionalDTO[StoreConfig]{Value: v, Region: v.region, ID: v.IdentityStoreID})
 	}
 
 	tables, err := dtos.registry.SnapshotAll()
@@ -179,6 +185,9 @@ func (b *InMemoryBackend) restoreResourceTables(tables map[string]jsontext.Value
 	b.users.Restore(unwrapRegionalDTOs(dtos.users, func(v *User, r string) { v.region = r }))
 	b.groups.Restore(unwrapRegionalDTOs(dtos.groups, func(v *Group, r string) { v.region = r }))
 	b.memberships.Restore(unwrapRegionalDTOs(dtos.memberships, func(v *GroupMembership, r string) { v.region = r }))
+	b.identityStores.Restore(
+		unwrapRegionalDTOs(dtos.identityStores, func(v *StoreConfig, r string) { v.region = r }),
+	)
 
 	return nil
 }

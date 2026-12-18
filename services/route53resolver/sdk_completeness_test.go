@@ -18,7 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := route53resolver.NewInMemoryBackend("000000000000", "us-east-1")
 	h := route53resolver.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &route53resolversdk.Client{}, h.GetSupportedOperations(), []string{
-		"ListFirewallRuleDomains",
-	})
+	sdkcheck.CheckCompleteness(t, &route53resolversdk.Client{}, h.GetSupportedOperations(), []string{})
 }

@@ -7,7 +7,7 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 26 (26 ok) |
+| PARITY entries audited | 28 (28 ok) |
 | Feature families | 5 (4 ok, 1 partial) |
 | Known gaps | 6 |
 | Deferred items | 0 |
@@ -15,7 +15,7 @@
 
 ### Known gaps
 
-- service/budgets@v1.55.0 added 2 operations that are not implemented: DescribeBudgetSpend, DescribeBudgetSpendForPrincipal. New SDK surface, not yet modelled.
+- SpendAttributions: only ledger rows that carry a principal (ce RecordCharge/RecordUsage with PrincipalID and PrincipalType) count toward a principal-attributed budget; no emulated service stamps its metered usage with the calling principal yet, so DescribeBudgetSpend rows stay empty until a feed sets it
 - CalculatedSpend: metering other services means editing their backends and ce Accrue (services/ce/spend.go:60), out of scope for this pass; spend is metered from emulated resources only for EC2 instances, EBS volumes, S3 storage and requests, Lambda and DynamoDB on-demand units; every other service contributes the 90-day synthetic seed catalogue
 - CalculatedSpend: RI_UTILIZATION and RI_COVERAGE are computed from EC2 reservations, but nothing seeds EC2 ReservedInstancesOfferings (services/ec2/reserved_instances.go:112) so no reservation can be purchased through the API (seeding the catalogue is an EC2 backend change); SAVINGS_PLANS_UTILIZATION and SAVINGS_PLANS_COVERAGE report 0 PERCENTAGE because no Savings Plans service exists
 - Alerting: topic policies granting budgets.amazonaws.com are not checked (evaluating a resource policy is IAM policy evaluation, out of scope); evaluator cadence is 1 minute versus the documented up to three updates a day 8 to 12 hours apart (cost-management userguide budgets-managing-costs), kept so alarms fire inside a test run

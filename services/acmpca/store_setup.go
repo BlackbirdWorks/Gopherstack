@@ -61,4 +61,6 @@ func registerAllTables(b *InMemoryBackend) {
 	b.permissionsByCA = b.permissions.AddIndex("byCA", permissionByCAIndexKeyFn)
 
 	b.auditReports = store.Register(b.registry, "auditReports", store.New(auditReportKeyFn))
+
+	b.associations = store.Register(b.registry, "associations", store.New(associationKeyFn))
 }

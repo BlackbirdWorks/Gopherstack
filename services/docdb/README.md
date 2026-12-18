@@ -16,7 +16,7 @@
 
 ### Known gaps
 
-- service/docdb@v1.60.1 added 1 operation that is not implemented: DescribeServerlessV2PlatformVersions. New SDK surface, not yet modelled.
+- DescribeServerlessV2PlatformVersions (not routed) lists AWS's serverless platform versions with their description, status and DCU capacity limits; that catalogue is AWS-published only in the console and the SDK documents no version numbers or limits (just an example value), and DBCluster carries no ServerlessV2PlatformVersion here, so there is no real data to list.
 
 ### Structural gaps
 

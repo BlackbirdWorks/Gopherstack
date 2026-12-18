@@ -34,6 +34,7 @@ var (
 	ErrInvalidWriteOffset       = errors.New("InvalidWriteOffset")
 	ErrNoSuchUpload             = awserr.New("NoSuchUpload", awserr.ErrNotFound)
 	ErrInvalidPart              = errors.New("InvalidPart")
+	ErrInvalidStorageClass      = errors.New("InvalidStorageClass")
 	ErrInvalidPartOrder         = errors.New("InvalidPartOrder")
 	ErrEmptyParts               = errors.New("InvalidRequest")
 	// ErrMpuObjectSizeMismatch is the 400 InvalidRequest documented for x-amz-mp-object-size.
@@ -153,6 +154,11 @@ func errorTable() []s3ErrorEntry {
 // objectLockWriteErrorTable maps the Object Lock write-path errors.
 func objectLockWriteErrorTable() []s3ErrorEntry {
 	return []s3ErrorEntry{
+		{ErrInvalidStorageClass, s3ErrorInfo{
+			"InvalidStorageClass",
+			"The storage class you specified is not valid",
+			http.StatusBadRequest,
+		}},
 		{ErrObjectLockVersioningLocked, s3ErrorInfo{
 			"InvalidBucketState",
 			"An Object Lock configuration is present on this bucket, so the versioning state cannot be changed.",

@@ -12,22 +12,23 @@ const (
 	pricingPlanEnterprise = "ENTERPRISE"
 )
 
+const (
+	sharedPoolGlobal   = "GLOBAL"
+	sharedPoolRegional = "REGIONAL"
+)
+
 // AccountDetails stores account-level SESv2 settings.
 type AccountDetails struct {
-	VdmAttributes   map[string]any `json:"vdmAttributes,omitempty"`
-	MailType        string         `json:"mailType"`
-	WebsiteURL      string         `json:"websiteURL"`
-	ContactLanguage string         `json:"contactLanguage"`
-	UseCaseName     string         `json:"useCaseName"`
-	// PricingPlan is the account's currently active pricing plan (Plan of
-	// PutAccountPricingAttributesInput / PricingAttributes.CurrentPlan of
-	// GetAccountOutput). gopherstack has no billing-cycle concept, so a Put
-	// takes effect immediately as the current plan -- there is no separate
-	// "scheduled next plan" to track, unlike real SES v2.
-	PricingPlan           string   `json:"pricingPlan,omitempty"`
-	SuppressionAttributes []string `json:"suppressionAttributes,omitempty"`
-	SendingEnabled        bool     `json:"sendingEnabled"`
-	AutoWarmupEnabled     bool     `json:"autoWarmupEnabled,omitempty"`
+	VdmAttributes          map[string]any `json:"vdmAttributes,omitempty"`
+	MailType               string         `json:"mailType"`
+	WebsiteURL             string         `json:"websiteURL"`
+	ContactLanguage        string         `json:"contactLanguage"`
+	UseCaseName            string         `json:"useCaseName"`
+	PricingPlan            string         `json:"pricingPlan,omitempty"`
+	SharedPoolDeliveryMode string         `json:"sharedPoolDeliveryMode,omitempty"`
+	SuppressionAttributes  []string       `json:"suppressionAttributes,omitempty"`
+	SendingEnabled         bool           `json:"sendingEnabled"`
+	AutoWarmupEnabled      bool           `json:"autoWarmupEnabled,omitempty"`
 }
 
 // GetAccount returns the account details.
@@ -105,6 +106,21 @@ func (b *InMemoryBackend) PutAccountPricingAttributes(plan string) error {
 	defer b.mu.Unlock()
 
 	b.accountLocked().PricingPlan = plan
+
+	return nil
+}
+
+// PutAccountDeliveryAttributes sets the shared pool delivery mode (GLOBAL or REGIONAL).
+func (b *InMemoryBackend) PutAccountDeliveryAttributes(mode string) error {
+	if mode != sharedPoolGlobal && mode != sharedPoolRegional {
+		return fmt.Errorf("%w: SharedPoolDeliveryMode must be %s or %s, got %q",
+			ErrInvalidInput, sharedPoolGlobal, sharedPoolRegional, mode)
+	}
+
+	b.mu.Lock("PutAccountDeliveryAttributes")
+	defer b.mu.Unlock()
+
+	b.accountLocked().SharedPoolDeliveryMode = mode
 
 	return nil
 }

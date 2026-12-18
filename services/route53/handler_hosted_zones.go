@@ -118,8 +118,9 @@ func (h *Handler) routeHostedZoneSuffix(c *echo.Context, path, method string) (b
 }
 
 type xmlHostedZoneConfig struct {
-	Comment     string `xml:"Comment,omitempty"`
-	PrivateZone bool   `xml:"PrivateZone"`
+	Comment        string `xml:"Comment,omitempty"`
+	HostedZoneTier string `xml:"HostedZoneTier,omitempty"`
+	PrivateZone    bool   `xml:"PrivateZone"`
 }
 
 type xmlHostedZone struct {
@@ -133,7 +134,13 @@ type xmlHostedZone struct {
 }
 
 type xmlHostedZoneFeatures struct {
-	AcceleratedRecoveryStatus string `xml:"AcceleratedRecoveryStatus"`
+	ChangeHistory             *xmlChangeHistoryFeature `xml:"ChangeHistory,omitempty"`
+	AcceleratedRecoveryStatus string                   `xml:"AcceleratedRecoveryStatus,omitempty"`
+}
+
+type xmlChangeHistoryFeature struct {
+	RetentionStartsAt *time.Time `xml:"RetentionStartsAt,omitempty"`
+	Status            string     `xml:"Status"`
 }
 
 type xmlDelegationSet struct {
@@ -214,11 +221,12 @@ func (h *Handler) createHostedZone(c *echo.Context) error {
 		privateZone = true
 	}
 
-	hz, err := h.Backend.CreateHostedZone(
+	hz, err := h.Backend.CreateHostedZoneInTier(
 		req.Name, req.CallerReference,
 		req.HostedZoneConfig.Comment, privateZone,
 		normaliseDelegationSetID(req.DelegationSetID),
 		vpcID, vpcRegion,
+		req.HostedZoneConfig.HostedZoneTier,
 	)
 	if err != nil {
 		return handleBackendError(c, err)
@@ -350,9 +358,13 @@ func (h *Handler) listHostedZones(c *echo.Context) error {
 }
 
 func toXMLHostedZone(hz *HostedZone) xmlHostedZone {
-	var features *xmlHostedZoneFeatures
-	if hz.AcceleratedRecoveryStatus != "" {
-		features = &xmlHostedZoneFeatures{AcceleratedRecoveryStatus: hz.AcceleratedRecoveryStatus}
+	features := &xmlHostedZoneFeatures{
+		AcceleratedRecoveryStatus: hz.AcceleratedRecoveryStatus,
+		ChangeHistory:             &xmlChangeHistoryFeature{Status: featureDisabled},
+	}
+
+	if since, enabled := ChangeHistoryRetentionStart(hz); enabled {
+		features.ChangeHistory = &xmlChangeHistoryFeature{Status: featureEnabled, RetentionStartsAt: &since}
 	}
 
 	return xmlHostedZone{
@@ -361,8 +373,9 @@ func toXMLHostedZone(hz *HostedZone) xmlHostedZone {
 		Name:            hz.Name,
 		CallerReference: hz.CallerReference,
 		Config: xmlHostedZoneConfig{
-			Comment:     hz.Comment,
-			PrivateZone: hz.PrivateZone,
+			Comment:        hz.Comment,
+			HostedZoneTier: zoneTierOf(hz),
+			PrivateZone:    hz.PrivateZone,
 		},
 		ResourceRecordSetCount: hz.ResourceRecordSetCount,
 	}

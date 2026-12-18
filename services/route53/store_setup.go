@@ -109,4 +109,12 @@ func (b *InMemoryBackend) registerTables() {
 	b.trafficPolicyInstancesByZone = b.trafficPolicyInstances.AddIndex("byZone", trafficPolicyInstanceZoneKeyFn)
 
 	b.changes = store.Register(b.registry, "changes", store.New(changeKeyFn))
+
+	b.changeBatches = store.Register(b.registry, "changeBatches", store.New(changeBatchKeyFn))
+	b.changeBatchesByZone = b.changeBatches.AddIndex("byZone", changeBatchZoneKeyFn)
+
+	b.protections = store.Register(b.registry, "recordSetProtections", store.New(protectionKeyFn))
+	b.protectionsByZone = b.protections.AddIndex("byZone", protectionZoneKeyFn)
+
+	b.healthCheckSources = store.Register(b.registry, "healthCheckSources", store.New(healthCheckSourceKeyFn))
 }

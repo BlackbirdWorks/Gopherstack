@@ -18,6 +18,8 @@ const (
 
 	operationsSuffix = "/operations"
 	restartSuffix    = "/restart"
+	pauseSuffix      = "/pause"
+	resumeSuffix     = "/resume"
 )
 
 // parseKafkaConnectPath parses an HTTP method + path into an operation name
@@ -71,6 +73,22 @@ func parseConnectorResource(method, remainder string) (string, string) {
 	if connectorArn, ok := strings.CutSuffix(decoded, restartSuffix); ok {
 		if method == http.MethodPost {
 			return opRestartConnector, connectorArn
+		}
+
+		return "", ""
+	}
+
+	if connectorArn, ok := strings.CutSuffix(decoded, pauseSuffix); ok {
+		if method == http.MethodPut {
+			return opPauseConnector, connectorArn
+		}
+
+		return "", ""
+	}
+
+	if connectorArn, ok := strings.CutSuffix(decoded, resumeSuffix); ok {
+		if method == http.MethodPut {
+			return opResumeConnector, connectorArn
 		}
 
 		return "", ""

@@ -52,6 +52,7 @@ type TokenRequest struct {
 	CodeVerifier string
 	RedirectURI  string
 	RefreshToken string
+	UserAgent    string
 }
 
 // TokenResult is the CreateOAuth2Token result.
@@ -258,6 +259,7 @@ func (b *InMemoryBackend) redeemCodeLocked(req TokenRequest) (*TokenResult, erro
 		RefreshToken: refreshTokenPrefix + randText(refreshTokenLen), SessionID: uuid.NewString(), Account: ac.Account,
 		Region: b.region, PrincipalArn: ac.PrincipalArn, UserID: ac.UserID, ClientID: req.ClientID,
 		CreatedAt: now.UTC(), RefreshExpiresAt: now.Add(refreshTTL).UTC(),
+		LastUsedAt: now.UTC(), UserAgent: req.UserAgent,
 	}
 	b.mintCredsLocked(s)
 	b.sessions.Put(s)
@@ -299,6 +301,11 @@ func (b *InMemoryBackend) refreshLocked(req TokenRequest) (*TokenResult, error) 
 
 	if !now.Before(s.CredsExpireAt) {
 		b.mintCredsLocked(s)
+	}
+
+	s.LastUsedAt = now.UTC()
+	if req.UserAgent != "" {
+		s.UserAgent = req.UserAgent
 	}
 
 	return b.resultOf(s), nil
@@ -344,11 +351,18 @@ func (b *InMemoryBackend) CreateOAuth2TokenWithIAM(
 
 	b.sweepLocked()
 
+	tok := b.issueAccessTokenLocked(c, resource, iamTokenTTL)
+
+	return &IAMTokenResult{AccessToken: tok, ExpiresIn: int32(iamTokenTTL / time.Second)}, nil
+}
+
+// issueAccessTokenLocked records an access-token session for c and returns its signed JWT.
+func (b *InMemoryBackend) issueAccessTokenLocked(c caller, resource string, ttl time.Duration) string {
 	now := b.now().UTC()
 	t := &AccessToken{
 		JTI: uuid.NewString(), Account: c.account, Subject: c.arn, UserID: c.userID, Audience: resource,
 		SessionArn: arn.Build("signin", c.region, c.account, "session/"+uuid.NewString()),
-		IssuedAt:   now, ExpiresAt: now.Add(iamTokenTTL),
+		IssuedAt:   now, ExpiresAt: now.Add(ttl),
 	}
 	b.accessTokens.Put(t)
 
@@ -358,7 +372,7 @@ func (b *InMemoryBackend) CreateOAuth2TokenWithIAM(
 		"signin_session": t.SessionArn,
 	})
 
-	return &IAMTokenResult{AccessToken: tok, ExpiresIn: int32(iamTokenTTL / time.Second)}, nil
+	return tok
 }
 
 // IntrospectOAuth2Token reports the state of an access or refresh token owned by the caller's account.
@@ -409,7 +423,7 @@ func (b *InMemoryBackend) introspectAccess(token, account string, now time.Time)
 		return nil
 	}
 
-	if t.Account != account || !now.Before(t.ExpiresAt) || now.Before(t.IssuedAt) {
+	if t.Account != account || t.Revoked || !now.Before(t.ExpiresAt) || now.Before(t.IssuedAt) {
 		return &Introspection{}
 	}
 

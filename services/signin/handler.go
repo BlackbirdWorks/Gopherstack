@@ -18,18 +18,22 @@ import (
 )
 
 const (
-	serviceName   = "Signin"
-	signingName   = "signin"
-	uaMarker      = "api/signin"
-	hostPrefix    = "signin."
-	oauthHost     = ".oauth.signin.aws"
-	matchPriority = service.PriorityPathVersioned
-	opUnknown     = "Unknown"
-	opAuthorize   = "Authorize"
-	authorizePath = "/_gopherstack/signin/authorize"
-	iamQueryKey   = "x-amz-client-auth-method"
-	iamQueryValue = "iam"
-	formContent   = "application/x-www-form-urlencoded"
+	serviceName        = "Signin"
+	signingName        = "signin"
+	uaMarker           = "api/signin"
+	hostPrefix         = "signin."
+	oauthHost          = ".oauth.signin.aws"
+	matchPriority      = service.PriorityPathVersioned
+	opUnknown          = "Unknown"
+	opAuthorize        = "Authorize"
+	authorizePath      = "/_gopherstack/signin/authorize"
+	iamQueryKey        = "x-amz-client-auth-method"
+	iamQueryValue      = "iam"
+	bearerQueryKey     = "x-amz-token-request-type" //nolint:gosec // G101: query parameter name, not a credential
+	bearerQueryValue   = "bearer"
+	exchangeQueryKey   = "x-amz-oauth-token-method"
+	exchangeQueryValue = "token-exchange"
+	formContent        = "application/x-www-form-urlencoded"
 )
 
 //nolint:gosec // G101: operation names, not credentials
@@ -45,6 +49,11 @@ const (
 	opPutResourcePermissionStatement          = "PutResourcePermissionStatement"
 	opDeleteResourcePermissionStatement       = "DeleteResourcePermissionStatement"
 	opListResourcePermissionStatements        = "ListResourcePermissionStatements"
+	opCreateBearerToken                       = "CreateBearerToken"
+	opCreateOAuth2TokenWithTokenExchange      = "CreateOAuth2TokenWithTokenExchange"
+	opBatchRevokeSessions                     = "BatchRevokeSessions"
+	opGetSession                              = "GetSession"
+	opListSessions                            = "ListSessions"
 )
 
 // postPaths maps each fixed POST path to its operation (serializers.go opPath).
@@ -60,6 +69,9 @@ var postPaths = map[string]string{
 	"/put-resource-permission-statement":          opPutResourcePermissionStatement,
 	"/delete-resource-permission-statement":       opDeleteResourcePermissionStatement,
 	"/list-resource-permission-statements":        opListResourcePermissionStatements,
+	"/batch-revoke-sessions":                      opBatchRevokeSessions,
+	"/get-session":                                opGetSession,
+	"/list-sessions":                              opListSessions,
 }
 
 func routeOf(r *http.Request) string {
@@ -74,8 +86,15 @@ func routeOf(r *http.Request) string {
 	}
 
 	if path == "/v1/token" {
-		if r.URL.Query().Get(iamQueryKey) == iamQueryValue {
+		q := r.URL.Query()
+
+		switch {
+		case q.Get(iamQueryKey) == iamQueryValue:
 			return opCreateOAuth2TokenWithIAM
+		case q.Get(bearerQueryKey) == bearerQueryValue:
+			return opCreateBearerToken
+		case q.Get(exchangeQueryKey) == exchangeQueryValue:
+			return opCreateOAuth2TokenWithTokenExchange
 		}
 
 		return opCreateOAuth2Token

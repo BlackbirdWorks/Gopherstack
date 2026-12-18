@@ -18,11 +18,7 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := s3.NewInMemoryBackend(nil)
 	h := s3.NewHandler(backend)
-	notImplemented := []string{
-		"GetBucketDefaultStorageClass",
-		"GetPart",
-		"PutBucketDefaultStorageClass",
-	}
+	var notImplemented []string
 
 	sdkcheck.CheckCompleteness(t, &s3sdk.Client{}, h.GetSupportedOperations(), notImplemented)
 }

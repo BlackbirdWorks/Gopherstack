@@ -135,6 +135,8 @@ func registerAllTables(b *InMemoryBackend) {
 	b.contextStores = store.Register(b.registry, "contextStores", store.New(contextStoreKeyFn))
 	b.contextStoreAssociations = store.Register(b.registry, "contextStoreAssociations", store.New(contextAssocKeyFn))
 
+	b.contextVersions = store.Register(b.registry, "contextVersions", store.New(contextVersionKeyFn))
+
 	b.routeAnalyses = store.Register(b.registry, "routeAnalyses", store.New(routeAnalysisKeyFn))
 
 	b.resourceMetadata = store.Register(b.registry, "resourceMetadata", store.New(networkResourceMetadataKeyFn))

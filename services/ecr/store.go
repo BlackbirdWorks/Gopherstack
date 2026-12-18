@@ -39,6 +39,7 @@ type InMemoryBackend struct {
 	repositoryPolicies          *store.Table[repositoryPolicyEntry]
 	accountSettings             *store.Table[accountSettingEntry]
 	pullTimeUpdateExclusions    *store.Table[PullTimeUpdateExclusion]
+	replicationBackfills        *store.Table[ReplicationBackfill]
 
 	// The following are deliberately left as plain maps -- see the doc above
 	// registerAllTables in store_setup.go for why each one is exempt.

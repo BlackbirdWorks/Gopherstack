@@ -47,9 +47,16 @@ func (b *InMemoryBackend) DeleteFirewallDomainList(ctx context.Context, id strin
 	if !ok {
 		return nil, fmt.Errorf("%w: firewall domain list %s not found", ErrNotFound, id)
 	}
-	cp := cloneFirewallDomainList(dl)
+	if dl.ManagedListType != "" {
+		return nil, fmt.Errorf(
+			"%w: domain list %s is managed by an AutoAllowlist rule; delete the rule to remove it", ErrConflict, id,
+		)
+	}
+
+	cp := b.domainListView(dl)
 	delete(b.tagsStore(region), dl.ARN)
 	b.firewallDomainLists.Delete(regionalKey(region, id))
+	b.failPendingImportsLocked(region, id)
 
 	return cp, nil
 }
@@ -84,9 +91,8 @@ func (b *InMemoryBackend) GetFirewallDomainList(ctx context.Context, id string) 
 	if !ok {
 		return nil, fmt.Errorf("%w: firewall domain list %s not found", ErrNotFound, id)
 	}
-	cp := cloneFirewallDomainList(dl)
 
-	return cp, nil
+	return b.domainListView(dl), nil
 }
 
 // ListFirewallDomainLists lists all firewall domain lists.
@@ -98,7 +104,7 @@ func (b *InMemoryBackend) ListFirewallDomainLists(ctx context.Context) []*Firewa
 	regionLists := b.firewallDomainListsByRegion.Get(region)
 	list := make([]*FirewallDomainList, 0, len(regionLists))
 	for _, dl := range regionLists {
-		list = append(list, cloneFirewallDomainList(dl))
+		list = append(list, b.domainListView(dl))
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
 
@@ -136,6 +142,10 @@ func (b *InMemoryBackend) UpdateFirewallDomains(
 		return nil, fmt.Errorf("%w: firewall domain list %s not found", ErrNotFound, id)
 	}
 
+	if dl.ManagedListType != "" {
+		return b.updateAutoAllowlistDomainsLocked(region, dl, operation, domains)
+	}
+
 	switch operation {
 	case domainUpdateOpReplace:
 		dl.Domains = make([]string, len(domains))
@@ -164,18 +174,18 @@ func (b *InMemoryBackend) UpdateFirewallDomains(
 		dl.Domains = remaining
 	default:
 		return nil, fmt.Errorf(
-			"%w: Operation must be %s, %s, or %s",
+			"%w: Operation must be %s, %s, or %s (%s applies only to AutoAllowlist managed domain lists)",
 			ErrBatchValidation,
 			domainUpdateOpReplace,
 			domainUpdateOpAdd,
 			domainUpdateOpRemove,
+			domainUpdateOpDeny,
 		)
 	}
 	dl.DomainCount = domainCount(dl.Domains)
 	dl.ModificationTime = currentTime()
-	cp := cloneFirewallDomainList(dl)
 
-	return cp, nil
+	return cloneFirewallDomainList(dl), nil
 }
 
 // ImportFirewallDomains simulates importing domains from a URL into a domain list.
@@ -190,6 +200,13 @@ func (b *InMemoryBackend) ImportFirewallDomains(
 	dl, ok := b.firewallDomainLists.Get(regionalKey(region, id))
 	if !ok {
 		return nil, fmt.Errorf("%w: firewall domain list %s not found", ErrNotFound, id)
+	}
+
+	if dl.ManagedListType != "" {
+		return nil, fmt.Errorf(
+			"%w: ImportFirewallDomains isn't supported for an AutoAllowlist managed domain list",
+			ErrBatchValidation,
+		)
 	}
 
 	// Simulate: clear domains on REPLACE, leave intact for ADD/REMOVE (no HTTP in mock).

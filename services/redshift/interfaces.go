@@ -5,6 +5,9 @@ import "context"
 // StorageBackend defines the interface for Redshift backend implementations.
 // All mutating methods must be safe for concurrent use.
 type StorageBackend interface {
+	DescribeAccountIdentity() AccountAttributes
+	ModifyAccountAttributes(u AccountIdentityUpdate) (AccountAttributes, error)
+
 	// Cluster operations
 	CreateCluster(
 		id, nodeType, dbName, masterUser string,

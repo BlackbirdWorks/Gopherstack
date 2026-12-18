@@ -64,21 +64,21 @@ func TestSDKCompleteness(t *testing.T) {
 		"DeleteResourcePolicy": true,
 	}
 
+	// TagResource, ListTagsForResource and UntagResource exist on both clients: the
+	// events surface (target-dispatched) and the schemas surface (REST, /tags/{ResourceArn}).
+	sharedOps := map[string]bool{"ListTagsForResource": true, "TagResource": true, "UntagResource": true}
+
 	var mainOps, sOps []string
 	for _, op := range h.GetSupportedOperations() {
-		if schemaOps[op] {
+		if schemaOps[op] || sharedOps[op] {
 			sOps = append(sOps, op)
-		} else {
+		}
+
+		if !schemaOps[op] {
 			mainOps = append(mainOps, op)
 		}
 	}
 
 	sdkcheck.CheckCompleteness(t, &eventbridgesdk.Client{}, mainOps, []string{})
-	// This Handler implements schemas.Client's registry/schema/code-binding/
-	// discoverer/resource-policy surface; tagging is not implemented.
-	sdkcheck.CheckCompleteness(t, &schemassdk.Client{}, sOps, []string{
-		"ListTagsForResource",
-		"TagResource",
-		"UntagResource",
-	})
+	sdkcheck.CheckCompleteness(t, &schemassdk.Client{}, sOps, []string{})
 }

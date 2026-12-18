@@ -52,6 +52,7 @@ type persistedApplication struct {
 	EncryptionConfig                  *ApplicationEncryptionConfigDesc `json:"EncryptionConfig,omitempty"`
 	RollbackEnabled                   *bool                            `json:"RollbackEnabled,omitempty"`
 	SnapshotsEnabled                  *bool                            `json:"SnapshotsEnabled,omitempty"`
+	SnapshotMode                      string                           `json:"SnapshotMode,omitempty"`
 	FlinkConfig                       *FlinkApplicationConfigDesc      `json:"FlinkConfig,omitempty"`
 
 	// ZeppelinConfig kept in its own alignment group: its long type name
@@ -148,6 +149,7 @@ func toPersistedApp(app *Application) *persistedApplication {
 		FlinkConfig:                      app.FlinkConfig,
 		ZeppelinConfig:                   app.ZeppelinConfig,
 		SnapshotsEnabled:                 app.SnapshotsEnabled,
+		SnapshotMode:                     app.SnapshotMode,
 		RollbackEnabled:                  app.RollbackEnabled,
 		EncryptionConfig:                 app.EncryptionConfig,
 		RunConfig:                        app.RunConfig,
@@ -193,6 +195,7 @@ func fromPersistedApp(p *persistedApplication) *Application {
 		FlinkConfig:                       p.FlinkConfig,
 		ZeppelinConfig:                    p.ZeppelinConfig,
 		SnapshotsEnabled:                  p.SnapshotsEnabled,
+		SnapshotMode:                      p.SnapshotMode,
 		RollbackEnabled:                   p.RollbackEnabled,
 		EncryptionConfig:                  p.EncryptionConfig,
 		RunConfig:                         p.RunConfig,
@@ -241,9 +244,11 @@ func fromPersistedSnap(p *persistedSnapshot) *Snapshot {
 type backendSnapshot struct {
 	Tables map[string]jsontext.Value `json:"tables"`
 	// FlinkStopSaves keeps each application's stop-with-savepoint location for RESTORE_FROM_LATEST_SNAPSHOT.
-	FlinkStopSaves map[string]persistedStopSave `json:"flink_stop_saves,omitempty"`
-	NextID         int64                        `json:"next_id"`
-	Version        int                          `json:"version"`
+	FlinkStopSaves     map[string]persistedStopSave `json:"flink_stop_saves,omitempty"`
+	EnhancedSnapshots  []*EnhancedSnapshot          `json:"enhanced_snapshots,omitempty"`
+	SnapshotOperations []*SnapshotOperation         `json:"snapshot_operations,omitempty"`
+	NextID             int64                        `json:"next_id"`
+	Version            int                          `json:"version"`
 }
 
 // Snapshot serialises the backend state to JSON.
@@ -282,6 +287,9 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 		Version: kinesisanalyticsv2SnapshotVersion,
 		Tables:  tables,
 		NextID:  b.nextID,
+
+		EnhancedSnapshots:  b.enhancedSnapshots.Snapshot(),
+		SnapshotOperations: b.snapshotOperations.Snapshot(),
 
 		FlinkStopSaves: toPersistedStopSaves(b.flinkStopSaves),
 	}
@@ -344,6 +352,8 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 	}
 
 	b.snapshots.Restore(liveSnaps)
+	b.enhancedSnapshots.Restore(snap.EnhancedSnapshots)
+	b.snapshotOperations.Restore(snap.SnapshotOperations)
 	b.flinkStopSaves = fromPersistedStopSaves(snap.FlinkStopSaves)
 	b.reconcileFlinkLocked()
 

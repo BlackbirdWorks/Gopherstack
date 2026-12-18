@@ -21,6 +21,10 @@ var (
 	// performed or is prohibited, matching InvalidRequestException
 	// (RevokeCertificate, ImportCertificateAuthorityCertificate).
 	ErrInvalidRequest = errors.New("InvalidRequestException")
+	// ErrConflict is returned when a replica already exists in the Region (ConflictException).
+	ErrConflict = errors.New("ConflictException")
+	// ErrInvalidTag is returned for a tag that is not valid (InvalidTagException).
+	ErrInvalidTag = errors.New("InvalidTagException")
 	// ErrInvalidPolicy is returned when a resource policy is invalid or
 	// missing a required statement, matching InvalidPolicyException
 	// (PutPolicy).

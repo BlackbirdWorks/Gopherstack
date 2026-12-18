@@ -138,6 +138,7 @@ func sdkRouteCases() []struct{ op, method, path string } {
 		{"StartMigration", "POST", "/2021-01-01/opensearch/app-migrations"},
 		{"StartServiceSoftwareUpdate", "POST", "/2021-01-01/opensearch/serviceSoftwareUpdate/start"},
 		{"UpdateApplication", "PUT", "/2021-01-01/opensearch/application/PLACEHOLDER"},
+		{"UpdateClone", "POST", "/2021-01-01/opensearch/domain/PLACEHOLDER/clone"},
 		{"UpdateDataSource", "PUT", "/2021-01-01/opensearch/domain/PLACEHOLDER/dataSource/PLACEHOLDER"},
 		{"UpdateDirectQueryDataSource", "PUT", "/2021-01-01/opensearch/directQueryDataSource/PLACEHOLDER"},
 		{"UpdateDomainConfig", "POST", "/2021-01-01/opensearch/domain/PLACEHOLDER/config"},

@@ -7,7 +7,7 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 66 (59 ok, 7 partial) |
+| PARITY entries audited | 67 (59 ok, 8 partial) |
 | Feature families | 3 (3 ok) |
 | Known gaps | none |
 | Structural gaps (can't be emulated) | 3 |

@@ -560,8 +560,8 @@ func TestHandlerOpsLen(t *testing.T) {
 		wantLen int
 	}{
 		{
-			name:    "ops_count_is_71",
-			wantLen: 71,
+			name:    "ops_count_is_83",
+			wantLen: 83,
 		},
 	}
 

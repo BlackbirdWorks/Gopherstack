@@ -59,6 +59,16 @@ func (b *InMemoryBackend) resolveS3Writer() (S3Writer, bool) {
 		return b.s3Writer, true
 	}
 
+	backend, ok := b.resolveS3Backend()
+	if !ok {
+		return nil, false
+	}
+
+	return backendS3Writer{backend: backend}, true
+}
+
+// resolveS3Backend returns the emulated S3 backend, when wired; the caller holds b.mu.
+func (b *InMemoryBackend) resolveS3Backend() (s3backend.StorageBackend, bool) {
 	s, ok := b.appConfig.(siblingServices)
 	if !ok {
 		return nil, false
@@ -69,7 +79,7 @@ func (b *InMemoryBackend) resolveS3Writer() (S3Writer, bool) {
 		return nil, false
 	}
 
-	return backendS3Writer{backend: h.Backend}, true
+	return h.Backend, true
 }
 
 // deliverTaskOutputLocked writes the finished task's audio to its OutputUri; the caller holds b.mu.

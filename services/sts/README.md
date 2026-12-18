@@ -7,18 +7,16 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 12 (12 ok) |
+| PARITY entries audited | 15 (15 ok) |
 | Feature families | 3 (3 ok) |
-| Known gaps | 4 |
+| Known gaps | 2 |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 1 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- GetCertificate not implemented: needs a session that carries a workload identity and a service-affiliated Private CA signer; acmpca has no SERVICE_AFFILIATED usage mode, so no CA can sign the SVID.
-- GetTrustBundles not implemented: IAM workload identity providers hold no public-key material for their JWT/X.509 signers, so a bundle with real keys cannot be built.
-- IssueWorkloadIdentityContext not implemented: depends on sessions carrying workload identity, AssumeRole ProvidedContexts redemption and attestation-policy evaluation; none of the three exists.
+- IssueWorkloadIdentityContext: an ORGANIZATION-scoped template is accepted from any source account because no sibling service answers organization membership for STS; the calling service identity is taken from the X-Amz-Source-Account and X-Amz-Source-Arn headers (service principal derived from the ARN's service) because the SDK request carries neither
 - GetScopedCredentials stores each scope-down policy on the session (ScopedPolicies) but does not enforce it against later API calls (same gap as session policies); DurationSeconds beyond the caller's remaining lifetime is capped (SDK silent); SessionTokenUtilization is size*100/4096 (SDK silent on the denominator).
 
 ### Structural gaps

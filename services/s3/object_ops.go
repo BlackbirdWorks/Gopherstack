@@ -117,6 +117,9 @@ func (h *S3Handler) routeObjectGet(
 		h.listObjectAnnotations(ctx, w, r, bucket, key)
 	case httputils.RawQueryHas(rq, "acl"):
 		h.getObjectACL(ctx, w, r, bucket, key)
+	case httputils.RawQueryHas(rq, "part") && httputils.RawQueryHas(rq, "uploadId") &&
+		httputils.RawQueryHas(rq, "partNumber"):
+		h.getPart(ctx, w, r, bucket, key)
 	case httputils.RawQueryHas(rq, "uploadId"):
 		h.listParts(ctx, w, r, bucket, key)
 	case httputils.RawQueryHas(rq, "retention"):

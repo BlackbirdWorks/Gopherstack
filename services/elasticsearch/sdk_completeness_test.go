@@ -18,7 +18,5 @@ func TestSDKCompleteness(t *testing.T) {
 
 	backend := elasticsearch.NewInMemoryBackend("000000000000", "us-east-1")
 	h := elasticsearch.NewHandler(backend)
-	sdkcheck.CheckCompleteness(t, &elasticsearchsdk.Client{}, h.GetSupportedOperations(), []string{
-		"UpdateClone",
-	})
+	sdkcheck.CheckCompleteness(t, &elasticsearchsdk.Client{}, h.GetSupportedOperations(), []string{})
 }

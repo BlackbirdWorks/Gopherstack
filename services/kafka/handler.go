@@ -85,6 +85,15 @@ const (
 	opUpdateSecurity                = "UpdateSecurity"
 	opUpdateStorage                 = "UpdateStorage"
 	opUpdateTopic                   = "UpdateTopic"
+	opCreateAssessment              = "CreateAssessment"
+	opDeleteAssessment              = "DeleteAssessment"
+	opDescribeAssessment            = "DescribeAssessment"
+	opDescribeTopicReassignment     = "DescribeTopicReassignment"
+	opListAssessmentFindings        = "ListAssessmentFindings"
+	opListAssessments               = "ListAssessments"
+	opListTopicReassignments        = "ListTopicReassignments"
+	opStartTopicReassignment        = "StartTopicReassignment"
+	opStopTopicReassignment         = "StopTopicReassignment"
 )
 
 // kafkaMatchPriority must be strictly higher than service.PriorityPathVersioned (85).
@@ -104,6 +113,10 @@ const (
 	bootstrapBrokersSuffix      = "/bootstrap-brokers"
 	scramSecretsSuffix          = "/scram-secrets"
 	channelsSuffix              = "/channels"
+	assessmentsSuffix           = "/assessments"
+	findingsSuffix              = "/findings"
+	topicReassignmentsSuffix    = "/topic-reassignments"
+	stopSuffix                  = "/stop"
 	topicsSuffix                = "/topics"
 	topicPartitionsSuffix       = "/partitions"
 	policySuffix                = "/policy"
@@ -232,6 +245,15 @@ func (h *Handler) GetSupportedOperations() []string {
 		opUpdateSecurity,
 		opUpdateStorage,
 		opUpdateTopic,
+		opCreateAssessment,
+		opDeleteAssessment,
+		opDescribeAssessment,
+		opDescribeTopicReassignment,
+		opListAssessmentFindings,
+		opListAssessments,
+		opListTopicReassignments,
+		opStartTopicReassignment,
+		opStopTopicReassignment,
 	}
 }
 
@@ -401,6 +423,10 @@ func (h *Handler) dispatch(
 		return err
 	}
 
+	if ok, err := h.dispatchAssessmentOps(ctx, c, op, resource, body); ok {
+		return err
+	}
+
 	return h.writeError(c, http.StatusNotFound, "NotFoundException", "unknown operation: "+op)
 }
 
@@ -424,6 +450,37 @@ func (h *Handler) dispatchChannelOps(
 		return true, h.handleListChannels(ctx, c, resource)
 	case opUpdateChannel:
 		return true, h.handleUpdateChannel(ctx, c, resource, body)
+	}
+
+	return false, nil
+}
+
+// dispatchAssessmentOps handles assessment and topic reassignment operations.
+func (h *Handler) dispatchAssessmentOps(
+	ctx context.Context,
+	c *echo.Context,
+	op, resource string,
+	body []byte,
+) (bool, error) {
+	switch op {
+	case opCreateAssessment:
+		return true, h.handleCreateAssessment(ctx, c, resource, body)
+	case opDeleteAssessment:
+		return true, h.handleDeleteAssessment(ctx, c, resource)
+	case opDescribeAssessment:
+		return true, h.handleDescribeAssessment(ctx, c, resource)
+	case opListAssessments:
+		return true, h.handleListAssessments(ctx, c, resource)
+	case opListAssessmentFindings:
+		return true, h.handleListAssessmentFindings(ctx, c, resource)
+	case opStartTopicReassignment:
+		return true, h.handleStartTopicReassignment(ctx, c, resource, body)
+	case opStopTopicReassignment:
+		return true, h.handleStopTopicReassignment(ctx, c, resource)
+	case opDescribeTopicReassignment:
+		return true, h.handleDescribeTopicReassignment(ctx, c, resource)
+	case opListTopicReassignments:
+		return true, h.handleListTopicReassignments(ctx, c, resource)
 	}
 
 	return false, nil
@@ -731,6 +788,8 @@ func (h *Handler) writeBackendError(c *echo.Context, err error) error {
 	// below.
 	case errors.Is(err, ErrTopicExists):
 		return h.writeError(c, http.StatusConflict, "TopicExistsException", err.Error())
+	case errors.Is(err, ErrReassignmentInProgress):
+		return h.writeError(c, http.StatusConflict, "ReassignmentInProgressException", err.Error())
 	case errors.Is(err, ErrTopicNotFound):
 		return h.writeError(c, http.StatusNotFound, "UnknownTopicOrPartitionException", err.Error())
 	case errors.Is(err, awserr.ErrNotFound):

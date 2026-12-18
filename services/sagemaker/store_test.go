@@ -362,8 +362,8 @@ func TestHandlerOpsLen(t *testing.T) {
 		wantLen int
 	}{
 		{
-			name:    "returns 447 operations",
-			wantLen: 447,
+			name:    "returns 449 operations",
+			wantLen: 449,
 		},
 	}
 

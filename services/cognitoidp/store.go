@@ -1,6 +1,7 @@
 package cognitoidp
 
 import (
+	"sync/atomic"
 	"time"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/quotalimit"
@@ -95,7 +96,8 @@ type InMemoryBackend struct {
 	registry                      *store.Registry
 	identityProviders             *store.Table[IdentityProvider]
 	identityProvidersByPool       *store.Index[IdentityProvider]
-	mu                            *lockmetrics.RWMutex
+	mu                            *journalMutex
+	pitr                          *pitrState
 	pools                         *store.Table[UserPool]
 	resourceTags                  map[string]map[string]string
 	groupsByPool                  *store.Index[Group]
@@ -118,6 +120,8 @@ type InMemoryBackend struct {
 	clientSessionConfigs          *store.Table[ClientSessionConfig]
 	cimdPolicies                  *store.Table[CIMDPolicy]
 	cimdPoliciesByPool            *store.Index[CIMDPolicy]
+	clientMetadataURLs            *store.Table[ClientMetadataURL]
+	cimdFetcher                   atomic.Pointer[CIMDFetcher]
 	tokenSessions                 *store.Table[TokenSession]
 	tokenSessionsByPool           *store.Index[TokenSession]
 	tokenSessionsByUser           *store.Index[TokenSession]
@@ -133,7 +137,7 @@ type InMemoryBackend struct {
 // NewInMemoryBackend creates a new InMemoryBackend.
 func NewInMemoryBackend(accountID, region, endpoint string) *InMemoryBackend {
 	b := &InMemoryBackend{
-		mu:                    lockmetrics.New("cognitoidp"),
+		pitr:                  newPitrState(),
 		quotaGate:             &quotalimit.Gate{},
 		registry:              store.NewRegistry(),
 		refreshTokens:         make(map[string]*refreshTokenEntry),
@@ -161,6 +165,8 @@ func NewInMemoryBackend(accountID, region, endpoint string) *InMemoryBackend {
 		region:                region,
 		endpoint:              endpoint,
 	}
+
+	b.mu = &journalMutex{RWMutex: lockmetrics.New("cognitoidp"), b: b}
 
 	registerAllTables(b)
 
@@ -196,4 +202,5 @@ func (b *InMemoryBackend) Reset() {
 	b.webauthnCredentials = make(map[string]map[string]*WebAuthnCredential)
 	b.authEvents = make(map[string]map[string]*AuthEvent)
 	b.provisionedLimits = make(map[string]int32)
+	b.pitr.reset()
 }

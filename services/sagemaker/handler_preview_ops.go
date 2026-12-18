@@ -51,6 +51,8 @@ var newFamilyOpHandlers = map[string]opHandlerFunc{
 	"UpdateModelMonitorConfig":       (*Handler).handleUpdateModelMonitorConfig,
 	"DeleteModelMonitorConfig":       (*Handler).handleDeleteModelMonitorConfig,
 	"ListModelMonitorConfigs":        (*Handler).handleListModelMonitorConfigs,
+	"GetModelMonitorExecution":       (*Handler).handleGetModelMonitorExecution,
+	"ListModelMonitorExecutions":     (*Handler).handleListModelMonitorExecutions,
 	"CreateTrainingSession":          (*Handler).handleCreateTrainingSession,
 	"DescribeTrainingSession":        (*Handler).handleDescribeTrainingSession,
 	"StopTrainingSession":            (*Handler).handleStopTrainingSession,
@@ -109,27 +111,29 @@ func (h *Handler) handleUpdateTrainingPlan(ctx context.Context, body []byte) ([]
 
 // previewTables holds the per-region tables of the newer resource families.
 type previewTables struct {
-	leaderboards          map[string]*store.Table[Leaderboard]
-	leaderboardCandidates map[string]*store.Table[LeaderboardCandidate]
-	globalGateways        map[string]*store.Table[GlobalInferenceGateway]
-	inferenceRouters      map[string]*store.Table[InferenceRouter]
-	modelMonitorConfigs   map[string]*store.Table[ModelMonitorConfig]
-	trainingSessions      map[string]*store.Table[TrainingSession]
-	clusterExtensions     map[string]*store.Table[ClusterExtension]
-	clusterOperations     map[string]*store.Table[ClusterOperation]
-	endpointPolicies      map[string]*store.Table[EndpointPolicy]
+	leaderboards           map[string]*store.Table[Leaderboard]
+	leaderboardCandidates  map[string]*store.Table[LeaderboardCandidate]
+	globalGateways         map[string]*store.Table[GlobalInferenceGateway]
+	inferenceRouters       map[string]*store.Table[InferenceRouter]
+	modelMonitorConfigs    map[string]*store.Table[ModelMonitorConfig]
+	modelMonitorExecutions map[string]*store.Table[ModelMonitorExecution]
+	trainingSessions       map[string]*store.Table[TrainingSession]
+	clusterExtensions      map[string]*store.Table[ClusterExtension]
+	clusterOperations      map[string]*store.Table[ClusterOperation]
+	endpointPolicies       map[string]*store.Table[EndpointPolicy]
 }
 
 func (b *InMemoryBackend) initPreviewTables() {
 	b.previewTables = previewTables{
-		leaderboards:          make(map[string]*store.Table[Leaderboard]),
-		leaderboardCandidates: make(map[string]*store.Table[LeaderboardCandidate]),
-		globalGateways:        make(map[string]*store.Table[GlobalInferenceGateway]),
-		inferenceRouters:      make(map[string]*store.Table[InferenceRouter]),
-		modelMonitorConfigs:   make(map[string]*store.Table[ModelMonitorConfig]),
-		trainingSessions:      make(map[string]*store.Table[TrainingSession]),
-		clusterExtensions:     make(map[string]*store.Table[ClusterExtension]),
-		clusterOperations:     make(map[string]*store.Table[ClusterOperation]),
-		endpointPolicies:      make(map[string]*store.Table[EndpointPolicy]),
+		leaderboards:           make(map[string]*store.Table[Leaderboard]),
+		leaderboardCandidates:  make(map[string]*store.Table[LeaderboardCandidate]),
+		globalGateways:         make(map[string]*store.Table[GlobalInferenceGateway]),
+		inferenceRouters:       make(map[string]*store.Table[InferenceRouter]),
+		modelMonitorConfigs:    make(map[string]*store.Table[ModelMonitorConfig]),
+		modelMonitorExecutions: make(map[string]*store.Table[ModelMonitorExecution]),
+		trainingSessions:       make(map[string]*store.Table[TrainingSession]),
+		clusterExtensions:      make(map[string]*store.Table[ClusterExtension]),
+		clusterOperations:      make(map[string]*store.Table[ClusterOperation]),
+		endpointPolicies:       make(map[string]*store.Table[EndpointPolicy]),
 	}
 }

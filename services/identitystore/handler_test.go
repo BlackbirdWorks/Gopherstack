@@ -73,7 +73,7 @@ func TestHandlerMetadata(t *testing.T) {
 	assert.Equal(t, "IdentityStore", h.Name())
 	assert.Equal(t, "identitystore", h.ChaosServiceName())
 	assert.NotEmpty(t, h.GetSupportedOperations())
-	assert.Len(t, h.GetSupportedOperations(), 19)
+	assert.Len(t, h.GetSupportedOperations(), 22)
 	assert.Equal(t, service.PriorityHeaderExact, h.MatchPriority())
 	assert.NotEmpty(t, h.ChaosOperations())
 	assert.NotEmpty(t, h.ChaosRegions())

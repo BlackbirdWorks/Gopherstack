@@ -278,6 +278,56 @@ func (b *InMemoryBackend) RestartConnector(connectorArn string, _ bool) (*Connec
 	return c.clone(), op.clone(), nil
 }
 
+// PauseConnector pauses a RUNNING connector; it reaches PAUSED once the provisioning window elapses.
+func (b *InMemoryBackend) PauseConnector(connectorArn string) (*Connector, *ConnectorOperation, error) {
+	return b.pauseResume(connectorArn, true)
+}
+
+// ResumeConnector resumes a PAUSED connector; it reaches RUNNING once the provisioning window elapses.
+func (b *InMemoryBackend) ResumeConnector(connectorArn string) (*Connector, *ConnectorOperation, error) {
+	return b.pauseResume(connectorArn, false)
+}
+
+func (b *InMemoryBackend) pauseResume(connectorArn string, pause bool) (*Connector, *ConnectorOperation, error) {
+	b.mu.Lock("PauseResumeConnector")
+	defer b.mu.Unlock()
+
+	b.settleLocked(time.Now())
+
+	c, ok := b.connectors.Get(connectorArn)
+	if !ok {
+		return nil, nil, ErrConnectorNotFound
+	}
+
+	if c.State == deletingState {
+		return nil, nil, ErrConnectorDeleting
+	}
+
+	op := &ConnectorOperation{ARN: connectorOperationARN(connectorArn), ConnectorArn: connectorArn}
+	now := time.Now().UTC()
+
+	switch {
+	case pause && c.State != connectorStateRunning:
+		return nil, nil, ErrConnectorNotRunning
+	case !pause && c.State != connectorStatePaused:
+		return nil, nil, ErrConnectorNotPaused
+	case pause:
+		op.Type, op.State = connectorOperationTypePause, connectorOperationStatePauseInProgress
+		c.State = connectorStatePausing
+	default:
+		op.Type, op.State = connectorOperationTypeResume, connectorOperationStateResumeInProgress
+		c.State = connectorStateResuming
+	}
+
+	op.CreationTime = now
+	c.PendingUntil = now.Add(b.provisionDelay())
+
+	b.connectorOperations.Put(op)
+	b.workerPauseResume(connectorArn, pause)
+
+	return c.clone(), op.clone(), nil
+}
+
 // DescribeConnectorOperation returns the details of a single connector operation.
 func (b *InMemoryBackend) DescribeConnectorOperation(operationArn string) (*ConnectorOperation, error) {
 	b.mu.Lock("DescribeConnectorOperation")

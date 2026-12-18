@@ -156,13 +156,15 @@ func (b *InMemoryBackend) GetDryRunProgress(domainName string) (*DryRunStatus, e
 
 // GetChangeProgress returns the last change progress for a domain.
 func (b *InMemoryBackend) GetChangeProgress(domainName string) (map[string]any, error) {
-	b.mu.RLock("GetChangeProgress")
-	defer b.mu.RUnlock()
+	b.mu.Lock("GetChangeProgress")
+	defer b.mu.Unlock()
 
 	d, exists := b.domains.Get(domainName)
 	if !exists {
 		return nil, fmt.Errorf("%w: Domain not found: %s", ErrDomainNotFound, domainName)
 	}
+
+	b.settleClonedLocked(d)
 
 	changeID := d.LastChangeID
 	if changeID == "" {
@@ -177,7 +179,7 @@ func (b *InMemoryBackend) GetChangeProgress(domainName string) (map[string]any, 
 	// decode outright.
 	now := awstime.Epoch(time.Now().UTC())
 
-	return map[string]any{
+	out := map[string]any{
 		"ChangeId":            changeID,
 		jsonKeyStatus:         softwareUpdateCompleted,
 		"CompletedProperties": []any{},
@@ -185,5 +187,13 @@ func (b *InMemoryBackend) GetChangeProgress(domainName string) (map[string]any, 
 		"TotalNumberOfStages": 0,
 		"StartTime":           now,
 		"LastUpdatedTime":     now,
-	}, nil
+	}
+
+	if st := d.ClonedUpgrade; st != nil {
+		out[jsonKeyStatus] = "PROCESSING"
+		out["ClonedBlueGreenUpgradeDetails"] = st.Describe(b.clock())
+		out["StartTime"], out["LastUpdatedTime"] = awstime.Epoch(st.StartedAt), awstime.Epoch(st.UpdatedAt)
+	}
+
+	return out, nil
 }

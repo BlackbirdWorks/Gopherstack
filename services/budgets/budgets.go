@@ -50,6 +50,7 @@ func (b *InMemoryBackend) normalizeLocked(bg *Budget) {
 	now := b.now()
 
 	bg.CalculatedSpend = nil
+	bg.SpendSummary = nil
 	bg.LastUpdatedTime = ts(now)
 	bg.CostTypes = applyCostTypeDefaults(bg.CostTypes)
 
@@ -139,6 +140,7 @@ func (b *InMemoryBackend) autoAdjustLocked(bg *Budget) {
 func (b *InMemoryBackend) viewLocked(r *BudgetRecord, showFilter bool) Budget {
 	out := *deepCopy(&r.Budget)
 	out.CalculatedSpend = b.calcSpendLocked(&r.Budget)
+	out.SpendSummary = b.spendSummaryLocked(&r.Budget)
 
 	if !showFilter {
 		out.FilterExpression = nil

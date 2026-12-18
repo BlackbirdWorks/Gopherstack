@@ -68,6 +68,14 @@ func (h *Handler) GetSupportedOperations() []string {
 		"DeleteApplicationInputProcessingConfiguration",
 		"DeleteApplicationOutput",
 		"DeleteApplicationSnapshot",
+		"CreateSnapshot",
+		"DeleteSnapshot",
+		"DescribeSnapshot",
+		"DescribeSnapshotOperation",
+		"ExportSnapshot",
+		"ImportSnapshot",
+		"ListSnapshotOperations",
+		"ListSnapshots",
 		"DescribeApplication",
 		"DescribeApplicationSnapshot",
 		"ListApplications",
@@ -208,6 +216,14 @@ func (h *Handler) buildOps() map[string]func(context.Context, *echo.Context, []b
 		"TagResource":                   h.handleTagResource,
 		"UntagResource":                 h.handleUntagResource,
 		"UpdateApplication":             h.handleUpdateApplication,
+		"CreateSnapshot":                h.handleCreateSnapshot,
+		"DeleteSnapshot":                h.handleDeleteSnapshot,
+		"DescribeSnapshot":              h.handleDescribeSnapshot,
+		"DescribeSnapshotOperation":     h.handleDescribeSnapshotOperation,
+		"ExportSnapshot":                h.handleExportSnapshot,
+		"ImportSnapshot":                h.handleImportSnapshot,
+		"ListSnapshotOperations":        h.handleListSnapshotOperations,
+		"ListSnapshots":                 h.handleListSnapshots,
 		// New operations
 		"DeleteApplicationReferenceDataSource":      h.handleDeleteApplicationReferenceDataSource,
 		"DeleteApplicationVpcConfiguration":         h.handleDeleteApplicationVpcConfiguration,
@@ -256,6 +272,12 @@ func (h *Handler) handleError(c *echo.Context, err error) error {
 		return h.writeError(c, http.StatusBadRequest, "ConcurrentModificationException",
 			errorText(err, "ConcurrentModificationException",
 				"The application version or conditional token does not match the current value."))
+	case errors.Is(err, ErrLimitExceeded):
+		return h.writeError(c, http.StatusBadRequest, "LimitExceededException",
+			errorText(err, "LimitExceededException", "The number of allowed resources has been exceeded."))
+	case errors.Is(err, ErrUnsupportedOperation):
+		return h.writeError(c, http.StatusBadRequest, "UnsupportedOperationException",
+			errorText(err, "UnsupportedOperationException", "The request is not supported for this resource."))
 	case errors.Is(err, awserr.ErrInvalidParameter):
 		return h.writeError(c, http.StatusBadRequest, "InvalidArgumentException",
 			errorText(err, "InvalidArgumentException", "The specified input parameter value is not valid."))

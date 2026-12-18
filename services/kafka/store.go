@@ -56,36 +56,40 @@ func regionFromARN(resourceARN, defaultRegion string) string {
 // an existing ARN need no region resolution at all. See store_setup.go for
 // the full table/index registration and the rationale for each one.
 type InMemoryBackend struct {
-	sgEnforcer                 *sgfilter.Enforcer
-	vpcConnectionsByCluster    *store.Index[VpcConnection]
-	clusterPolicyVersions      map[string]string
-	clustersByRegion           *store.Index[Cluster]
-	clustersByName             *store.Index[Cluster]
-	configurations             *store.Table[Configuration]
-	configurationsByRegion     *store.Index[Configuration]
-	replicators                *store.Table[Replicator]
-	replicatorsByRegion        *store.Index[Replicator]
-	topics                     *store.Table[Topic]
-	topicsByCluster            *store.Index[Topic]
-	vpcConnections             *store.Table[VpcConnection]
-	vpcConnectionsByRegion     *store.Index[VpcConnection]
-	clusters                   *store.Table[Cluster]
-	clock                      func() time.Time
-	clusterPolicies            map[string]string
-	channels                   *store.Table[Channel]
-	channelsByCluster          *store.Index[Channel]
-	scramSecrets               map[string][]string
-	clusterOperationsByCluster *store.Index[ClusterOperation]
-	registry                   *store.Registry
-	engine                     *brokerEngine
-	scramSecretSource          ScramSecretResolver
-	iamAuth                    IAMAuthResolver
-	clientCAs                  ClientCAResolver
-	mu                         *lockmetrics.RWMutex
-	clusterOperations          *store.Table[ClusterOperation]
-	region                     string
-	accountID                  string
-	lifecycleDelay             time.Duration
+	sgEnforcer                  *sgfilter.Enforcer
+	vpcConnectionsByCluster     *store.Index[VpcConnection]
+	clusterPolicyVersions       map[string]string
+	clustersByRegion            *store.Index[Cluster]
+	clustersByName              *store.Index[Cluster]
+	configurations              *store.Table[Configuration]
+	configurationsByRegion      *store.Index[Configuration]
+	replicators                 *store.Table[Replicator]
+	replicatorsByRegion         *store.Index[Replicator]
+	topics                      *store.Table[Topic]
+	topicsByCluster             *store.Index[Topic]
+	vpcConnections              *store.Table[VpcConnection]
+	vpcConnectionsByRegion      *store.Index[VpcConnection]
+	clusters                    *store.Table[Cluster]
+	clock                       func() time.Time
+	clusterPolicies             map[string]string
+	channels                    *store.Table[Channel]
+	channelsByCluster           *store.Index[Channel]
+	assessments                 *store.Table[Assessment]
+	assessmentsByCluster        *store.Index[Assessment]
+	topicReassignments          *store.Table[TopicReassignment]
+	topicReassignmentsByCluster *store.Index[TopicReassignment]
+	scramSecrets                map[string][]string
+	clusterOperationsByCluster  *store.Index[ClusterOperation]
+	registry                    *store.Registry
+	engine                      *brokerEngine
+	scramSecretSource           ScramSecretResolver
+	iamAuth                     IAMAuthResolver
+	clientCAs                   ClientCAResolver
+	mu                          *lockmetrics.RWMutex
+	clusterOperations           *store.Table[ClusterOperation]
+	region                      string
+	accountID                   string
+	lifecycleDelay              time.Duration
 }
 
 // NewInMemoryBackend creates a new in-memory MSK backend.

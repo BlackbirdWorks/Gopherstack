@@ -137,6 +137,9 @@ type ruleIndexKey struct {
 
 // StorageBackend is the interface for an EventBridge in-memory store.
 type StorageBackend interface {
+	TagSchemasResource(resourceARN string, tags map[string]string) error
+	UntagSchemasResource(resourceARN string, keys []string) error
+	ListSchemasResourceTags(resourceARN string) (map[string]string, error)
 	CreateEventBus(ctx context.Context, params CreateEventBusParams) (*EventBus, error)
 	DeleteEventBus(ctx context.Context, name string) error
 	ListEventBuses(

@@ -8,6 +8,8 @@ import (
 const (
 	opGetScoped       = "GetScopedCredentials"
 	opGetSessionToken = "GetSessionToken"
+	opGetCertificate  = "GetCertificate"
+	opGetTrustBundles = "GetTrustBundles"
 )
 
 func (h *Handler) dispatchGetScopedCredentials(r *http.Request) (*GetScopedCredentialsResponse, error) {

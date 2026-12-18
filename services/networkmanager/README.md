@@ -9,14 +9,10 @@
 | --- | --- |
 | PARITY entries audited | 95 (92 ok, 3 partial) |
 | Feature families | 29 (27 ok, 2 partial) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 2 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/networkmanager@v1.56.0 ops still not implemented: GetContextVersion, ListContexts, ListContextChanges (context entries derive from EC2 inventory behind associated transit gateways, which the EC2Resolver does not expose); StartCoreNetworkPolicyDryRun, ListCoreNetworkDryRunRoutes (need a computed core-network route table, same basis as the structural GetNetworkRoutes).
 
 ### Structural gaps
 

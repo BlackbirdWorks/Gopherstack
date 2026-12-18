@@ -19,6 +19,10 @@ func (h *Handler) EnableRegions() {
 			peer.SetMetadataWriter(h.metadataWriter)
 		}
 
+		if h.migrationSource != nil {
+			peer.SetMigrationSource(h.migrationSource)
+		}
+
 		return peer
 	})
 }

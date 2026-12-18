@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/awstime"
+	"github.com/blackbirdworks/gopherstack/pkgs/clonedupgrade"
 	"github.com/blackbirdworks/gopherstack/pkgs/httputils"
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 	"github.com/blackbirdworks/gopherstack/pkgs/page"
@@ -121,15 +122,15 @@ func (h *Handler) handleGetUpgradeHistory(w http.ResponseWriter, r *http.Request
 		for _, step := range rec.Steps {
 			steps = append(steps, map[string]any{
 				"UpgradeStep":       step,
-				"UpgradeStepStatus": upgradeStatusSucceeded,
-				"ProgressPercent":   upgradeProgressComplete,
+				"UpgradeStepStatus": stepStatus(rec, step),
+				"ProgressPercent":   stepProgress(rec, step),
 			})
 		}
 
 		histories = append(histories, map[string]any{
 			"UpgradeName":    rec.Name,
 			"StartTimestamp": awstime.Epoch(rec.StartTimestamp),
-			"UpgradeStatus":  upgradeStatusSucceeded,
+			"UpgradeStatus":  rec.status(),
 			"StepsList":      steps,
 		})
 	}
@@ -156,6 +157,7 @@ func (h *Handler) handleGetUpgradeStatus(w http.ResponseWriter, r *http.Request)
 	if ok {
 		out["UpgradeName"] = rec.Name
 		out["UpgradeStep"] = rec.Steps[len(rec.Steps)-1]
+		out["StepStatus"] = rec.status()
 	}
 
 	h.writeJSON(r, w, out)
@@ -163,9 +165,10 @@ func (h *Handler) handleGetUpgradeStatus(w http.ResponseWriter, r *http.Request)
 
 func (h *Handler) handleUpgradeElasticsearchDomain(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		DomainName       string `json:"DomainName"`
-		TargetVersion    string `json:"TargetVersion"`
-		PerformCheckOnly bool   `json:"PerformCheckOnly"`
+		DeploymentStrategyOptions *deploymentStrategyWire `json:"DeploymentStrategyOptions,omitempty"`
+		DomainName                string                  `json:"DomainName"`
+		TargetVersion             string                  `json:"TargetVersion"`
+		PerformCheckOnly          bool                    `json:"PerformCheckOnly"`
 	}
 	if !h.decodeRequest(w, r, &req) {
 		return
@@ -173,10 +176,31 @@ func (h *Handler) handleUpgradeElasticsearchDomain(w http.ResponseWriter, r *htt
 
 	ctx := h.reqContext(r)
 
-	var err error
-	if req.PerformCheckOnly {
+	var (
+		err      error
+		retain   clonedupgrade.Retention
+		changeID string
+	)
+
+	if req.DeploymentStrategyOptions != nil {
+		if retain, err = req.DeploymentStrategyOptions.startRetention(); err != nil {
+			h.writeError(r, w, http.StatusBadRequest, "ValidationException", err.Error())
+
+			return
+		}
+	}
+
+	switch {
+	case req.PerformCheckOnly:
 		err = h.Backend.CheckElasticsearchDomainUpgrade(ctx, req.DomainName, req.TargetVersion)
-	} else {
+	case req.DeploymentStrategyOptions != nil:
+		changeID, err = h.Backend.UpgradeElasticsearchDomainCloned(
+			ctx,
+			req.DomainName,
+			req.TargetVersion,
+			retain.RetentionInHours,
+		)
+	default:
 		_, err = h.Backend.UpgradeElasticsearchDomain(ctx, req.DomainName, req.TargetVersion)
 	}
 
@@ -186,7 +210,19 @@ func (h *Handler) handleUpgradeElasticsearchDomain(w http.ResponseWriter, r *htt
 		return
 	}
 
-	h.writeJSON(r, w, req)
+	out := map[string]any{
+		"DomainName": req.DomainName, "TargetVersion": req.TargetVersion, "PerformCheckOnly": req.PerformCheckOnly,
+	}
+
+	if req.DeploymentStrategyOptions != nil {
+		out["DeploymentStrategyOptions"] = req.DeploymentStrategyOptions
+	}
+
+	if changeID != "" {
+		out["ChangeProgressDetails"] = map[string]any{"ChangeId": changeID}
+	}
+
+	h.writeJSON(r, w, out)
 }
 
 func (h *Handler) handleDescribeElasticsearchInstanceTypeLimits(w http.ResponseWriter, r *http.Request) {

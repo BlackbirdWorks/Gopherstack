@@ -47,6 +47,10 @@ func (b *InMemoryBackend) tagHandleLocked(resourceARN string) (tagHandle, error)
 		return tagHandle{func() map[string]string { return r.Tags }, func(m map[string]string) { r.Tags = m }}, nil
 	}
 
+	if r, ok := b.policiesV2.Get(resourceARN); ok {
+		return tagHandle{func() map[string]string { return r.Tags }, func(m map[string]string) { r.Tags = m }}, nil
+	}
+
 	if r, ok := b.ruleGroups.Get(resourceARN); ok {
 		return tagHandle{func() map[string]string { return r.Tags }, func(m map[string]string) { r.Tags = m }}, nil
 	}

@@ -117,7 +117,7 @@ func (h *Handler) handleListOrganizationAdminAccounts(c *echo.Context) error {
 	for _, a := range accounts {
 		out = append(out, map[string]any{
 			keyAccountID: a.AccountId,
-			"Status":     a.Status,
+			keyStatus:    a.Status,
 		})
 	}
 

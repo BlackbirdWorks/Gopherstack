@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 66 (66 ok) |
+| PARITY entries audited | 67 (67 ok) |
 | Feature families | 14 (13 ok, 1 partial) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 3 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/guardduty@v1.103.0 added 1 operation that is not implemented: ListInvestigationRecords. New SDK surface, not yet modelled.
 
 ### Structural gaps
 

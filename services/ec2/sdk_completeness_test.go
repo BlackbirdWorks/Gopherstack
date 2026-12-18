@@ -20,7 +20,6 @@ func TestSDKCompleteness(t *testing.T) {
 	h := ec2.NewHandler(backend)
 	sdkcheck.CheckCompleteness(t, &ec2sdk.Client{}, h.GetSupportedOperations(), []string{
 		"AcceptTransitGatewaySseConnectAttachment",
-		"FailoverVolumes",
 		"GetCapacityManagerSupportabilityScores",
 		"GetImageFindings",
 		"RejectTransitGatewaySseConnectAttachment",

@@ -102,6 +102,10 @@ func parseClusterResourceV1(method, remainder string) (string, string) {
 		return op, id
 	}
 
+	if op, id := parseClusterResourceV1Assessments(method, decoded); op != "" {
+		return op, id
+	}
+
 	if op, id := parseClusterResourceV1Config(method, decoded); op != "" {
 		return op, id
 	}
@@ -222,6 +226,65 @@ func parseClusterResourceV1Channels(method, decoded string) (string, string) {
 		}
 
 		return "", ""
+	}
+
+	return "", ""
+}
+
+// parseClusterResourceV1Assessments handles the /assessments and /topic-reassignments sub-paths.
+func parseClusterResourceV1Assessments(method, decoded string) (string, string) {
+	if idx := strings.Index(decoded, assessmentsSuffix+"/"); idx != -1 {
+		clusterArn := decoded[:idx]
+		rest := decoded[idx+len(assessmentsSuffix)+1:]
+
+		switch {
+		case strings.HasSuffix(rest, findingsSuffix) && method == http.MethodGet:
+			return opListAssessmentFindings, clusterArn + topicKeySeparator + strings.TrimSuffix(rest, findingsSuffix)
+		case method == http.MethodGet:
+			return opDescribeAssessment, clusterArn + topicKeySeparator + rest
+		case method == http.MethodDelete:
+			return opDeleteAssessment, clusterArn + topicKeySeparator + rest
+		}
+
+		return "", ""
+	}
+
+	if arnStr, ok := strings.CutSuffix(decoded, assessmentsSuffix); ok {
+		switch method {
+		case http.MethodPost:
+			return opCreateAssessment, arnStr
+		case http.MethodGet:
+			return opListAssessments, arnStr
+		}
+
+		return "", ""
+	}
+
+	return parseClusterResourceV1TopicReassignments(method, decoded)
+}
+
+func parseClusterResourceV1TopicReassignments(method, decoded string) (string, string) {
+	if idx := strings.Index(decoded, topicReassignmentsSuffix+"/"); idx != -1 {
+		clusterArn := decoded[:idx]
+		rest := decoded[idx+len(topicReassignmentsSuffix)+1:]
+
+		switch {
+		case strings.HasSuffix(rest, stopSuffix) && method == http.MethodPost:
+			return opStopTopicReassignment, clusterArn + topicKeySeparator + strings.TrimSuffix(rest, stopSuffix)
+		case method == http.MethodGet:
+			return opDescribeTopicReassignment, clusterArn + topicKeySeparator + rest
+		}
+
+		return "", ""
+	}
+
+	if arnStr, ok := strings.CutSuffix(decoded, topicReassignmentsSuffix); ok {
+		switch method {
+		case http.MethodPost:
+			return opStartTopicReassignment, arnStr
+		case http.MethodGet:
+			return opListTopicReassignments, arnStr
+		}
 	}
 
 	return "", ""

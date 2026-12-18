@@ -7,7 +7,7 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 51 (51 ok) |
+| PARITY entries audited | 52 (52 ok) |
 | Known gaps | 1 |
 | Structural gaps (can't be emulated) | 1 |
 | Deferred items | 0 |
@@ -15,7 +15,7 @@
 
 ### Known gaps
 
-- service/elasticsearchservice@v1.54.1 added 1 operation that is not implemented: UpdateClone. New SDK surface, not yet modelled.
+- UpdateClone: the traffic shift and the cutover finish at once (Status Completed) because the emulator has no cluster to warm; the retention period starts at cutover and ends the upgrade when it elapses; no service-scheduled AutomaticCutoverToPrimaryCluster action is modelled before cutover
 
 ### Structural gaps
 

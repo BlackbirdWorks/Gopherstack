@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/clonedupgrade"
 	"github.com/blackbirdworks/gopherstack/pkgs/tags"
 )
 
@@ -370,6 +371,7 @@ type Domain struct {
 	CognitoOptions              *CognitoOptions                `json:"cognitoOptions,omitempty"`
 	DeploymentStrategyOptions   *DeploymentStrategyOptions     `json:"deploymentStrategyOptions,omitempty"`
 	Upgrades                    []UpgradeRecord                `json:"upgrades,omitempty"`
+	ClonedUpgrade               *clonedupgrade.State           `json:"clonedUpgrade,omitempty"`
 	ElasticsearchVersion        string                         `json:"elasticsearchVersion"`
 	AccessPolicies              string                         `json:"accessPolicies,omitempty"`
 	Status                      string                         `json:"status"`
@@ -394,6 +396,7 @@ type Domain struct {
 type UpgradeRecord struct {
 	StartTimestamp time.Time `json:"startTimestamp"`
 	Name           string    `json:"name"`
+	Status         string    `json:"status,omitempty"`
 	Steps          []string  `json:"steps"`
 }
 

@@ -3,6 +3,7 @@ package route53
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	svcTags "github.com/blackbirdworks/gopherstack/pkgs/tags"
 )
@@ -41,6 +42,10 @@ func (b *InMemoryBackend) checkTagResourceExists(resourceType, resourceID string
 	case tagResourceTypeHealthCheck:
 		if !b.healthChecks.Has(resourceID) {
 			return fmt.Errorf("%w: health check %s not found", ErrHealthCheckNotFound, resourceID)
+		}
+	case tagResourceTypeHealthCheckSource:
+		if _, err := b.liveSourceLocked(resourceID, time.Now()); err != nil {
+			return err
 		}
 	default:
 		return fmt.Errorf("%w: unsupported ResourceType %q", ErrInvalidInput, resourceType)

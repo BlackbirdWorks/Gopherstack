@@ -16,7 +16,7 @@ func (h *Handler) dispatchStackPolicyOps(action string, form url.Values, c *echo
 	case "GetStackPolicy":
 		return true, h.handleGetStackPolicy(form, c)
 	default:
-		return false, nil
+		return h.dispatchTypePolicyAndAliasOps(action, form, c)
 	}
 }
 

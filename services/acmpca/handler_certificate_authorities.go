@@ -135,13 +135,22 @@ func revocationConfigFromModel(rc *RevocationConfiguration) *revocationConfigWir
 }
 
 type createCertificateAuthorityInput struct {
-	CertificateAuthorityConfiguration caConfigInput         `json:"CertificateAuthorityConfiguration"`
-	CertificateAuthorityType          string                `json:"CertificateAuthorityType"`
-	IdempotencyToken                  string                `json:"IdempotencyToken,omitempty"`
-	KeyStorageSecurityStandard        string                `json:"KeyStorageSecurityStandard,omitempty"`
-	UsageMode                         string                `json:"UsageMode,omitempty"`
-	RevocationConfiguration           *revocationConfigWire `json:"RevocationConfiguration,omitempty"`
-	Tags                              []svcTags.KV          `json:"Tags"`
+	CertificateAuthorityConfiguration caConfigInput           `json:"CertificateAuthorityConfiguration"`
+	CertificateAuthorityType          string                  `json:"CertificateAuthorityType"`
+	IdempotencyToken                  string                  `json:"IdempotencyToken,omitempty"`
+	KeyStorageSecurityStandard        string                  `json:"KeyStorageSecurityStandard,omitempty"`
+	UsageMode                         string                  `json:"UsageMode,omitempty"`
+	RevocationConfiguration           *revocationConfigWire   `json:"RevocationConfiguration,omitempty"`
+	ServiceAffiliation                *serviceAffiliationWire `json:"ServiceAffiliation,omitempty"`
+	Tags                              []svcTags.KV            `json:"Tags"`
+}
+
+type serviceAffiliationWire struct {
+	ServiceAffiliationCode string `json:"ServiceAffiliationCode"`
+}
+
+type multiRegionConfigurationWire struct {
+	MultiRegionType string `json:"MultiRegionType"`
 }
 
 type createCertificateAuthorityOutput struct {
@@ -160,20 +169,22 @@ type caConfigOutput struct {
 }
 
 type certAuthorityOutput struct {
-	RevocationConfiguration           *revocationConfigWire `json:"RevocationConfiguration,omitempty"`
-	Arn                               string                `json:"Arn"`
-	OwnerAccount                      string                `json:"OwnerAccount,omitempty"`
-	Type                              string                `json:"Type"`
-	Status                            string                `json:"Status"`
-	Serial                            string                `json:"Serial,omitempty"`
-	KeyStorageSecurityStandard        string                `json:"KeyStorageSecurityStandard,omitempty"`
-	UsageMode                         string                `json:"UsageMode,omitempty"`
-	CertificateAuthorityConfiguration caConfigOutput        `json:"CertificateAuthorityConfiguration"`
-	CreatedAt                         int64                 `json:"CreatedAt"`
-	NotBefore                         int64                 `json:"NotBefore,omitempty"`
-	NotAfter                          int64                 `json:"NotAfter,omitempty"`
-	RestorableUntil                   int64                 `json:"RestorableUntil,omitempty"`
-	LastStateChangeAt                 int64                 `json:"LastStateChangeAt,omitempty"`
+	RevocationConfiguration           *revocationConfigWire         `json:"RevocationConfiguration,omitempty"`
+	ServiceAffiliation                *serviceAffiliationWire       `json:"ServiceAffiliation,omitempty"`
+	MultiRegionConfiguration          *multiRegionConfigurationWire `json:"MultiRegionConfiguration,omitempty"`
+	Arn                               string                        `json:"Arn"`
+	OwnerAccount                      string                        `json:"OwnerAccount,omitempty"`
+	Type                              string                        `json:"Type"`
+	Status                            string                        `json:"Status"`
+	Serial                            string                        `json:"Serial,omitempty"`
+	KeyStorageSecurityStandard        string                        `json:"KeyStorageSecurityStandard,omitempty"`
+	UsageMode                         string                        `json:"UsageMode,omitempty"`
+	CertificateAuthorityConfiguration caConfigOutput                `json:"CertificateAuthorityConfiguration"`
+	CreatedAt                         int64                         `json:"CreatedAt"`
+	NotBefore                         int64                         `json:"NotBefore,omitempty"`
+	NotAfter                          int64                         `json:"NotAfter,omitempty"`
+	RestorableUntil                   int64                         `json:"RestorableUntil,omitempty"`
+	LastStateChangeAt                 int64                         `json:"LastStateChangeAt,omitempty"`
 }
 
 type describeCertificateAuthorityOutput struct {
@@ -285,6 +296,7 @@ func (h *Handler) jsonCreateCA(ctx context.Context, body []byte) (any, error) {
 		WithCreateCAKeyStorageSecurityStandard(input.KeyStorageSecurityStandard),
 		WithCreateCAUsageMode(input.UsageMode),
 		WithCreateCARevocationConfiguration(input.RevocationConfiguration.toModel()),
+		WithCreateCAServiceAffiliation(input.serviceAffiliationCode()),
 	)
 	if err != nil {
 		return nil, err
@@ -445,6 +457,14 @@ func (h *Handler) jsonRestoreCA(ctx context.Context, body []byte) (any, error) {
 	return &restoreCertificateAuthorityOutput{}, nil
 }
 
+func (in *createCertificateAuthorityInput) serviceAffiliationCode() string {
+	if in.ServiceAffiliation == nil {
+		return ""
+	}
+
+	return in.ServiceAffiliation.ServiceAffiliationCode
+}
+
 func toCAOutput(ca *CertificateAuthority) certAuthorityOutput {
 	out := certAuthorityOutput{
 		Arn:                        ca.ARN,
@@ -462,6 +482,14 @@ func toCAOutput(ca *CertificateAuthority) certAuthorityOutput {
 			KeyAlgorithm:     ca.CertificateAuthorityConfiguration.KeyAlgorithm,
 			SigningAlgorithm: ca.CertificateAuthorityConfiguration.SigningAlgorithm,
 		},
+	}
+
+	if ca.ServiceAffiliationCode != "" {
+		out.ServiceAffiliation = &serviceAffiliationWire{ServiceAffiliationCode: ca.ServiceAffiliationCode}
+	}
+
+	if ca.MultiRegionType != "" {
+		out.MultiRegionConfiguration = &multiRegionConfigurationWire{MultiRegionType: ca.MultiRegionType}
 	}
 
 	if !ca.NotBefore.IsZero() {

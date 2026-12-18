@@ -34,7 +34,7 @@ func validateRoleSessionName(name string) error {
 // - format: arn:<partition>:iam::<12-digit-account>:role/<name>.
 func validateRoleArn(roleArn string) error {
 	parts := strings.SplitN(roleArn, ":", arnComponentCount)
-	if len(parts) < arnComponentCount || parts[0] != "arn" || parts[2] != arnServiceIAM {
+	if len(parts) < arnComponentCount || parts[0] != arnPrefix || parts[2] != arnServiceIAM {
 		return fmt.Errorf("%w: %q", ErrInvalidRoleArn, roleArn)
 	}
 

@@ -16,8 +16,8 @@
 
 ### Known gaps
 
-- GetRemediationsV2 and ListExposuresByRemediationV2 (sdk_completeness_test.go:24 notImplemented): remediation targets (RemediationV2Item: Trait, Priority, Outcome, RemediationSummary, Resource) and ExposureFinding items are produced by Security Hub exposure analysis of other services' resources; the pinned SDK exposes no operation that creates them and this backend stores only ASFF findings (findings.go) and ingested OCSF findings (findings_v2.go:670), so every non-empty answer would be invented and an always-empty one would be a stub.
-- SDK-bump ops not routed (sdk_completeness_test.go notImplemented): GetSoftwareResourcesV2, GetSoftwareStatisticsV2, GetSoftwareV2. Not implemented; no handler exists.
+- GetRemediationsV2 and ListExposuresByRemediationV2 (sdk_completeness_test.go notImplemented): remediation targets (RemediationV2Item: Trait, Priority, Outcome, RemediationSummary, Resource) and ExposureFinding items are produced by Security Hub exposure analysis of other services' resources; the pinned SDK exposes no operation that creates them and this backend stores only ASFF findings (findings.go) and ingested OCSF findings (findings_v2.go:670), so every non-empty answer would be invented and an always-empty one would be a stub.
+- GetSoftwareV2/GetSoftwareResourcesV2/GetSoftwareStatisticsV2.Scopes (AwsOrganizations OU filtering): accepted but not applied; this backend has no organizational-unit tree to filter against.
 
 ### Structural gaps
 

@@ -49,10 +49,10 @@ func (h *Handler) handleListCoverage(c *echo.Context) error {
 // directly for a restjson1 timestamp field).
 func coverageEntryToWire(e *CoverageEntry) map[string]any {
 	entry := map[string]any{
-		keyAccountID:   e.AccountID,
-		keyResourceID:  e.ResourceID,
-		"resourceType": e.ResourceType,
-		"scanType":     e.ScanType,
+		keyAccountID:    e.AccountID,
+		keyResourceID:   e.ResourceID,
+		keyResourceType: e.ResourceType,
+		"scanType":      e.ScanType,
 	}
 
 	if !e.LastScannedAt.IsZero() {

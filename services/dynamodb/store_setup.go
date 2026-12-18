@@ -84,6 +84,7 @@ func registerAllTables(db *InMemoryDB) {
 	db.globalTables = store.Register(db.registry, "globalTables", store.New(globalTableKeyFn))
 	db.exports = store.Register(db.registry, "exports", store.New(exportKeyFn))
 	db.imports = store.Register(db.registry, "imports", store.New(importKeyFn))
+	db.bulkOperations = store.Register(db.registry, "bulkOperations", store.New(bulkOperationKeyFn))
 	db.streamARNIndex = store.Register(db.registry, "streamARNIndex", store.New(streamARNKeyFn))
 }
 

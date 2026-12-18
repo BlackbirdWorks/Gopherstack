@@ -155,6 +155,83 @@ func (d dataSeam) PaymentConnector(
 	return dataplane.PaymentConnectorInfo{Type: strOf(conn.Doc, "type")}, nil
 }
 
+func (d dataSeam) PaymentManager(sc dataplane.Scope, managerARN string) error {
+	b := d.b
+	b.mu.RLock("DataPlane.PaymentManager")
+	defer b.mu.RUnlock()
+
+	_, managerID, ok := strings.Cut(managerARN, ":payment-manager/")
+	if !ok {
+		return dataplane.ErrNotFound
+	}
+
+	mgr, ok := b.find(dsc(sc), b.kinds[kindPaymentManager], "", managerID)
+	if !ok {
+		return dataplane.ErrNotFound
+	}
+
+	if b.visible(mgr) != stateReady {
+		return dataplane.ErrNotReady
+	}
+
+	return nil
+}
+
+const (
+	recordVersionSrc     = "recordVersion"
+	recordVersionKey     = "version"
+	recordDescriptorsKey = "descriptors"
+)
+
+func (d dataSeam) RegistryRecords(sc dataplane.Scope, registry string) ([]dataplane.RegistryRecordInfo, error) {
+	b := d.b
+	b.mu.RLock("DataPlane.RegistryRecords")
+	defer b.mu.RUnlock()
+
+	reg, ok := b.find(dsc(sc), b.kinds[kindRegistry], "", idOf(registry))
+	if !ok {
+		return nil, dataplane.ErrNotFound
+	}
+
+	k, out := b.kinds[kindRegistryRecord], []dataplane.RegistryRecordInfo(nil)
+	sp := specs()["ListRegistryRecords"].elem("registryRecords")
+
+	for _, r := range b.scoped(dsc(sc), k, reg.ID) {
+		if b.visible(r) != statusApproved {
+			continue
+		}
+
+		sum := b.project(k, r, sp.Elem, sp.Times, statusApproved, nil)
+		if v, has := sum[recordVersionSrc]; has {
+			sum[recordVersionKey] = v
+			delete(sum, recordVersionSrc)
+		}
+
+		if desc, has := r.Doc[recordDescriptorsKey]; has {
+			sum[recordDescriptorsKey] = desc
+		}
+
+		out = append(out, dataplane.RegistryRecordInfo{Summary: sum})
+	}
+
+	return out, nil
+}
+
+func (d dataSeam) Gateway(sc dataplane.Scope, gatewayARN string) bool {
+	b := d.b
+	b.mu.RLock("DataPlane.Gateway")
+	defer b.mu.RUnlock()
+
+	_, id, ok := strings.Cut(gatewayARN, ":gateway/")
+	if !ok {
+		return false
+	}
+
+	_, ok = b.find(dsc(sc), b.kinds[kindGateway], "", id)
+
+	return ok
+}
+
 func (d dataSeam) WorkloadIdentity(sc dataplane.Scope, name string) bool {
 	b := d.b
 	b.mu.RLock("DataPlane.WorkloadIdentity")

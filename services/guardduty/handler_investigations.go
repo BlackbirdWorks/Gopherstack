@@ -27,9 +27,46 @@ func (h *Handler) dispatchInvestigationOps(op, path string, body []byte) (any, i
 		result, code, err := h.handleListInvestigations(detectorID, body)
 
 		return result, code, true, err
+
+	case opListInvestigationRecords:
+		detectorID := extractID(path, pathDetector)
+		result, code, err := h.handleListInvestigationRecords(detectorID, body)
+
+		return result, code, true, err
 	}
 
 	return nil, 0, false, nil
+}
+
+func (h *Handler) handleListInvestigationRecords(detectorID string, body []byte) (any, int, error) {
+	var req struct {
+		InvestigationID string `json:"investigationId"`
+		NextToken       string `json:"nextToken"`
+		MaxResults      int32  `json:"maxResults"`
+	}
+
+	if err := json.Unmarshal(body, &req, jsonx.V1()); err != nil || req.InvestigationID == "" {
+		return nil, http.StatusBadRequest, ErrValidation
+	}
+
+	if req.MaxResults < 0 || req.MaxResults > maxInvestigationRecords {
+		return nil, http.StatusBadRequest, ErrValidation
+	}
+
+	if _, err := decodeToken(req.NextToken); err != nil {
+		return nil, http.StatusBadRequest, ErrValidation
+	}
+
+	inv, err := h.Backend.GetInvestigation(detectorID, req.InvestigationID)
+	if err != nil {
+		return nil, http.StatusNotFound, err
+	}
+
+	return map[string]any{
+		keyInvestigationID: inv.InvestigationID,
+		keyStatus:          inv.Status,
+		"records":          []any{},
+	}, http.StatusOK, nil
 }
 
 func (h *Handler) handleCreateInvestigation(detectorID string, body []byte) (any, int, error) {

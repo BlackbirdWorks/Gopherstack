@@ -68,6 +68,7 @@ func sdkRouteCases() []struct{ op, method, path string } {
 		{"SetDefaultPermissionVersion", "POST", "/setdefaultpermissionversion"},
 		{"TagResource", "POST", "/tagresource"},
 		{"UntagResource", "POST", "/untagresource"},
+		{"UpdatePermission", "POST", "/updatepermission"},
 		{"UpdateResourceShare", "POST", "/updateresourceshare"},
 	}
 }

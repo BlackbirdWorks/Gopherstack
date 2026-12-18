@@ -21,16 +21,18 @@ type Session struct {
 	CreatedAt        time.Time `json:"createdAt"`
 	RefreshExpiresAt time.Time `json:"refreshExpiresAt"`
 	CredsExpireAt    time.Time `json:"credsExpireAt"`
-	RefreshToken     string    `json:"refreshToken"`
-	SessionID        string    `json:"sessionID"`
+	LastUsedAt       time.Time `json:"lastUsedAt,omitzero"`
+	UserID           string    `json:"userID"`
 	Account          string    `json:"account"`
 	Region           string    `json:"region"`
 	PrincipalArn     string    `json:"principalArn"`
-	UserID           string    `json:"userID"`
+	SessionID        string    `json:"sessionID"`
 	ClientID         string    `json:"clientID"`
 	AccessKeyID      string    `json:"accessKeyID"`
 	SecretKey        string    `json:"secretKey"`
 	SessionToken     string    `json:"sessionToken"`
+	UserAgent        string    `json:"userAgent,omitempty"`
+	RefreshToken     string    `json:"refreshToken"`
 	Revoked          bool      `json:"revoked"`
 }
 
@@ -44,6 +46,7 @@ type AccessToken struct {
 	UserID     string    `json:"userID"`
 	Audience   string    `json:"audience"`
 	SessionArn string    `json:"sessionArn"`
+	Revoked    bool      `json:"revoked,omitempty"`
 }
 
 // ConsoleConfig is the console authorization configuration of an account or organization target.

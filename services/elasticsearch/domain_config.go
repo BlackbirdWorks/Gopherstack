@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/blackbirdworks/gopherstack/pkgs/clonedupgrade"
 )
 
 // UpdateDomainConfig updates the cluster configuration and/or EBS options for a domain.
@@ -180,6 +182,7 @@ const maxChangeProgressHistory = 100
 // ChangeProgress is one configuration change of a domain.
 type ChangeProgress struct {
 	StartTime  time.Time
+	Cloned     *clonedupgrade.Details
 	ChangeID   string
 	InProgress bool
 }
@@ -198,13 +201,15 @@ func (b *InMemoryBackend) DescribeDomainChangeProgress(
 	ctx context.Context, domainName, changeID string,
 ) (*ChangeProgress, error) {
 	region := getRegion(ctx, b.region)
-	b.mu.RLock("DescribeDomainChangeProgress")
-	defer b.mu.RUnlock()
+	b.mu.Lock("DescribeDomainChangeProgress")
+	defer b.mu.Unlock()
 
 	d, exists := b.domainGet(region, domainName)
 	if !exists {
 		return nil, fmt.Errorf("%w: Domain not found: %s", ErrDomainNotFound, domainName)
 	}
+
+	b.settleClonedLocked(d)
 
 	latest := ChangeProgress{ChangeID: changeIDForVersion(region, d, d.ConfigVersion), StartTime: d.CreatedAt}
 	if !d.ConfigUpdatedAt.IsZero() {
@@ -212,6 +217,12 @@ func (b *InMemoryBackend) DescribeDomainChangeProgress(
 	}
 
 	latest.InProgress, _ = domainProcessing(d, b.clock())
+
+	if st := d.ClonedUpgrade; st != nil {
+		details := st.Describe(b.clock())
+		latest.Cloned, latest.InProgress = &details, true
+		latest.StartTime = st.StartedAt
+	}
 
 	if changeID == "" || changeID == latest.ChangeID {
 		return &latest, nil

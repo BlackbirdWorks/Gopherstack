@@ -116,6 +116,7 @@ type InMemoryBackend struct {
 	aiWorkloadConfigs            map[string]*store.Table[AIWorkloadConfig]
 	aiWorkloadConfigARNIndex     map[string]map[string]string // region → ARN → AI workload config name
 	jobs                         map[string]*store.Table[Job]
+	monitoredTraffic             MonitoredTraffic
 	previewTables
 	// pipelineVersions is region -> pipelineName -> versions, ordered oldest-first.
 	pipelineVersions map[string]map[string][]*PipelineVersion

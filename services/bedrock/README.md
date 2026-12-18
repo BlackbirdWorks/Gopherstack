@@ -7,16 +7,12 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 94 (94 ok) |
+| PARITY entries audited | 105 (105 ok) |
 | Feature families | 10 (9 ok, 1 partial) |
-| Known gaps | 1 |
+| Known gaps | none |
 | Structural gaps (can't be emulated) | 3 |
 | Deferred items | 0 |
 | Resource leaks | clean |
-
-### Known gaps
-
-- service/bedrock@v1.76.0 trusted access programs are not implemented: GetTrustedAccessProgram, GetTrustedAccessProgramAccountEnrollment, GetTrustedAccessProgramOrganizationEnrollment, GetTrustedAccessProgramProjectEnrollment, ListTrustedAccessPrograms, PutTrustedAccessProgramAccountEnrollment, PutTrustedAccessProgramOrganizationEnrollment, PutTrustedAccessProgramProjectEnrollment, StartTrustedAccessProgramAccountApplication, StartTrustedAccessProgramOrganizationApplication, StartTrustedAccessProgramProjectApplication. Programs, approvals and revocations are provider-owned catalog data and no operation or documented source creates one, so every call would be not-found or empty.
 
 ### Structural gaps
 

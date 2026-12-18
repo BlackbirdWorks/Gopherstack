@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/page"
 )
@@ -142,6 +143,16 @@ func (b *InMemoryBackend) createIndex(sc scope, in *createIndexIn) (any, error) 
 		ix.NonFilterable = slices.Clone(in.Metadata.NonFilterableMetadataKeys)
 	}
 
+	if in.Metadata != nil && len(in.Metadata.TextSearchConfigurations) > 0 {
+		if ix.Mode != modeEnhanced {
+			return nil, invalid("text search configurations require a vector index in ENHANCED mode")
+		}
+
+		if ix.TextSearch, err = newTextEntries(in.Metadata.TextSearchConfigurations, time.Time{}); err != nil {
+			return nil, err
+		}
+	}
+
 	b.indexes.Put(ix)
 	b.vectors.Put(&VectorSet{Key: indexKey(ix), Vectors: map[string]*Vector{}})
 
@@ -157,7 +168,7 @@ func (b *InMemoryBackend) getIndex(sc scope, ref indexRef) (any, error) {
 		return nil, err
 	}
 
-	return map[string]any{"index": toIndexOut(ix)}, nil
+	return map[string]any{"index": toIndexOut(ix, b.now())}, nil
 }
 
 func (b *InMemoryBackend) deleteIndex(sc scope, ref indexRef) (any, error) {
@@ -205,9 +216,7 @@ func (b *InMemoryBackend) listIndexes(sc scope, in *listIndexesIn) (any, error) 
 	for _, ix := range b.bucketIndexes(bk) {
 		if strings.HasPrefix(ix.Name, in.Prefix) {
 			all = append(all, indexSummary{
-				CreationTime: toIndexOut(
-					ix,
-				).CreationTime,
+				CreationTime:     toIndexOut(ix, b.now()).CreationTime,
 				IndexArn:         ix.ARN,
 				IndexName:        ix.Name,
 				VectorBucketName: ix.Bucket,

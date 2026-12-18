@@ -747,7 +747,7 @@ func (b *InMemoryBackend) reconcile(
 		}
 	}
 
-	b.settleFromStatus(ctx, connectorArn, lw, base, name)
+	b.settleFromStatus(ctx, connectorArn, lw, base, name, workerStateRunning)
 
 	return true
 }
@@ -757,7 +757,7 @@ func (b *InMemoryBackend) settleFromStatus(
 	ctx context.Context,
 	connectorArn string,
 	lw *liveWorker,
-	base, name string,
+	base, name, want string,
 ) {
 	e := b.engine
 
@@ -771,8 +771,8 @@ func (b *InMemoryBackend) settleFromStatus(
 		state, trace, err := e.readStatus(deadline, base, name)
 
 		switch {
-		case err == nil && state == workerStateRunning:
-			b.setWorkerState(connectorArn, lw, connectorStateRunning, nil)
+		case err == nil && state == want:
+			b.setWorkerState(connectorArn, lw, want, nil)
 
 			return
 		case err == nil && state == workerStateFailed:
@@ -799,6 +799,64 @@ func (b *InMemoryBackend) settleFromStatus(
 	}
 }
 
+func isTransitioning(state string) bool {
+	switch state {
+	case connectorStateUpdating, connectorStateRestarting, connectorStatePausing, connectorStateResuming,
+		connectorStatePaused:
+		return true
+	default:
+		return false
+	}
+}
+
+// workerPauseResume pauses or resumes the connector on a live worker in the background.
+func (b *InMemoryBackend) workerPauseResume(connectorArn string, pause bool) {
+	e := b.engine
+	if e == nil {
+		return
+	}
+
+	lw := e.workers[connectorArn]
+	if lw == nil {
+		return
+	}
+
+	verb, want := "resume", connectorStateRunning
+	if pause {
+		verb, want = "pause", connectorStatePaused
+	}
+
+	e.wg.Go(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), e.cfg.StartTimeout)
+		defer cancel()
+
+		in, ok := b.snapshotWorkerInput(connectorArn)
+		if !ok {
+			return
+		}
+
+		b.mu.RLock("workerPauseResume")
+		port := lw.port
+		b.mu.RUnlock()
+
+		base := "http://" + net.JoinHostPort(e.cfg.Host, strconv.Itoa(port))
+
+		_, code, err := e.call(ctx, http.MethodPut, base+"/connectors/"+in.conn.Name+"/"+verb, nil)
+		if err != nil || code >= http.StatusMultipleChoices {
+			msg := fmt.Sprintf("worker rejected %s (status %d)", verb, code)
+			if err != nil {
+				msg = err.Error()
+			}
+
+			b.failWorker(ctx, connectorArn, lw, fmt.Errorf("%w: %s", errWorkerConnect, truncate(msg)))
+
+			return
+		}
+
+		b.settleFromStatus(ctx, connectorArn, lw, base, in.conn.Name, want)
+	})
+}
+
 // watchWorker keeps the connector state in step with the worker until the connector goes away.
 func (b *InMemoryBackend) watchWorker(ctx context.Context, connectorArn string, lw *liveWorker, base string) {
 	e := b.engine
@@ -813,7 +871,7 @@ func (b *InMemoryBackend) watchWorker(ctx context.Context, connectorArn string, 
 		}
 
 		in, ok := b.snapshotWorkerInput(connectorArn)
-		if !ok || in.conn.State == connectorStateUpdating || in.conn.State == connectorStateRestarting {
+		if !ok || isTransitioning(in.conn.State) {
 			continue
 		}
 
@@ -872,6 +930,10 @@ func (b *InMemoryBackend) failOperationsLocked(connectorArn string, at time.Time
 			op.State = "UPDATE_FAILED"
 		case connectorOperationStateRestartInProgress:
 			op.State = "RESTART_FAILED"
+		case connectorOperationStatePauseInProgress:
+			op.State = connectorOperationStatePauseFailed
+		case connectorOperationStateResumeInProgress:
+			op.State = connectorOperationStateResumeFailed
 		default:
 			continue
 		}

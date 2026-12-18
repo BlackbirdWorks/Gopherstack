@@ -286,7 +286,7 @@ func getMetricValue(e CostEntry, metric string) float64 {
 	switch normalizeMetricName(metric) {
 	case "BLENDEDCOST":
 		return e.BlendedCost
-	case "UNBLENDEDCOST":
+	case "UNBLENDEDCOST", "PUBLICONDEMANDCOST", "ESTIMATEDCONTRACTEDCOST":
 		return e.UnblendedCost
 	case "AMORTIZEDCOST", "NETAMORTIZEDCOST":
 		return e.UnblendedCost * amortizedCostFactor

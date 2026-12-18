@@ -157,6 +157,12 @@ type InMemoryBackend struct {
 	knowledgeBases *store.Table[storedKnowledgeBase]
 	spaces         *store.Table[storedSpace]
 
+	policyAssignments   *store.Table[storedPolicyAssignment]
+	accessControlApps   *store.Table[storedAccessControlApplication]
+	inboundConnectors   *store.Table[storedInboundConnector]
+	kbRefreshSchedules  *store.Table[storedKBRefreshSchedule]
+	resourcePermissions *store.Table[storedResourcePermissions]
+
 	selfUpgradeConfig   map[string]string
 	selfUpgradeRequests *store.Table[storedSelfUpgradeRequest]
 

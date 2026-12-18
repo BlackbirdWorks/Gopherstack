@@ -203,6 +203,7 @@ func (b *InMemoryBackend) DeleteCIMDPolicy(userPoolID, policyID string) error {
 	}
 
 	b.cimdPolicies.Delete(cimdPolicyKey(userPoolID, policyID))
+	b.dropClientMetadataURLs(userPoolID, policyID)
 
 	return nil
 }
@@ -237,6 +238,7 @@ func (b *InMemoryBackend) ListCIMDPolicies(
 func (b *InMemoryBackend) deletePoolSessionStateLocked(poolID string) {
 	for _, p := range slices.Clone(b.cimdPoliciesByPool.Get(poolID)) {
 		b.cimdPolicies.Delete(cimdPolicyKey(poolID, p.PolicyID))
+		b.dropClientMetadataURLs(poolID, p.PolicyID)
 	}
 
 	b.userPoolSessionConfigs.Delete(poolID)
@@ -249,5 +251,13 @@ func (b *InMemoryBackend) deletePoolSessionStateLocked(poolID string) {
 
 	for _, s := range slices.Clone(b.tokenSessionsByPool.Get(poolID)) {
 		b.tokenSessions.Delete(s.SessionID)
+	}
+}
+
+func (b *InMemoryBackend) dropClientMetadataURLs(poolID, policyID string) {
+	for _, v := range b.clientMetadataURLs.All() {
+		if v.UserPoolID == poolID && v.PolicyID == policyID {
+			b.clientMetadataURLs.Delete(clientMetadataURLKey(v))
+		}
 	}
 }

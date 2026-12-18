@@ -27,6 +27,12 @@ func (b *InMemoryBackend) PutTableBucketReplication(
 	b.muBuckets.RLock("PutTableBucketReplication")
 	defer b.muBuckets.RUnlock()
 
+	b.muNamespaces.Lock("PutTableBucketReplication")
+	defer b.muNamespaces.Unlock()
+
+	b.muTables.Lock("PutTableBucketReplication")
+	defer b.muTables.Unlock()
+
 	b.muState.Lock("PutTableBucketReplication")
 	defer b.muState.Unlock()
 
@@ -50,6 +56,12 @@ func (b *InMemoryBackend) PutTableBucketReplication(
 		VersionToken:   uuid.NewString(),
 	}
 	b.bucketReplication.Put(cfg)
+
+	for _, t := range b.tablesByBucket.Get(bucketARN) {
+		if t.ReplicaOf == "" {
+			b.replicateLocked(t, rules)
+		}
+	}
 
 	return cfg, nil
 }

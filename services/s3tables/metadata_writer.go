@@ -112,7 +112,7 @@ func icebergSchema(iceberg map[string]any) (map[string]any, int) {
 	lastID := 0
 
 	for _, f := range srcFields {
-		out := map[string]any{"name": f["name"], "type": f["type"], "required": f["required"] == true}
+		out := map[string]any{"name": f["name"], keyType: f[keyType], "required": f["required"] == true}
 		id := intField(f, "id", lastID+1)
 		out["id"] = id
 		lastID = max(lastID, id)
@@ -124,7 +124,7 @@ func icebergSchema(iceberg map[string]any) (map[string]any, int) {
 		fields = append(fields, out)
 	}
 
-	return map[string]any{"type": "struct", "schema-id": 0, metaKeyFields: fields}, lastID
+	return map[string]any{keyType: "struct", "schema-id": 0, metaKeyFields: fields}, lastID
 }
 
 func icebergPartitionSpec(iceberg map[string]any) (map[string]any, int) {
@@ -137,7 +137,7 @@ func icebergPartitionSpec(iceberg map[string]any) (map[string]any, int) {
 		id := intField(f, "field-id", firstPartitionFieldID+i)
 		lastID = max(lastID, id)
 		fields = append(fields, map[string]any{
-			"name": f["name"], "transform": f["transform"], "source-id": f["source-id"], "field-id": id,
+			"name": f["name"], keyTransform: f[keyTransform], keySourceID: f[keySourceID], "field-id": id,
 		})
 	}
 
@@ -155,7 +155,7 @@ func icebergSortOrder(iceberg map[string]any) map[string]any {
 
 	for _, f := range srcFields {
 		fields = append(fields, map[string]any{
-			"transform": f["transform"], "source-id": f["source-id"],
+			keyTransform: f[keyTransform], keySourceID: f[keySourceID],
 			"direction": f["direction"], "null-order": f["null-order"],
 		})
 	}

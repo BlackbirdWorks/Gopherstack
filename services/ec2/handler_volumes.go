@@ -503,6 +503,7 @@ func (h *Handler) handleRestoreVolumeFromRecycleBin(vals url.Values, reqID strin
 // registerVolumesOps registers the Volumes operation handlers.
 func registerVolumesOps(h *Handler, ops map[string]ec2ActionFn) {
 	ops["ModifyVolume"] = h.handleModifyVolume
+	ops["FailoverVolumes"] = h.handleFailoverVolumes
 	ops["DescribeVolumeStatus"] = h.handleDescribeVolumeStatus
 	ops["DescribeVolumesModifications"] = h.handleDescribeVolumesModifications
 	ops["EnableEbsEncryptionByDefault"] = h.handleEnableEbsEncryptionByDefault
@@ -524,6 +525,7 @@ func registerVolumesOps(h *Handler, ops map[string]ec2ActionFn) {
 func volumesSupportedOperations() []string {
 	return []string{
 		"ModifyVolume",
+		"FailoverVolumes",
 		"DescribeVolumeStatus",
 		"DescribeVolumesModifications",
 		"EnableEbsEncryptionByDefault",
@@ -566,20 +568,21 @@ const (
 )
 
 type volumeItem struct {
-	Attachment               *attachmentItem `xml:"attachmentSet>item,omitempty"`
-	VolumeID                 string          `xml:"volumeId"`
-	AZ                       string          `xml:"availabilityZone"`
-	VolumeType               string          `xml:"volumeType"`
-	State                    string          `xml:"status"`
-	CreateTime               string          `xml:"createTime"`
-	KmsKeyID                 string          `xml:"kmsKeyId,omitempty"`
-	SnapshotID               string          `xml:"snapshotId,omitempty"`
-	TagSet                   []simpleTagItem `xml:"tagSet>item"`
-	Size                     int             `xml:"size"`
-	Iops                     int             `xml:"iops,omitempty"`
-	Throughput               int             `xml:"throughput,omitempty"`
-	Encrypted                bool            `xml:"encrypted"`
-	VolumeInitializationRate int32           `xml:"volumeInitializationRate,omitempty"`
+	Attachment               *attachmentItem    `xml:"attachmentSet>item,omitempty"`
+	MultiAZConfig            *multiAZConfigItem `xml:"multiAvailabilityZoneConfiguration"`
+	VolumeID                 string             `xml:"volumeId"`
+	AZ                       string             `xml:"availabilityZone"`
+	VolumeType               string             `xml:"volumeType"`
+	State                    string             `xml:"status"`
+	CreateTime               string             `xml:"createTime"`
+	KmsKeyID                 string             `xml:"kmsKeyId,omitempty"`
+	SnapshotID               string             `xml:"snapshotId,omitempty"`
+	TagSet                   []simpleTagItem    `xml:"tagSet>item"`
+	Size                     int                `xml:"size"`
+	Iops                     int                `xml:"iops,omitempty"`
+	Throughput               int                `xml:"throughput,omitempty"`
+	Encrypted                bool               `xml:"encrypted"`
+	VolumeInitializationRate int32              `xml:"volumeInitializationRate,omitempty"`
 }
 
 type attachmentItem struct {
@@ -604,22 +607,23 @@ type describeVolumesResponse struct {
 }
 
 type createVolumeResponse struct {
-	XMLName                  xml.Name        `xml:"CreateVolumeResponse"`
-	Xmlns                    string          `xml:"xmlns,attr"`
-	RequestID                string          `xml:"requestId"`
-	VolumeID                 string          `xml:"volumeId"`
-	AZ                       string          `xml:"availabilityZone"`
-	VolumeType               string          `xml:"volumeType"`
-	State                    string          `xml:"status"`
-	CreateTime               string          `xml:"createTime"`
-	KmsKeyID                 string          `xml:"kmsKeyId,omitempty"`
-	SnapshotID               string          `xml:"snapshotId,omitempty"`
-	TagSet                   []simpleTagItem `xml:"tagSet>item"`
-	Size                     int             `xml:"size"`
-	Iops                     int             `xml:"iops,omitempty"`
-	Throughput               int             `xml:"throughput,omitempty"`
-	Encrypted                bool            `xml:"encrypted"`
-	VolumeInitializationRate int32           `xml:"volumeInitializationRate,omitempty"`
+	XMLName                  xml.Name           `xml:"CreateVolumeResponse"`
+	Xmlns                    string             `xml:"xmlns,attr"`
+	MultiAZConfig            *multiAZConfigItem `xml:"multiAvailabilityZoneConfiguration"`
+	RequestID                string             `xml:"requestId"`
+	VolumeID                 string             `xml:"volumeId"`
+	AZ                       string             `xml:"availabilityZone"`
+	VolumeType               string             `xml:"volumeType"`
+	State                    string             `xml:"status"`
+	CreateTime               string             `xml:"createTime"`
+	KmsKeyID                 string             `xml:"kmsKeyId,omitempty"`
+	SnapshotID               string             `xml:"snapshotId,omitempty"`
+	TagSet                   []simpleTagItem    `xml:"tagSet>item"`
+	Size                     int                `xml:"size"`
+	Iops                     int                `xml:"iops,omitempty"`
+	Throughput               int                `xml:"throughput,omitempty"`
+	Encrypted                bool               `xml:"encrypted"`
+	VolumeInitializationRate int32              `xml:"volumeInitializationRate,omitempty"`
 }
 
 type deleteVolumeResponse struct {
@@ -665,6 +669,7 @@ func toVolumeItem(vol *Volume, tags map[string]string) volumeItem {
 		Iops:                     vol.Iops,
 		Throughput:               vol.Throughput,
 		VolumeInitializationRate: vol.VolumeInitializationRate,
+		MultiAZConfig:            toMultiAZConfigItem(vol),
 		TagSet:                   tagItemsFromMap(tags),
 	}
 
@@ -812,6 +817,39 @@ func parseCreateVolumeSize(vals url.Values) (int, error) {
 	return size, validateVolumeSizeAndType(volType, size, sizeStr != "")
 }
 
+func (h *Handler) applyVolumeStandby(vol *Volume, standbyAZ string) error {
+	if standbyAZ == "" {
+		return nil
+	}
+
+	if err := h.Backend.SetVolumeMultiAZStandby(vol.ID, standbyAZ); err != nil {
+		return err
+	}
+
+	vol.MultiAZStandbyAZ = standbyAZ
+
+	return nil
+}
+
+func (h *Handler) applyCreateEncryption(vol *Volume, encrypted bool, kmsKeyID string) error {
+	if !encrypted {
+		return nil
+	}
+
+	if err := h.Backend.SetVolumeEncryption(vol.ID, true, kmsKeyID); err != nil {
+		return err
+	}
+
+	vol.Encrypted = true
+
+	vol.KmsKeyID = kmsKeyID
+	if vol.KmsKeyID == "" {
+		vol.KmsKeyID = "alias/aws/ebs"
+	}
+
+	return nil
+}
+
 func (h *Handler) handleCreateVolume(vals url.Values, reqID string) (any, error) {
 	az := vals.Get("AvailabilityZone")
 	volType := vals.Get("VolumeType")
@@ -843,8 +881,20 @@ func (h *Handler) handleCreateVolume(vals url.Values, reqID string) (any, error)
 		return nil, err
 	}
 
+	standbyAZ, err := h.Backend.ResolveMultiAZStandby(az,
+		vals.Get("MultiAvailabilityZoneConfiguration.ConfigurationType"),
+		vals.Get("MultiAvailabilityZoneConfiguration.StandbyAvailabilityZone.1.AvailabilityZone"),
+		vals.Get("MultiAvailabilityZoneConfiguration.StandbyAvailabilityZone.1.AvailabilityZoneId"))
+	if err != nil {
+		return nil, err
+	}
+
 	vol, err := h.Backend.CreateVolume(az, volType, size, snapshotID, initRate)
 	if err != nil {
+		return nil, err
+	}
+
+	if err = h.applyVolumeStandby(vol, standbyAZ); err != nil {
 		return nil, err
 	}
 
@@ -854,17 +904,8 @@ func (h *Handler) handleCreateVolume(vals url.Values, reqID string) (any, error)
 		}
 	}
 
-	// Apply encryption if requested (gap 13).
-	if encryptedStr == ec2BooleanTrue {
-		if encErr := h.Backend.SetVolumeEncryption(vol.ID, true, kmsKeyID); encErr != nil {
-			return nil, encErr
-		}
-
-		vol.Encrypted = true
-		vol.KmsKeyID = kmsKeyID
-		if vol.KmsKeyID == "" {
-			vol.KmsKeyID = "alias/aws/ebs"
-		}
+	if err = h.applyCreateEncryption(vol, encryptedStr == ec2BooleanTrue, kmsKeyID); err != nil {
+		return nil, err
 	}
 
 	// Apply IOPS and throughput.
@@ -892,6 +933,7 @@ func (h *Handler) handleCreateVolume(vals url.Values, reqID string) (any, error)
 		Iops:                     vol.Iops,
 		Throughput:               vol.Throughput,
 		VolumeInitializationRate: vol.VolumeInitializationRate,
+		MultiAZConfig:            toMultiAZConfigItem(vol),
 		TagSet:                   tagItemsFromMap(h.Backend.TagsForResource(vol.ID)),
 	}, nil
 }

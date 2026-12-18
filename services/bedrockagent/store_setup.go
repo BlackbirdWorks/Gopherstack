@@ -147,6 +147,14 @@ func registerAllTables(b *InMemoryBackend) {
 	b.promptVersions = store.Register(b.registry, "promptVersions", store.New(promptVersionKeyFn))
 	b.promptVersionsByPrompt = b.promptVersions.AddIndex("byPrompt", promptVersionByPromptKeyFn)
 
+	b.retrievalInstructions = store.Register(b.registry, "retrievalInstructions", store.New(retrievalInstructionKeyFn))
+	b.retrievalInstructionVersions = store.Register(
+		b.registry, "retrievalInstructionVersions", store.New(retrievalVersionKeyFn),
+	)
+	b.retrievalInstructionVersionsByInstruction = b.retrievalInstructionVersions.AddIndex(
+		"byInstruction", retrievalVersionByInstructionKeyFn,
+	)
+
 	b.kbDocuments = store.Register(b.registry, "kbDocuments", store.New(kbDocumentKeyFn))
 	b.kbDocumentsByDataSource = b.kbDocuments.AddIndex("byDataSource", kbDocumentByDataSourceKeyFn)
 
