@@ -18,6 +18,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
+	"github.com/blackbirdworks/gopherstack/pkgs/wafhook"
 )
 
 const (
@@ -50,6 +51,7 @@ type InstanceAddressResolver interface {
 type dataPlane struct {
 	invoker  atomic.Pointer[LambdaInvoker]
 	instance atomic.Pointer[InstanceAddressResolver]
+	waf      atomic.Pointer[wafhook.Evaluator]
 	client   *http.Client
 	rr       sync.Map
 }
@@ -193,6 +195,7 @@ func (h *Handler) handleDataPlane(w http.ResponseWriter, r *http.Request) {
 		host: hostWithoutPort(r.Host),
 	}
 	req.client, req.clientPort = clientAddrPort(r)
+
 	h.route(w, req)
 }
 

@@ -186,7 +186,7 @@ func buildLabelList(rules []managedRuleInfo) []any {
 		for _, lbl := range r.Labels {
 			if !seen[lbl] {
 				seen[lbl] = true
-				out = append(out, map[string]any{"Name": lbl})
+				out = append(out, map[string]any{keyName: lbl})
 			}
 		}
 	}
@@ -270,7 +270,7 @@ func (h *Handler) handleGetMobileSdkRelease(body []byte) ([]byte, error) {
 	return json.Marshal(map[string]any{
 		"MobileSdkRelease": map[string]any{
 			"ReleaseVersion": release.ReleaseVersion,
-			"Timestamp":      release.Timestamp,
+			keyTimestamp:     release.Timestamp,
 			"ReleaseNotes":   release.ReleaseNotes,
 			"Tags":           []any{},
 		},
@@ -391,7 +391,7 @@ func (h *Handler) handleListMobileSdkReleases(body []byte) ([]byte, error) {
 	for _, r := range page {
 		summaries = append(summaries, map[string]any{
 			"ReleaseVersion": r.ReleaseVersion,
-			"Timestamp":      r.Timestamp,
+			keyTimestamp:     r.Timestamp,
 		})
 	}
 

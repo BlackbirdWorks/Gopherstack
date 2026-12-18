@@ -28,6 +28,7 @@ const (
 type dpDistConfig struct {
 	XMLName           xml.Name          `xml:"DistributionConfig"`
 	DefaultRootObject string            `xml:"DefaultRootObject"`
+	WebACLID          string            `xml:"WebACLId"`
 	Origins           []dpOrigin        `xml:"Origins>Items>Origin"`
 	Groups            []dpOriginGroup   `xml:"OriginGroups>Items>OriginGroup"`
 	Behaviors         []dpBehavior      `xml:"CacheBehaviors>Items>CacheBehavior"`

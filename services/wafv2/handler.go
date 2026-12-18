@@ -25,6 +25,7 @@ const (
 	keyMessageField     = "message"
 	keySummary          = "Summary"
 	keyName             = "Name"
+	keyTimestamp        = "Timestamp"
 	keyARN              = "ARN"
 	keyLockToken        = "LockToken"
 	keyDescription      = "Description"

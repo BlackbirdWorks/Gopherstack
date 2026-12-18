@@ -3,6 +3,7 @@ package wafv2
 import (
 	"context"
 	"encoding/json/jsontext"
+	"time"
 )
 
 // StorageBackend is the interface for WAFv2 storage operations.
@@ -112,6 +113,13 @@ type StorageBackend interface {
 		id, lockToken, versionToExpire string,
 		expiryTimestamp *int64,
 	) (*ManagedRuleSet, error)
+	SampledRequests(
+		ctx context.Context,
+		webACLARN, metricName string,
+		from, to time.Time,
+		limit int,
+	) ([]SampledRequest, int64)
+	RateBasedManagedKeys(ctx context.Context, webACLARN, ruleName, groupRuleName string) (v4, v6 []string)
 	Snapshot(ctx context.Context) []byte
 	Restore(ctx context.Context, data []byte) error
 }

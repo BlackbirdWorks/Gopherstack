@@ -295,6 +295,7 @@ require (
 	github.com/blevesearch/snowballstem v0.9.0
 	github.com/cedar-policy/cedar-go v1.9.4
 	github.com/containerd/errdefs v1.0.0
+	github.com/corazawaf/libinjection-go v0.3.7
 	github.com/distribution/distribution/v3 v3.1.4
 	github.com/dop251/goja v0.0.0-20261212152308-d06156346660
 	github.com/eclipse/paho.mqtt.golang v1.5.1
