@@ -52,6 +52,7 @@ type dataPlane struct {
 	s3     atomic.Pointer[func() s3backend.StorageBackend]
 	alb    atomic.Pointer[func() ALBForwarder]
 	edge   atomic.Pointer[func() LambdaEdge]
+	waf    wafSlot
 	cache  *responseCache
 	client *http.Client
 }
@@ -209,6 +210,10 @@ func (h *Handler) handleDataPlane(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeEdgeError(w, v, http.StatusInternalServerError, "The distribution configuration is invalid.")
 
+		return
+	}
+
+	if h.enforceWAF(w, v, d, cfg) {
 		return
 	}
 

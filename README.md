@@ -255,7 +255,7 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Shield](services/shield/README.md) | A | 36 | 1 structural gap; 1 deferred |
 | [Verified Permissions](services/verifiedpermissions/README.md) | A | 34 | clean |
 | [WAF](services/waf/README.md) | A | 4 | 3 structural gaps |
-| [WAFv2](services/wafv2/README.md) | A | 59 | 1 gap; 2 structural gaps |
+| [WAFv2](services/wafv2/README.md) | A | 59 | 1 gap; 3 structural gaps |
 
 </details>
 

@@ -133,6 +133,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/textract v1.52.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/transcribe v1.69.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/translate v1.44.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/wafv2 v1.90.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/workspaces v1.89.0 // indirect
 	github.com/aws/smithy-go v1.31.2 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
@@ -144,6 +145,7 @@ require (
 	github.com/coder/websocket v1.8.14 // indirect
 	github.com/containerd/errdefs v1.0.0 // indirect
 	github.com/containerd/errdefs/pkg v0.3.0 // indirect
+	github.com/corazawaf/libinjection-go v0.3.7 // indirect
 	github.com/coreos/go-semver v0.3.1 // indirect
 	github.com/cyphar/filepath-securejoin v0.7.0 // indirect
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect

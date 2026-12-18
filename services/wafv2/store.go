@@ -134,6 +134,7 @@ type InMemoryBackend struct {
 	permissionPolicies          map[string]map[string]string
 	associations                map[string]map[string]string
 	mu                          *lockmetrics.RWMutex
+	eng                         *engine
 	accountID                   string
 	region                      string
 }
@@ -169,6 +170,7 @@ func NewInMemoryBackend(accountID, region string) *InMemoryBackend {
 		accountID:          accountID,
 		region:             region,
 		mu:                 lockmetrics.New("wafv2"),
+		eng:                newEngine(),
 	}
 
 	registerAllTables(b)
@@ -280,4 +282,5 @@ func (b *InMemoryBackend) Reset() {
 	b.loggingConfigs = make(map[string]map[string]jsontext.Value)
 	b.permissionPolicies = make(map[string]map[string]string)
 	b.associations = make(map[string]map[string]string)
+	b.eng.reset()
 }

@@ -28,6 +28,7 @@ import (
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
 	"github.com/blackbirdworks/gopherstack/pkgs/regionpeers"
 	"github.com/blackbirdworks/gopherstack/pkgs/service"
+	"github.com/blackbirdworks/gopherstack/pkgs/wafhook"
 )
 
 const (
@@ -61,6 +62,7 @@ type Handler struct {
 	snsPublisher SNSPublisher
 	awsInvoker   AWSServiceInvoker
 	authCache    *authorizerCache
+	waf          wafhook.Evaluator
 	httpClient   *http.Client
 	respCache    *responseCache
 	peers        *regionpeers.Set[Handler]
@@ -93,6 +95,7 @@ func (h *Handler) EnableRegions() {
 		p.region = region
 		p.lambda, p.sqsSender, p.snsPublisher = h.lambda, h.sqsSender, h.snsPublisher
 		p.awsInvoker = h.awsInvoker
+		p.waf = h.waf
 		p.jwksProvider, p.httpClient = h.jwksProvider, h.httpClient
 		p.metrics.Set(h.metrics.Emitter())
 

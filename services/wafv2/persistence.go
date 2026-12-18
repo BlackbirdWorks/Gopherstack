@@ -78,6 +78,7 @@ type backendSnapshot struct {
 	LoggingConfigs     map[string]map[string]jsontext.Value `json:"loggingConfigs,omitempty"`
 	PermissionPolicies map[string]map[string]string         `json:"permissionPolicies,omitempty"`
 	Associations       map[string]map[string]string         `json:"associations,omitempty"`
+	SampledRequests    map[string]*sampleBucket             `json:"sampledRequests,omitempty"`
 	AccountID          string                               `json:"accountID"`
 	Region             string                               `json:"region"`
 	Version            int                                  `json:"version"`
@@ -120,6 +121,7 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 		LoggingConfigs:     b.loggingConfigs,
 		PermissionPolicies: b.permissionPolicies,
 		Associations:       b.associations,
+		SampledRequests:    b.eng.traffic.snapshot(),
 		AccountID:          b.accountID,
 		Region:             b.region,
 	}
@@ -153,6 +155,7 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 		b.loggingConfigs = make(map[string]map[string]jsontext.Value)
 		b.permissionPolicies = make(map[string]map[string]string)
 		b.associations = make(map[string]map[string]string)
+		b.eng.reset()
 
 		return nil
 	}
@@ -203,6 +206,9 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 	} else {
 		b.associations = make(map[string]map[string]string)
 	}
+
+	b.eng.plans.Clear()
+	b.eng.traffic.restore(snap.SampledRequests)
 
 	b.accountID = snap.AccountID
 	b.region = snap.Region

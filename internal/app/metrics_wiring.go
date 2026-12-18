@@ -20,6 +20,7 @@ import (
 	s3backend "github.com/blackbirdworks/gopherstack/services/s3"
 	snsbackend "github.com/blackbirdworks/gopherstack/services/sns"
 	sfnbackend "github.com/blackbirdworks/gopherstack/services/stepfunctions"
+	wafv2backend "github.com/blackbirdworks/gopherstack/services/wafv2"
 )
 
 const (
@@ -93,6 +94,12 @@ func wireServiceMetrics(ctx context.Context, byName map[string]service.Registera
 
 	if h, hok := byName["LambdaWeb"].(*lambdawebbackend.Handler); hok {
 		if bk, bok := h.Backend.(*lambdawebbackend.InMemoryBackend); bok {
+			bk.SetMetricEmitter(e)
+		}
+	}
+
+	if h, hok := byName["Wafv2"].(*wafv2backend.Handler); hok {
+		if bk, bok := h.Backend.(*wafv2backend.InMemoryBackend); bok {
 			bk.SetMetricEmitter(e)
 		}
 	}

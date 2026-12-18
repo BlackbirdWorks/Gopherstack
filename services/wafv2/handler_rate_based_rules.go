@@ -5,7 +5,9 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"strings"
+	"time"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/awstime"
 	"github.com/blackbirdworks/gopherstack/pkgs/jsonx"
 )
 
@@ -18,7 +20,7 @@ type getRateBasedStatementManagedKeysRequest struct {
 	RuleName          string `json:"RuleName"`
 }
 
-// handleGetRateBasedStatementManagedKeys returns empty rate-based managed keys.
+// handleGetRateBasedStatementManagedKeys returns the IPs currently rate limited by a rate-based rule.
 func (h *Handler) handleGetRateBasedStatementManagedKeys(ctx context.Context, body []byte) ([]byte, error) {
 	var req getRateBasedStatementManagedKeysRequest
 	if err := json.Unmarshal(body, &req, jsonx.V1()); err != nil {
@@ -41,14 +43,25 @@ func (h *Handler) handleGetRateBasedStatementManagedKeys(ctx context.Context, bo
 		return nil, fmt.Errorf("%w: RuleName is required", errInvalidRequest)
 	}
 
-	if _, err := h.Backend.GetWebACL(ctx, req.WebACLId); err != nil {
+	acl, err := h.Backend.GetWebACL(ctx, req.WebACLId)
+	if err != nil {
 		return nil, err
 	}
 
+	v4, v6 := h.Backend.RateBasedManagedKeys(ctx, acl.ARN, req.RuleName, req.RuleGroupRuleName)
+
 	return json.Marshal(map[string]any{
-		"ManagedKeysIPV4": map[string]any{keyIPAddressVersion: "IPV4", keyAddresses: []any{}},
-		"ManagedKeysIPV6": map[string]any{keyIPAddressVersion: "IPV6", keyAddresses: []any{}},
+		"ManagedKeysIPV4": map[string]any{keyIPAddressVersion: "IPV4", keyAddresses: nonNilStrings(v4)},
+		"ManagedKeysIPV6": map[string]any{keyIPAddressVersion: "IPV6", keyAddresses: nonNilStrings(v6)},
 	}, jsonx.V1())
+}
+
+func nonNilStrings(in []string) []string {
+	if in == nil {
+		return []string{}
+	}
+
+	return in
 }
 
 // getSampledRequestsRequest is the request body for GetSampledRequests.
@@ -60,7 +73,7 @@ type getSampledRequestsRequest struct {
 	MaxItems       int64          `json:"MaxItems"`
 }
 
-// handleGetSampledRequests returns an empty sampled requests response.
+// handleGetSampledRequests returns requests recorded by web ACL evaluation for the rule metric name.
 func (h *Handler) handleGetSampledRequests(ctx context.Context, body []byte) ([]byte, error) {
 	var req getSampledRequestsRequest
 	if err := json.Unmarshal(body, &req, jsonx.V1()); err != nil {
@@ -87,19 +100,99 @@ func (h *Handler) handleGetSampledRequests(ctx context.Context, body []byte) ([]
 		return nil, fmt.Errorf("%w: TimeWindow is required", errInvalidRequest)
 	}
 
-	// Extract WebACL ID from the ARN (last path segment).
 	arnParts := strings.Split(req.WebACLArn, "/")
-	webACLID := arnParts[len(arnParts)-1]
 
-	if _, err := h.Backend.GetWebACL(ctx, webACLID); err != nil {
+	acl, err := h.Backend.GetWebACL(ctx, arnParts[len(arnParts)-1])
+	if err != nil {
 		return nil, err
 	}
 
+	start, okStart := toInt64(req.TimeWindow["StartTime"])
+	end, okEnd := toInt64(req.TimeWindow["EndTime"])
+
+	if !okStart || !okEnd || end <= start {
+		return nil, fmt.Errorf("%w: TimeWindow requires StartTime before EndTime", errInvalidRequest)
+	}
+
+	samples, population := h.Backend.SampledRequests(
+		ctx, acl.ARN, req.RuleMetricName, time.Unix(start, 0), time.Unix(end, 0), int(req.MaxItems))
+
 	return json.Marshal(map[string]any{
-		"SampledRequests": []any{},
-		"PopulationSize":  int64(0),
+		"SampledRequests": sampledRequestsWire(samples, population),
+		"PopulationSize":  population,
 		"TimeWindow":      req.TimeWindow,
 	}, jsonx.V1())
+}
+
+func sampledRequestsWire(samples []SampledRequest, population int64) []map[string]any {
+	weight := int64(1)
+	if n := int64(len(samples)); n > 0 && population > n {
+		weight = (population + n - 1) / n
+	}
+
+	out := make([]map[string]any, 0, len(samples))
+
+	for i := range samples {
+		out = append(out, sampledRequestWire(&samples[i], weight))
+	}
+
+	return out
+}
+
+func sampledRequestWire(sr *SampledRequest, weight int64) map[string]any {
+	req := map[string]any{
+		"ClientIP": sr.ClientIP, "Method": sr.Method, "URI": sr.URI,
+		"Headers": headersWire(sr.Headers),
+	}
+
+	if sr.Country != "" {
+		req["Country"] = sr.Country
+	}
+
+	if sr.HTTPVersion != "" {
+		req["HTTPVersion"] = sr.HTTPVersion
+	}
+
+	m := map[string]any{
+		"Request": req, "Weight": weight, "Action": sr.Action,
+		keyTimestamp: awstime.Epoch(time.Unix(sr.Time, 0)),
+	}
+
+	if sr.RuleInGroup != "" {
+		m["RuleNameWithinRuleGroup"] = sr.RuleInGroup
+	}
+
+	if sr.Overridden != "" {
+		m["OverriddenAction"] = sr.Overridden
+	}
+
+	if len(sr.Inserted) > 0 {
+		m["RequestHeadersInserted"] = headersWire(sr.Inserted)
+	}
+
+	if sr.ResponseCode != 0 {
+		m["ResponseCodeSent"] = sr.ResponseCode
+	}
+
+	if len(sr.Labels) > 0 {
+		labels := make([]map[string]any, 0, len(sr.Labels))
+		for _, l := range sr.Labels {
+			labels = append(labels, map[string]any{keyName: l})
+		}
+
+		m["Labels"] = labels
+	}
+
+	return m
+}
+
+func headersWire(hs []SampleHeader) []map[string]any {
+	out := make([]map[string]any, 0, len(hs))
+	for _, h := range hs {
+		out = append(out, map[string]any{keyName: h.Name, "Value": h.Value})
+	}
+
+	return out
 }
 
 // getTopPathStatisticsByTrafficRequest is the request body for

@@ -7,23 +7,24 @@
 
 | Metric | Value |
 | --- | --- |
-| PARITY entries audited | 59 (50 ok, 9 partial) |
+| PARITY entries audited | 59 (52 ok, 7 partial) |
 | Feature families | 4 (4 ok) |
 | Known gaps | 1 |
-| Structural gaps (can't be emulated) | 2 |
+| Structural gaps (can't be emulated) | 3 |
 | Deferred items | 0 |
 | Resource leaks | clean |
 
 ### Known gaps
 
-- GetEvent, GetEventActor, ListEventActors, ListEvents, ListEventsByWebACL (sdk_completeness_test.go notImplemented): events and actors are produced only by the AWS WAF API Security managed rule group (EventCategory API_SECURITY), whose behavioral detections score a client's requests against a per-resource learned baseline (about one day to establish, probabilistic, thresholds and scoring unpublished) and whose deterministic JWT rules inspect token structure. What exists: web ACL, rule and association storage (AssociateWebACL keeps only the resource ARN), a static managed rule group catalog with no rule-group evaluation, GetSampledRequests returning an empty list; no code in this repo evaluates a request against a web ACL. apigateway (invoke_stage.go, proxy.go), elbv2 (dataplane.go) and cloudfront (dataplane*.go) serve real in-process traffic but neither read the association nor call WAF (apigateway only stores a WebACLARN string on the stage). Missing: (1) a statement evaluator for the stored rule statements with default and rule actions and counts, (2) an internal/app-wired request hook in those three data planes that resolves the association and reports each request, (3) an API Security detector turning observed requests into labelled events with category, confidence, API patterns and actors (client IP, ASN, TLS and auth fingerprints). Item 3 has no public definition, so any detector would invent the thresholds and the events would be fabricated; items 1 and 2 alone would back GetSampledRequests, not these five operations. Smallest enabling build: items 1 and 2, plus an explicitly documented emulator detector for the deterministic JWT checks only (unsigned token, empty signature, embedded key or certificate chain, remote key URL, key-id traversal), which are described in the API Security documentation; behavioral detections stay out of scope.
+- GetEvent, GetEventActor, ListEventActors, ListEvents, ListEventsByWebACL (sdk_completeness_test.go notImplemented): events exist only for the AWS WAF API Security managed rule group (EventCategory API_SECURITY). An evaluator and data-plane hook now exist (eval.go, pkgs/wafhook) but every event carries a Category (OWASP API risk id), Confidence (LOW/MEDIUM/HIGH), ApiPatterns and a fully qualified label such as awswaf:managed:aws:api-security:credential-stuffing-high whose derivation is unpublished: the behavioral detections score a client against a per-resource learned baseline with undisclosed thresholds, and the public documentation does not give a verifiable mapping from the deterministic JWT structure checks to Category and Confidence. Managed rule groups evaluate as non-matching here, so no genuine event can be produced, and inventing thresholds or mappings would fabricate them. The five ops stay in the not-implemented manifest.
 
 ### Structural gaps
 
 These do not block an A grade — no implementation could produce real data here because the underlying data source cannot exist in an emulator.
 
-- GetRevenueStatistics/GetRevenueStatisticsSummary/GetRevenueStatisticsTimeSeries/ListSettlementRecords (added in aws-sdk-go-v2/service/wafv2@v1.76.0) always return honestly empty/zero results. This emulator has no real HTTP traffic, no AI-bot detection pipeline, and no billing/blockchain-settlement system, so there is no genuine revenue, bot, path, or settlement data to report -- exactly the same class of gap already documented for GetRateBasedStatementManagedKeys/GetSampledRequests/GetTopPathStatisticsByTraffic above. Deliberately NOT fabricated: no invented dollar amounts, bot names, path statistics, or settlement records. Every field validated (required-ness, enums, CLOUDFRONT-only Scope, Currency=USDC, 90-day TimeWindow cap, Filter enum values, Limit bounds) is checked for real; only the *data*, which cannot exist in this backend (no traffic source, no AI/ML bot-detection engine, no settlement/billing system), is honestly absent -- not a buildable state model.
+- GetRevenueStatistics/GetRevenueStatisticsSummary/GetRevenueStatisticsTimeSeries/ListSettlementRecords (added in aws-sdk-go-v2/service/wafv2@v1.76.0) always return honestly empty/zero results. This emulator has no real HTTP traffic, no AI-bot detection pipeline, and no billing/blockchain-settlement system, so there is no genuine revenue, bot, path, or settlement data to report -- the same class of gap as GetTopPathStatisticsByTraffic (bot-category traffic, which this emulator does not classify). Deliberately NOT fabricated: no invented dollar amounts, bot names, path statistics, or settlement records. Every field validated (required-ness, enums, CLOUDFRONT-only Scope, Currency=USDC, 90-day TimeWindow cap, Filter enum values, Limit bounds) is checked for real; only the *data*, which cannot exist in this backend (no traffic source, no AI/ML bot-detection engine, no settlement/billing system), is honestly absent -- not a buildable state model.
 - ManagedRuleSet Description and LabelNamespace: no API input can set them (vendor onboarding is outside the WAFv2 API), so they are correctly always absent.
+- GetTopPathStatisticsByTraffic reports bot-category traffic by URI path; requests are evaluated and sampled but never classified as bot traffic (Bot Control rule groups are managed groups with unpublished contents and evaluate as non-matching), so PathStatistics stays honestly empty.
 
 ## More
 
