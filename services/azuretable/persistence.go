@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/azsvcprops"
 	"github.com/blackbirdworks/gopherstack/pkgs/odatatable"
 )
 
@@ -51,6 +52,7 @@ const azureTableSnapshotVersion = 2
 // backendSnapshot whenever that one changes.
 type azureTableSnapshot struct {
 	Tables  map[string]*odatatable.StoredTable `json:"tables"`
+	Service *azsvcprops.Properties             `json:"service,omitempty"`
 	Version int                                `json:"version"`
 }
 

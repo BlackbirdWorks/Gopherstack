@@ -195,6 +195,10 @@ func (b *InMemoryBackend) PutPage(
 		return BlobInfo{}, errInvalidBlobType()
 	}
 
+	if err = firstPre(pre).checkSequence(s.SequenceNumber); err != nil {
+		return BlobInfo{}, err
+	}
+
 	if start < 0 || end < start || start%PageSize != 0 || (end+1)%PageSize != 0 || end >= s.PageLength {
 		return BlobInfo{}, errInvalidPageRange()
 	}

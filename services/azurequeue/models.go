@@ -91,6 +91,7 @@ type storedQueue struct {
 	CreatedAt time.Time
 	Metadata  map[string]string `json:"Metadata,omitempty"`
 	Name      string
+	ACL       []SignedIdentifier `json:"ACL,omitempty"`
 	Messages  []*storedMessage
 	idx       queueIndex
 }
@@ -115,6 +116,9 @@ type azureError struct {
 type enumerationResults struct {
 	XMLName         xml.Name   `xml:"EnumerationResults"`
 	ServiceEndpoint string     `xml:"ServiceEndpoint,attr"`
+	Prefix          string     `xml:"Prefix"`
+	Marker          string     `xml:"Marker"`
+	MaxResults      *int       `xml:"MaxResults,omitempty"`
 	Queues          *queueList `xml:"Queues"`
 	NextMarker      string     `xml:"NextMarker"`
 }
@@ -138,15 +142,31 @@ type metadataItem struct {
 	Value   string `xml:",chardata"`
 }
 
-// storageServiceProperties is the minimal (all-empty) response body for Get
-// Queue Service Properties (GET /<account>?restype=service&comp=properties).
-// Every field in the real schema is optional, so an empty element
-// round-trips through every SDK's XML decoder. This endpoint exists solely
-// to satisfy terraform-provider-azurerm v4.81+'s post-create data-plane
-// readiness poll (AZURE.md section 10.8) -- it has no configurable state.
-// Mirrors services/azureblob's storageServiceProperties.
-type storageServiceProperties struct {
-	XMLName xml.Name `xml:"StorageServiceProperties"`
+// AccessPolicy is a stored access policy's validity and permissions.
+type AccessPolicy struct {
+	Start      string `xml:"Start,omitempty"      json:"Start,omitempty"`
+	Expiry     string `xml:"Expiry,omitempty"     json:"Expiry,omitempty"`
+	Permission string `xml:"Permission,omitempty" json:"Permission,omitempty"`
+}
+
+// SignedIdentifier is one stored access policy of a queue ACL.
+type SignedIdentifier struct {
+	ID           string       `xml:"Id"           json:"ID"`
+	AccessPolicy AccessPolicy `xml:"AccessPolicy" json:"AccessPolicy"`
+}
+
+type signedIdentifiersXML struct {
+	XMLName     xml.Name           `xml:"SignedIdentifiers"`
+	Identifiers []SignedIdentifier `xml:"SignedIdentifier"`
+}
+
+// serviceStatsXML is the Get Queue Service Stats document.
+type serviceStatsXML struct {
+	XMLName        xml.Name `xml:"StorageServiceStats"`
+	GeoReplication struct {
+		Status       string `xml:"Status"`
+		LastSyncTime string `xml:"LastSyncTime"`
+	} `xml:"GeoReplication"`
 }
 
 // queueMessagesList is the top-level shape returned by Put/Get/Peek

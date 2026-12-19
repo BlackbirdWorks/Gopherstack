@@ -278,10 +278,8 @@ func decodeUnannotatedProperty(raw jsontext.Value) (EntityProperty, error) {
 
 // EncodeEntity builds an entity's OData JSON response body at the given
 // metadata level. select, if non-empty, is a comma-separated $select
-// projection list; PartitionKey/RowKey/Timestamp are always included
-// regardless of select (they're the entity's identity and are cheap/always
-// safe to return), while custom properties are filtered to the requested
-// names. endpoint is the caller's own service base URL (e.g.
+// projection list; system and custom properties alike are returned only
+// when named. endpoint is the caller's own service base URL (e.g.
 // "http://127.0.0.1:10002") and accountName is the fake account name used to
 // build a fullmetadata "odata.type" value (e.g. "devstoreaccount1" for
 // services/azuretable) -- both vary per caller, which is why they're
@@ -302,11 +300,20 @@ func EncodeEntity(entity EntityInfo, table, level, selectParam, endpoint, accoun
 		}
 	}
 
-	m[PartitionKeyProperty] = entity.PartitionKey
-	m[RowKeyProperty] = entity.RowKey
-	m[TimestampProperty] = entity.Timestamp.UTC().Format(EntityTimeLayout)
-
 	selected := SelectSet(selectParam)
+
+	if selected == nil || selected[PartitionKeyProperty] {
+		m[PartitionKeyProperty] = entity.PartitionKey
+	}
+
+	if selected == nil || selected[RowKeyProperty] {
+		m[RowKeyProperty] = entity.RowKey
+	}
+
+	if selected == nil || selected[TimestampProperty] {
+		m[TimestampProperty] = entity.Timestamp.UTC().Format(EntityTimeLayout)
+	}
+
 	for name, prop := range entity.Properties {
 		if selected != nil && !selected[name] {
 			continue

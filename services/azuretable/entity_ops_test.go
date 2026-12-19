@@ -225,8 +225,8 @@ func TestGetEntity(t *testing.T) {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got, jsonx.V1()))
 		assert.Equal(t, "x", got["A"])
 		assert.NotContains(t, got, "B")
-		assert.Contains(t, got, "PartitionKey")
-		assert.Contains(t, got, "RowKey")
+		assert.NotContains(t, got, "PartitionKey")
+		assert.NotContains(t, got, "RowKey")
 	})
 }
 

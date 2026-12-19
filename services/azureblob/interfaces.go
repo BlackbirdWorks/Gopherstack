@@ -36,6 +36,10 @@ type StorageBackend interface {
 	GetPageRanges(
 		container, blob, snapshot string, from, to *int64, pre ...Precond,
 	) ([]PageRange, BlobInfo, error)
+	SetSequenceNumber(container, blob, action string, value *int64, pre ...Precond) (BlobInfo, error)
+	GetPageRangesDiff(
+		container, blob, snapshot, prevSnapshot string, from, to *int64, pre ...Precond,
+	) (PageDiff, BlobInfo, error)
 	UndeleteBlob(container, blob string) error
 	ReadTail(container, blob string, n int64) (BlobInfo, []byte, error)
 	ResizePageBlob(container, blob string, length int64, pre ...Precond) (BlobInfo, error)

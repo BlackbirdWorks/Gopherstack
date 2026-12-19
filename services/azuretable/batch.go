@@ -25,6 +25,10 @@ func (h *Handler) handleBatch(c *echo.Context) error {
 		return h.writeError(c, http.StatusBadRequest, "InvalidInput", "99:"+parseErr.Error())
 	}
 
+	if !h.checkSASBatch(r, ops) {
+		return h.writeSASRangeError(c)
+	}
+
 	if idx, failure := odatatable.ValidateBatch(ops); failure != nil {
 		return h.writeBatchFailure(c, idx, *failure)
 	}

@@ -452,6 +452,25 @@ func (h *Handler) setBlobProperties(c *echo.Context, container, blob string) err
 		return h.writeBlobNotFoundError(c, err)
 	}
 
+	if action := c.Request().Header.Get(headerSeqAction); action != "" {
+		var value *int64
+
+		if raw := c.Request().Header.Get(headerSequenceNumber); raw != "" {
+			n, perr := strconv.ParseInt(raw, 10, 64)
+			if perr != nil || n < 0 {
+				return h.writeAPIError(c, errInvalidHeader(headerSequenceNumber))
+			}
+
+			value = &n
+		}
+
+		if info, err = h.Backend.SetSequenceNumber(container, blob, action, value, pre); err != nil {
+			return h.writeBlobNotFoundError(c, err)
+		}
+
+		c.Response().Header().Set(headerSequenceNumber, strconv.FormatInt(info.SequenceNumber, 10))
+	}
+
 	if raw := c.Request().Header.Get(headerBlobContentLength); raw != "" {
 		n, perr := strconv.ParseInt(raw, 10, 64)
 		if perr != nil {

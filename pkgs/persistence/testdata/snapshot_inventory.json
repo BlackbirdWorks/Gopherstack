@@ -4975,7 +4975,13 @@
   },
   "azurequeue": {
     "fields": [
+      "AccessPolicy.Expiry string `xml:\"Expiry,omitempty\"     json:\"Expiry,omitempty\"`",
+      "AccessPolicy.Permission string `xml:\"Permission,omitempty\" json:\"Permission,omitempty\"`",
+      "AccessPolicy.Start string `xml:\"Start,omitempty\"      json:\"Start,omitempty\"`",
+      "SignedIdentifier.AccessPolicy AccessPolicy `xml:\"AccessPolicy\" json:\"AccessPolicy\"`",
+      "SignedIdentifier.ID string `xml:\"Id\"           json:\"ID\"`",
       "backendSnapshot.Queues map[string]*storedQueue `json:\"queues\"`",
+      "backendSnapshot.Service *azsvcprops.Properties `json:\"service,omitempty\"`",
       "queueIndex.byID map[string]*storedMessage",
       "queueIndex.dupIDs bool",
       "queueIndex.hintAt time.Time",
@@ -4990,6 +4996,7 @@
       "storedMessage.PopReceipt string",
       "storedMessage.Text string",
       "storedMessage.seq uint64",
+      "storedQueue.ACL []SignedIdentifier `json:\"ACL,omitempty\"`",
       "storedQueue.CreatedAt time.Time",
       "storedQueue.Messages []*storedMessage",
       "storedQueue.Metadata map[string]string `json:\"Metadata,omitempty\"`",
@@ -5212,6 +5219,7 @@
   },
   "azuretable": {
     "fields": [
+      "azureTableSnapshot.Service *azsvcprops.Properties `json:\"service,omitempty\"`",
       "azureTableSnapshot.Tables map[string]*odatatable.StoredTable `json:\"tables\"`"
     ],
     "version": 2

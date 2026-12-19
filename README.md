@@ -102,7 +102,7 @@ Each service links to a page with its audited operations and known gaps, generat
 
 **Parity** is the grade from the latest audit. **PARITY Entries** counts the `ops:` entries in `PARITY.md` (not raw operations); a dash means the service is tracked by feature family.
 
-**266 services:** 164 A, 97 B, 3 C, 2 Removed.
+**266 services:** 166 A, 97 B, 1 C, 2 Removed.
 
 <details>
 <summary><strong>Compute</strong> (6 services)</summary>
@@ -388,7 +388,7 @@ Each service links to a page with its audited operations and known gaps, generat
 |---|---|---|---|
 | [Azure AI Search](services/azuresearch/README.md) | B | 19 | 4 gaps |
 | [Azure App Configuration](services/azureappconfig/README.md) | B | 14 | 2 gaps |
-| [Azure Blob Storage](services/azureblob/README.md) | C | 35 | 4 gaps; 3 deferred |
+| [Azure Blob Storage](services/azureblob/README.md) | C | 35 | 3 gaps; 3 deferred |
 | [Azure Cache for Redis](services/azureredis/README.md) | B | 13 | 9 gaps |
 | [Azure Container Registry](services/azurecontainerregistry/README.md) | B | 24 | 3 gaps |
 | [Azure Cosmos DB](services/cosmosdb/README.md) | A | 35 | clean |
@@ -398,10 +398,10 @@ Each service links to a page with its audited operations and known gaps, generat
 | [Azure Functions](services/azurefunctions/README.md) | B | 17 | 4 gaps |
 | [Azure Key Vault](services/azurekeyvault/README.md) | B | 15 | 1 gap |
 | [Azure Monitor Logs](services/azuremonitor/README.md) | B | 20 | 4 gaps |
-| [Azure Queue Storage](services/azurequeue/README.md) | C | 13 | 5 gaps; 1 deferred |
+| [Azure Queue Storage](services/azurequeue/README.md) | A | 17 | 1 deferred |
 | [Azure SQL Database](services/azuresql/README.md) | B | 14 | 8 gaps |
 | [Azure Service Bus](services/azureservicebus/README.md) | B | 25 | 4 gaps; 4 deferred |
-| [Azure Table Storage](services/azuretable/README.md) | C | 14 | 5 gaps; 1 deferred |
+| [Azure Table Storage](services/azuretable/README.md) | A | 16 | 1 deferred |
 | [Microsoft Graph](services/azuregraph/README.md) | B | 37 | 5 gaps |
 
 </details>

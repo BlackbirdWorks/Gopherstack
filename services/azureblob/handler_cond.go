@@ -71,6 +71,10 @@ func precondFromRequest(r *http.Request) (Precond, *apiError) {
 	p.IfTags = r.Header.Get(headerIfTags)
 	p.LeaseID = r.Header.Get(headerLeaseID)
 
+	if apiErr = sequenceFromRequest(r, &p); apiErr != nil {
+		return p, apiErr
+	}
+
 	src, apiErr := conditionsFromRequest(r, headerPrefixSourceIf)
 	if apiErr != nil {
 		return p, apiErr

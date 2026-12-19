@@ -12,7 +12,6 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/blackbirdworks/gopherstack/pkgs/azureauth"
 	"github.com/blackbirdworks/gopherstack/pkgs/lockmetrics"
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
 	"github.com/blackbirdworks/gopherstack/pkgs/portalloc"
@@ -43,6 +42,10 @@ const (
 	opClearMessages        = "ClearMessages"
 	opSetQueueMetadata     = "SetQueueMetadata"
 	opGetQueueMetadata     = "GetQueueMetadata"
+	opSetServiceProperties = "SetServiceProperties"
+	opGetServiceStats      = "GetServiceStats"
+	opSetQueueACL          = "SetQueueACL"
+	opGetQueueACL          = "GetQueueACL"
 	unknownOperation       = "Unknown"
 )
 
@@ -52,19 +55,15 @@ const messagesSegment = "messages"
 
 // Handler is the Echo HTTP handler for Azure Queue Storage operations.
 type Handler struct {
-	Backend StorageBackend
-	srvMu   *lockmetrics.RWMutex
-	srv     *http.Server
-	janitor *Janitor
-	// Endpoint is e.g. "http://127.0.0.1:10001" -- used to build
-	// ServiceEndpoint in List Queues responses.
-	Endpoint string
-	// Port is the TCP port StartWorker binds. Set from Settings at Init time
-	// (see provider.go); defaults to DefaultPort. Like services/azureblob,
-	// this is a single fixed, protocol-conventional port -- there is no
-	// fallback pool, so StartWorker fails fast if it's unavailable rather
-	// than silently binding a different port.
-	Port int
+	Backend          StorageBackend
+	srvMu            *lockmetrics.RWMutex
+	srv              *http.Server
+	janitor          *Janitor
+	AccountKeys      map[string]string
+	clock            func() time.Time
+	Endpoint         string
+	Port             int
+	VerifySignatures bool
 }
 
 // NewHandler creates a new Azure Queue Handler. Port defaults to
@@ -117,6 +116,10 @@ func (h *Handler) GetSupportedOperations() []string {
 		opClearMessages,
 		opSetQueueMetadata,
 		opGetQueueMetadata,
+		opSetServiceProperties,
+		opGetServiceStats,
+		opSetQueueACL,
+		opGetQueueACL,
 	}
 }
 
@@ -167,12 +170,15 @@ func (h *Handler) Handler() echo.HandlerFunc {
 		r := c.Request()
 
 		h.setCommonHeaders(c)
-		h.checkAuth(r)
 
 		account, queue, sub := splitPath(r.URL.Path)
 		if account == "" {
 			return h.writeError(c, http.StatusBadRequest, "InvalidUri",
 				"The requested URI does not represent any resource on the server.")
+		}
+
+		if fail := h.authorize(r, account, queue); fail != nil {
+			return h.writeError(c, fail.Status, fail.Code, fail.Message)
 		}
 
 		switch {
@@ -188,24 +194,6 @@ func (h *Handler) Handler() echo.HandlerFunc {
 			return h.writeError(c, http.StatusBadRequest, "InvalidUri",
 				"The requested URI does not represent any resource on the server.")
 		}
-	}
-}
-
-// checkAuth is intentionally permissive, mirroring services/azureblob's
-// checkAuth exactly: it neither requires nor cryptographically verifies the
-// Authorization header, matching this repo's permissive-by-default auth
-// philosophy (see services/s3/sigv4.go). Any structurally-present
-// "SharedKey ..." header, or its absence, is accepted.
-func (h *Handler) checkAuth(r *http.Request) {
-	authHeader := r.Header.Get("Authorization")
-	if authHeader == "" {
-		return // anonymous; accepted by design at this milestone
-	}
-
-	if _, ok := azureauth.ParseAuthorizationHeader(authHeader); !ok {
-		// Structurally malformed; still accepted at this milestone, but
-		// logged so the gap is visible rather than silently swallowed.
-		logger.Load(r.Context()).DebugContext(r.Context(), "azurequeue: malformed Authorization header accepted")
 	}
 }
 
@@ -269,6 +257,8 @@ const (
 	queryRestype           = "restype"
 	compList               = "list"
 	compProperties         = "properties"
+	compStats              = "stats"
+	compACL                = "acl"
 	restypeService         = "service"
 	queryNumOfMessages     = "numofmessages"
 	queryVisibilityTimeout = "visibilitytimeout"
@@ -291,6 +281,8 @@ func operationFor(r *http.Request) string {
 		return messagesOperationFor(r)
 	case queue != "" && r.URL.Query().Get(queryComp) == compMetadata:
 		return metadataOperationFor(r.Method)
+	case queue != "" && r.URL.Query().Get(queryComp) == compACL:
+		return aclOperationFor(r.Method)
 	case queue != "":
 		return queueOperationFor(r.Method)
 	default:
@@ -309,6 +301,10 @@ func accountOperationFor(r *http.Request) string {
 		return opListQueues
 	case r.Method == http.MethodGet && q.Get(queryRestype) == restypeService && q.Get(queryComp) == compProperties:
 		return opGetServiceProperties
+	case r.Method == http.MethodPut && q.Get(queryRestype) == restypeService && q.Get(queryComp) == compProperties:
+		return opSetServiceProperties
+	case r.Method == http.MethodGet && q.Get(queryRestype) == restypeService && q.Get(queryComp) == compStats:
+		return opGetServiceStats
 	default:
 		return unknownOperation
 	}
@@ -324,6 +320,17 @@ func queueOperationFor(method string) string {
 		return opDeleteQueue
 	case http.MethodGet, http.MethodHead:
 		return opQueueExists
+	default:
+		return unknownOperation
+	}
+}
+
+func aclOperationFor(method string) string {
+	switch method {
+	case http.MethodPut:
+		return opSetQueueACL
+	case http.MethodGet, http.MethodHead:
+		return opGetQueueACL
 	default:
 		return unknownOperation
 	}
@@ -382,44 +389,14 @@ func (h *Handler) serviceEndpoint() string {
 	return fmt.Sprintf("http://127.0.0.1:%d", h.Port)
 }
 
-// handleAccountLevel serves GET /<account>?comp=list (List Queues).
-func (h *Handler) handleAccountLevel(c *echo.Context) error {
-	r := c.Request()
-
-	if r.Method == http.MethodGet && c.QueryParam(queryRestype) == restypeService &&
-		c.QueryParam(queryComp) == compProperties {
-		return h.writeXML(c, http.StatusOK, storageServiceProperties{})
-	}
-
-	if r.Method != http.MethodGet || c.QueryParam(queryComp) != compList {
-		return h.writeError(c, http.StatusBadRequest, "InvalidQueryParameterValue",
-			"A query parameter is not supported for this operation.")
-	}
-
-	includeMeta := strings.Contains(c.QueryParam("include"), compMetadata)
-	queues := h.Backend.ListQueues()
-	result := enumerationResults{
-		ServiceEndpoint: h.serviceEndpoint(),
-		Queues:          &queueList{Queue: make([]queueEntry, 0, len(queues))},
-	}
-
-	for _, qi := range queues {
-		entry := queueEntry{Name: qi.Name}
-		if includeMeta {
-			entry.Metadata = metadataToXML(qi.Metadata)
-		}
-
-		result.Queues.Queue = append(result.Queues.Queue, entry)
-	}
-
-	return h.writeXML(c, http.StatusOK, result)
-}
-
 // handleQueueLevel serves the two queue-scoped operations: Create Queue and
 // Delete Queue.
 func (h *Handler) handleQueueLevel(c *echo.Context, queue string) error {
-	if c.QueryParam(queryComp) == compMetadata {
+	switch c.QueryParam(queryComp) {
+	case compMetadata:
 		return h.handleQueueMetadata(c, queue)
+	case compACL:
+		return h.handleQueueACL(c, queue)
 	}
 
 	switch c.Request().Method {

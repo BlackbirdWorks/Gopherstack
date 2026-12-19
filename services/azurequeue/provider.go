@@ -3,6 +3,7 @@ package azurequeue
 import (
 	"errors"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/azureauth"
 	"github.com/blackbirdworks/gopherstack/pkgs/service"
 )
 
@@ -54,6 +55,8 @@ func (p *Provider) Init(ctx *service.AppContext) (service.Registerable, error) {
 	backend := NewInMemoryBackend()
 	handler := NewHandler(backend).WithJanitor(0)
 	handler.Port = settings.Port
+	handler.VerifySignatures = settings.VerifySignatures
+	handler.AccountKeys = azureauth.ParseAccountKeys(settings.AccountKeys)
 
 	return handler, nil
 }

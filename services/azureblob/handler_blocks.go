@@ -2,6 +2,7 @@ package azureblob
 
 import (
 	"encoding/xml"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -95,9 +96,11 @@ func (h *Handler) putBlock(c *echo.Context, container, blob string) error {
 	var body []byte
 
 	if r.Header.Get(headerCopySource) != "" {
-		src, srcErr := h.readCopySourceRange(c, pre)
+		src, srcErr := h.readCopySourceRange(r, pre, false)
 		if srcErr != nil {
-			return srcErr
+			_, werr := h.writeBackendError(c, srcErr)
+
+			return werr
 		}
 
 		body = src
@@ -124,23 +127,71 @@ func (h *Handler) putBlock(c *echo.Context, container, blob string) error {
 	return c.NoContent(http.StatusCreated)
 }
 
-// readCopySourceRange serves Put Block From URL: it reads the bytes of an
-// own-account blob URL (optionally x-ms-source-range) after checking the
-// source conditions and checksums. A non-nil result error is already written.
-func (h *Handler) readCopySourceRange(c *echo.Context, pre Precond) ([]byte, error) {
-	r := c.Request()
-
+// readCopySourceRange serves the From-URL operations: it reads the bytes of a blob URL (own-account only unless
+// external) after checking the source conditions, x-ms-source-range and checksums. Errors are *StorageError.
+func (h *Handler) readCopySourceRange(r *http.Request, pre Precond, external bool) ([]byte, error) {
 	src, err := url.Parse(r.Header.Get(headerCopySource))
 	if err != nil || !validSourceScheme(src.Scheme) {
-		return nil, h.writeAPIError(c, errInvalidHeader(headerCopySource))
+		return nil, apiToStorageErr(errInvalidHeader(headerCopySource))
 	}
 
 	reqAccount, _, _ := splitPath(r.URL.Path)
-	srcAccount, srcContainer, srcBlob := splitPath(src.Path)
 
+	var data []byte
+
+	if srcAccount, _, _ := splitPath(src.Path); srcAccount != reqAccount && external {
+		data, err = h.fetchExternalSource(r, src)
+	} else {
+		data, err = h.readLocalSource(src, reqAccount, pre)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if rng := r.Header.Get(headerSourceRange); rng != "" {
+		start, end, ok := parseRange(rng, int64(len(data)))
+		if !ok {
+			return nil, storageErr(http.StatusRequestedRangeNotSatisfiable, "InvalidRange",
+				"The range specified is invalid for the current size of the resource.")
+		}
+
+		data = data[start : end+1]
+	}
+
+	if apiErr := verifyTransactional(r, data, headerSourceMD5, headerSourceCRC64); apiErr != nil {
+		return nil, apiToStorageErr(apiErr)
+	}
+
+	return data, nil
+}
+
+func apiToStorageErr(e *apiError) *StorageError { return storageErr(e.status, e.code, e.message) }
+
+func errCannotVerifySource() *StorageError {
+	return storageErr(http.StatusNotFound, "CannotVerifyCopySource",
+		"Could not verify the copy source within the specified time.")
+}
+
+func (h *Handler) fetchExternalSource(r *http.Request, src *url.URL) ([]byte, error) {
+	ext, status, err := h.fetchCopySource(r, src)
+	if err == nil {
+		return ext.Data, nil
+	}
+
+	if errors.Is(err, errCopySourceTooLarge) {
+		return nil, storageErr(http.StatusBadRequest, "InvalidHeaderValue",
+			"The copy source exceeds the maximum size the emulator copies.")
+	}
+
+	return nil, storageErr(copySourceStatus(status), "CannotVerifyCopySource",
+		"Could not verify the copy source within the specified time.")
+}
+
+func (h *Handler) readLocalSource(src *url.URL, reqAccount string, pre Precond) ([]byte, error) {
+	srcAccount, srcContainer, srcBlob := splitPath(src.Path)
 	if srcAccount != reqAccount || srcContainer == "" || srcBlob == "" {
-		return nil, h.writeError(c, http.StatusNotFound, "CannotVerifyCopySource",
-			"Could not verify the copy source within the specified time.")
+		return nil, errCannotVerifySource()
 	}
 
 	var srcPre Precond
@@ -150,27 +201,12 @@ func (h *Handler) readCopySourceRange(c *echo.Context, pre Precond) ([]byte, err
 
 	_, data, err := h.Backend.GetBlobAt(srcContainer, srcBlob, src.Query().Get(querySnapshot), srcPre)
 	if err != nil {
-		err = asSourceCondition(err)
-		if done, werr := h.writeBackendError(c, err); done {
-			return nil, werr
+		var se *StorageError
+		if err = asSourceCondition(err); errors.As(err, &se) {
+			return nil, err
 		}
 
-		return nil, h.writeError(c, http.StatusNotFound, "CannotVerifyCopySource",
-			"Could not verify the copy source within the specified time.")
-	}
-
-	if rng := r.Header.Get(headerSourceRange); rng != "" {
-		start, end, ok := parseRange(rng, int64(len(data)))
-		if !ok {
-			return nil, h.writeError(c, http.StatusRequestedRangeNotSatisfiable, "InvalidRange",
-				"The range specified is invalid for the current size of the resource.")
-		}
-
-		data = data[start : end+1]
-	}
-
-	if apiErr := verifyTransactional(r, data, headerSourceMD5, headerSourceCRC64); apiErr != nil {
-		return nil, h.writeAPIError(c, apiErr)
+		return nil, errCannotVerifySource()
 	}
 
 	return data, nil

@@ -93,8 +93,8 @@ func (h *Handler) authorize(r *http.Request, account, container, blob string) *a
 }
 
 func (h *Handler) authorizeHeader(r *http.Request, authz, key, account string, known bool) *apiError {
-	if strings.HasPrefix(authz, "Bearer ") {
-		return nil
+	if strings.HasPrefix(authz, bearerPrefix) {
+		return h.checkBearer(authz)
 	}
 
 	if !strings.HasPrefix(authz, "SharedKey ") && !strings.HasPrefix(authz, "SharedKeyLite ") {
@@ -149,9 +149,12 @@ func (h *Handler) authorizeSAS(r *http.Request, key, account, container, blob st
 		err   *apiError
 	)
 
-	if t.get("ss") != "" {
+	switch {
+	case t.get("ss") != "":
 		perms, err = h.verifyAccountSAS(r, t, key, account, container, blob)
-	} else {
+	case t.get("skoid") != "":
+		perms, err = h.verifyUserDelegationSAS(r, t, key, account, container, blob)
+	default:
 		perms, err = h.verifyServiceSAS(r, t, key, account, container, blob)
 	}
 
@@ -457,18 +460,18 @@ func (h *Handler) blobExists(r *http.Request, op, container, blob string) bool {
 
 func blobPermissions(op string) string {
 	switch op {
-	case opGetBlob, opGetBlobProperties, opGetBlobMetadata, opGetBlockList, opGetPageRanges:
+	case opGetBlob, opGetBlobProperties, opGetBlobMetadata, opGetBlockList, opGetPageRanges, opGetPageRangesDiff:
 		return "r"
 	case opListBlobs:
 		return "l"
 	case opPutBlock, opPutBlockFromURL, opPutBlockList, opSetBlobProperties, opSetBlobMetadata,
-		opSetBlobTier, opPutPage, opAbortCopyBlob, opUndeleteBlob:
+		opSetBlobTier, opPutPage, opPutPageFromURL, opAbortCopyBlob, opUndeleteBlob:
 		return "w"
 	case opSnapshotBlob:
 		return "cw"
 	case opLeaseBlob:
 		return "wd"
-	case opAppendBlock:
+	case opAppendBlock, opAppendBlockFromURL:
 		return "aw"
 	case opDeleteBlob:
 		return "d"
@@ -578,4 +581,16 @@ func fullPathResource(account string, u *url.URL, stripped string) string {
 	}
 
 	return "/" + account + u.EscapedPath() + query
+}
+
+func (h *Handler) checkBearer(authz string) *apiError {
+	if h.ValidateToken == nil {
+		return nil
+	}
+
+	if _, _, err := h.ValidateToken(strings.TrimPrefix(authz, bearerPrefix)); err != nil {
+		return errAuthFailed("Server failed to authenticate the request. The bearer token is not valid.")
+	}
+
+	return nil
 }

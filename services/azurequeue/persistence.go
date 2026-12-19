@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/blackbirdworks/gopherstack/pkgs/azsvcprops"
 	"github.com/blackbirdworks/gopherstack/pkgs/logger"
 	"github.com/blackbirdworks/gopherstack/pkgs/persistence"
 )
@@ -21,6 +22,7 @@ const azureQueueSnapshotVersion = 1
 // them as-is.
 type backendSnapshot struct {
 	Queues  map[string]*storedQueue `json:"queues"`
+	Service *azsvcprops.Properties  `json:"service,omitempty"`
 	Version int                     `json:"version"`
 }
 
@@ -33,6 +35,7 @@ func (b *InMemoryBackend) Snapshot(ctx context.Context) []byte {
 	snap := backendSnapshot{
 		Version: azureQueueSnapshotVersion,
 		Queues:  b.queues,
+		Service: b.service,
 	}
 
 	return persistence.MarshalSnapshot(ctx, "azurequeue", snap)
@@ -62,6 +65,7 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 			"gotVersion", snap.Version, "wantVersion", azureQueueSnapshotVersion)
 
 		b.queues = make(map[string]*storedQueue)
+		b.service = nil
 
 		return nil
 	}
@@ -98,6 +102,7 @@ func (b *InMemoryBackend) Restore(ctx context.Context, data []byte) error {
 	}
 
 	b.queues = snap.Queues
+	b.service = snap.Service
 
 	return nil
 }

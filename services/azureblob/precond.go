@@ -15,6 +15,9 @@ type Precond struct {
 	IfUnmodifiedSince time.Time
 	IfMatch           string
 	IfNoneMatch       string
+	SeqLE             *int64
+	SeqLT             *int64
+	SeqEQ             *int64
 	IfTags            string
 	LeaseID           string
 }

@@ -5,7 +5,11 @@
 // AZURE.md and PARITY.md for scope and known gaps.
 package azurequeue
 
-import "time"
+import (
+	"time"
+
+	"github.com/blackbirdworks/gopherstack/pkgs/azsvcprops"
+)
 
 // Compile-time assertion: InMemoryBackend must implement StorageBackend.
 var _ StorageBackend = (*InMemoryBackend)(nil)
@@ -37,6 +41,12 @@ type StorageBackend interface {
 		queue, messageID, popReceipt string, visibilityTimeout time.Duration, text *string,
 	) (MessageInfo, error)
 	ClearMessages(queue string) error
+
+	SetQueueACL(queue string, ids []SignedIdentifier) error
+	GetQueueACL(queue string) ([]SignedIdentifier, error)
+	GetServiceProperties() azsvcprops.Properties
+	SetServiceProperties(in azsvcprops.Properties) error
+	ReplicationTime() time.Time
 
 	// Reset clears all in-memory state. Used by the
 	// POST /_gopherstack/reset endpoint for CI pipelines and rapid local development.
