@@ -19,9 +19,9 @@ const DefaultPort = 10001
 // in the root CLI command (see cli.go's CLI.AzureQueue field), mirroring
 // services/azureblob's Settings pattern.
 type Settings struct {
-	AccountKeys      string `json:"accountKeys"      env:"AZURE_QUEUE_ACCOUNT_KEYS"      name:"account-keys"      help:"Comma-separated account=base64key pairs used when signature verification is on (the development account is always known)."`
-	Port             int    `json:"port"             env:"AZURE_QUEUE_PORT"              name:"port"              help:"Fixed TCP port for the dedicated Azure Queue listener; startup fails if it's unavailable (no fallback pool)."                                                      default:"10001"`
-	VerifySignatures bool   `json:"verifySignatures" env:"AZURE_QUEUE_VERIFY_SIGNATURES" name:"verify-signatures" help:"Verify SharedKey and SAS credentials (signature, validity window, IP, protocol, permissions, stored access policy) and refuse anonymous requests; off by default."`
+	AccountKeys      string `json:"accountKeys"      env:"AZURE_QUEUE_ACCOUNT_KEYS"      name:"account-keys"      help:"Comma-separated account=base64key pairs used when signature verification is on (the development account is always known)."`                                                         //nolint:lll // config struct tags are intentionally verbose
+	Port             int    `json:"port"             env:"AZURE_QUEUE_PORT"              name:"port"              help:"Fixed TCP port for the dedicated Azure Queue listener; startup fails if it's unavailable (no fallback pool)."                                                      default:"10001"` //nolint:lll // config struct tags are intentionally verbose
+	VerifySignatures bool   `json:"verifySignatures" env:"AZURE_QUEUE_VERIFY_SIGNATURES" name:"verify-signatures" help:"Verify SharedKey and SAS credentials (signature, validity window, IP, protocol, permissions, stored access policy) and refuse anonymous requests; off by default."`                 //nolint:lll // config struct tags are intentionally verbose
 }
 
 // DefaultSettings returns the default Settings. Used when no ConfigProvider

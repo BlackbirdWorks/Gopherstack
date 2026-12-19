@@ -201,7 +201,9 @@ func copySourceStatus(upstream int) int {
 }
 
 func (h *Handler) fetchCopySource(r *http.Request, src *url.URL) (ExternalBlob, int, error) {
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, src.String(), nil) //nolint:gosec // loopback-only dialer
+	req, err := http.NewRequestWithContext( //nolint:gosec // loopback-only dialer
+		r.Context(), http.MethodGet, src.String(), nil,
+	)
 	if err != nil {
 		return ExternalBlob{}, 0, err
 	}

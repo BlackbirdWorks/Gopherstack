@@ -610,6 +610,8 @@ type CLI struct {
 	Endpoints                     endpointstrategy.Flags              `embed:""`
 	Transcribe                    transcribebackend.Settings          `embed:"" prefix:"transcribe-"`
 	AzureRedis                    azureredisbackend.Settings          `embed:"" prefix:"azure-redis-"`
+	AzureQueue                    azurequeuebackend.Settings          `embed:"" prefix:"azure-queue-"`
+	AzureTable                    azuretablebackend.Settings          `embed:"" prefix:"azure-table-"`
 	Glue                          gluebackend.Settings                `embed:"" prefix:"glue-"`
 	DSQL                          dsqlbackend.Settings                `embed:"" prefix:"dsql-"`
 	EngineSwitch                  EngineSettings                      `embed:""`
@@ -736,7 +738,6 @@ type CLI struct {
 	GCPDatastore                  gcpdatastorebackend.Settings        `embed:"" prefix:"gcp-datastore-"`
 	AzureSearch                   azuresearchbackend.Settings         `embed:"" prefix:"azure-search-"`
 	GCPLogging                    gcploggingbackend.Settings          `embed:"" prefix:"gcp-logging-"`
-	AzureQueue                    azurequeuebackend.Settings          `embed:"" prefix:"azure-queue-"`
 	GCPCompute                    gcpcomputebackend.Settings          `embed:"" prefix:"gcp-compute-"`
 	PortRangeStart                int                                 `                                       name:"port-range-start"        env:"PORT_RANGE_START"                    default:"10000"         help:"Start of the port range for resource endpoints."`                                                                                                                                              //nolint:lll // config struct tags are intentionally verbose
 	PortRangeEnd                  int                                 `                                       name:"port-range-end"          env:"PORT_RANGE_END"                      default:"10100"         help:"End (exclusive) of the port range for resource endpoints."`                                                                                                                                    //nolint:lll // config struct tags are intentionally verbose
@@ -751,7 +752,6 @@ type CLI struct {
 	KMS                           kmsbackend.Settings                 `embed:"" prefix:"kms-"`
 	STS                           stsbackend.Settings                 `embed:"" prefix:"sts-"`
 	GCPRedis                      gcpredisbackend.Settings            `embed:"" prefix:"gcp-redis-"`
-	AzureTable                    azuretablebackend.Settings          `embed:"" prefix:"azure-table-"`
 	GCPPubSub                     gcppubsubbackend.Settings           `embed:"" prefix:"gcp-pubsub-"`
 	GCPSecretManager              gcpsecretmanagerbackend.Settings    `embed:"" prefix:"gcp-secretmanager-"`
 	GCPWorkflows                  gcpworkflowsbackend.Settings        `embed:"" prefix:"gcp-workflows-"`

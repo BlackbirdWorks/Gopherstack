@@ -17,9 +17,9 @@ const DefaultPort = 10002
 // in the root CLI command (see cli.go's CLI.AzureTable field), mirroring
 // services/azurequeue's Settings pattern.
 type Settings struct {
-	AccountKeys      string `json:"accountKeys"      env:"AZURE_TABLE_ACCOUNT_KEYS"      name:"account-keys"      help:"Comma-separated account=base64key pairs used when signature verification is on (the development account is always known)."`
-	Port             int    `json:"port"             env:"AZURE_TABLE_PORT"              name:"port"              help:"Fixed TCP port for the dedicated Azure Table listener; startup fails if it's unavailable (no fallback pool)."                                                                                   default:"10002"`
-	VerifySignatures bool   `json:"verifySignatures" env:"AZURE_TABLE_VERIFY_SIGNATURES" name:"verify-signatures" help:"Verify SharedKey, SharedKeyLite and SAS credentials (signature, validity window, IP, protocol, permissions, entity range, stored access policy) and refuse anonymous requests; off by default."`
+	AccountKeys      string `json:"accountKeys"      env:"AZURE_TABLE_ACCOUNT_KEYS"      name:"account-keys"      help:"Comma-separated account=base64key pairs used when signature verification is on (the development account is always known)."`                                                                                      //nolint:lll // config struct tags are intentionally verbose
+	Port             int    `json:"port"             env:"AZURE_TABLE_PORT"              name:"port"              help:"Fixed TCP port for the dedicated Azure Table listener; startup fails if it's unavailable (no fallback pool)."                                                                                   default:"10002"` //nolint:lll // config struct tags are intentionally verbose
+	VerifySignatures bool   `json:"verifySignatures" env:"AZURE_TABLE_VERIFY_SIGNATURES" name:"verify-signatures" help:"Verify SharedKey, SharedKeyLite and SAS credentials (signature, validity window, IP, protocol, permissions, entity range, stored access policy) and refuse anonymous requests; off by default."`                 //nolint:lll // config struct tags are intentionally verbose
 }
 
 // DefaultSettings returns the default Settings. Used when no ConfigProvider
